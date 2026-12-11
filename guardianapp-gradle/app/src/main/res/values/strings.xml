@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الحارس التجريبي</string>
+    <string name="a11y_desc">Guardian prototype: logs window-open events (package/class/time) and detects attributed overlay windows over banking apps. No gestures. No PIN/OTP content recorded.</string>
+</resources>

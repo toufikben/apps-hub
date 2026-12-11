@@ -1,0 +1,16 @@
+package dz.guardian.app;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+public class BootReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context ctx, Intent intent) {
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+            HealthJobService.schedule(ctx);
+            GuardianCore.alert(ctx, "الحارس: تحقق بعد إعادة التشغيل",
+                    "أعد تشغيل الهاتف. افتح لوحة الحارس للتأكد أن مراقبة فتح البنوك وفحص الإشعارات ما زالتا مفعّلتين — بعض الأجهزة توقفهما بعد الإقلاع.");
+        }
+    }
+}

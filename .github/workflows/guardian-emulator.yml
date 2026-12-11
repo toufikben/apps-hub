@@ -6,6 +6,7 @@ on:
     branches: [guardian-prototype]
     paths:
       - 'guardianapp/**'
+      - 'guardianapp-gradle/**'
       - '.github/workflows/guardian-emulator.yml'
 
 jobs:
@@ -31,6 +32,26 @@ jobs:
           chmod +x guardianapp/build_guardian.sh
           bash guardianapp/build_guardian.sh
           ls -lh guardianapp/guardian-debug.apk
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build signed AAB (Gradle)
+        env:
+          GUARDIAN_KEYSTORE: ${{ github.workspace }}/guardianapp-gradle/upload.keystore
+          GUARDIAN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          GUARDIAN_STORE_PASS: ${{ secrets.STORE_PASSWORD }}
+          GUARDIAN_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > guardianapp-gradle/upload.keystore
+          ls -lh guardianapp-gradle/upload.keystore
+          gradle -p guardianapp-gradle :app:bundleRelease --no-daemon
+          ls -lh guardianapp-gradle/app/build/outputs/bundle/release/
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guardian-aab-api${{ matrix.api-level }}
+          path: guardianapp-gradle/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
       - name: Pure-logic tests (JVM)
         run: |
           PJAR=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -n 1)/android.jar
