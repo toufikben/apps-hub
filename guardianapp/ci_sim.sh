@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Guardian emulator simulation (run from repo root). Lines are kept in a file
+# because the emulator-runner executes each `script:` line separately.
+adb wait-for-device
+sleep 10
+adb shell input keyevent 82 || true
+adb shell settings put global window_animation_scale 0 || true
+adb install -g guardianapp/guardian-debug.apk
+adb shell settings put secure enabled_accessibility_services dz.guardian.app/dz.guardian.app.GuardianA11yFull:dz.guardian.app/dz.guardian.app.GuardianA11yEvents
+adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.guardian.app.NotifGuardService
+adb shell settings put secure accessibility_enabled 1
+adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 || true
+
+dismiss_anr() {
+  local f="$1"
+  local B
+  B=$(grep -ao 'text="Wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$f" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  if [ -n "$B" ]; then
+    set -- $B
+    X=$((($1+$3)/2)); Y=$((($2+$4)/2))
+    echo "Dismissing ANR dialog tap $X $Y"
+    adb shell input tap $X $Y || true
+  fi
+}
+
+for i in 1 2 3 4 5; do
+  sleep 3
+  adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml ui.xml || true
+  if grep -aq "Accessibility" ui.xml; then echo "DASHBOARD_OK"; break; fi
+  dismiss_anr ui.xml
+  adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 || true
+done
+grep -a "Accessibility" ui.xml && echo "DASHBOARD_OK_FINAL" || echo "DASHBOARD_TEXT_DIFFERS"
+
+adb shell am start -n dz.guardian.app/.VictimActivity --es variant sensitive
+OK=0
+for i in 1 2 3 4 5; do
+  sleep 2
+  adb shell uiautomator dump /sdcard/ui2.xml && adb pull /sdcard/ui2.xml ui2.xml || true
+  if grep -aq "VICTIM" ui2.xml; then echo "VICTIM_OK"; OK=1; break; fi
+  dismiss_anr ui2.xml
+done
+test "$OK" = "1"
+
+adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
+sleep 3
+adb shell dumpsys notification | grep -i "dz.guardian.app" && echo "NLS_PATH_SEEN" || echo "NLS_ALERT_MAYBE_MISSING"
+adb shell cmd notification post -t "Test2" guardian_sim2 "https://baridimob-update.test/login" || true
+sleep 3
+adb shell dumpsys notification | grep -i "dz.guardian" | tail -5
+echo "SMOKE_DONE"
