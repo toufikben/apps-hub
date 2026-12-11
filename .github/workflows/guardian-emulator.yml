@@ -22,6 +22,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - name: Install SDK packages
         run: sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "emulator" "system-images;android-${{ matrix.api-level }};google_apis;x86_64"
       - name: Build guardian APK (Linux manual pipeline)
