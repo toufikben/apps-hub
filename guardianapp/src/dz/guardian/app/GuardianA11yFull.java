@@ -13,6 +13,8 @@ import java.util.concurrent.Executors;
 
 public class GuardianA11yFull extends AccessibilityService {
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
+    private volatile long lastBankSeenMs = 0;
+    private volatile String lastBankPkg = null;
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
@@ -22,6 +24,17 @@ public class GuardianA11yFull extends AccessibilityService {
         boolean bank = GuardianCore.isBank(pkg);
         if (GuardianCore.RAT_PACKAGES.contains(pkg)) {
             GuardianCore.stampRat(this);
+        }
+        if (bank) {
+            lastBankSeenMs = System.currentTimeMillis();
+            lastBankPkg = pkg;
+        } else if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                && lastBankPkg != null
+                && System.currentTimeMillis() - lastBankSeenMs < 60 * 1000) {
+            // Overlay appeared AFTER the bank was already open: re-check windows now.
+            final String bp = lastBankPkg;
+            exec.execute(() -> checkOverlay(bp));
+            return;
         }
         if (!bank) return;
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -57,7 +70,8 @@ public class GuardianA11yFull extends AccessibilityService {
                 if (rootPkg.equals(bankPkg)) continue;
                 if (rootPkg.equals(getPackageName())) continue;
                 if (rootPkg.startsWith("com.android.systemui")) continue;
-                if (wi.getType() == AccessibilityWindowInfo.TYPE_APPLICATION
+                if ((wi.getType() == AccessibilityWindowInfo.TYPE_APPLICATION
+                        || wi.getType() == AccessibilityWindowInfo.TYPE_SYSTEM)
                         && wi.getLayer() > 0) {
                     Rect r = new Rect();
                     wi.getBoundsInScreen(r);
