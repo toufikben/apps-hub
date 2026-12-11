@@ -41,9 +41,11 @@ jobs:
           GUARDIAN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           GUARDIAN_STORE_PASS: ${{ secrets.STORE_PASSWORD }}
           GUARDIAN_KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > guardianapp-gradle/upload.keystore
-          ls -lh guardianapp-gradle/upload.keystore
+          printf '%s' "$KEYSTORE_B64" | base64 -d > guardianapp-gradle/upload.keystore
+          wc -c guardianapp-gradle/upload.keystore
+          test -s guardianapp-gradle/upload.keystore
           gradle -p guardianapp-gradle :app:bundleRelease --no-daemon
           ls -lh guardianapp-gradle/app/build/outputs/bundle/release/
       - name: Upload AAB artifact
