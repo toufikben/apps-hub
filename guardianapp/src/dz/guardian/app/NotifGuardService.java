@@ -1,0 +1,61 @@
+package dz.guardian.app;
+
+import android.app.Notification;
+import android.os.Bundle;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
+
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class NotifGuardService extends NotificationListenerService {
+    private static final Pattern URL_RE = Pattern.compile("https?://[^\\s]+", Pattern.CASE_INSENSITIVE);
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn) {
+        if (sbn == null || sbn.getNotification() == null) return;
+        String pkg = sbn.getPackageName();
+        if (pkg == null || pkg.equals(getPackageName())) return;
+        String text = extract(sbn.getNotification());
+        if (text == null || text.isEmpty()) return;
+        String low = text.toLowerCase(Locale.ROOT);
+        boolean secretAsk = GuardianCore.isSecretAsk(low);
+        Matcher m = URL_RE.matcher(text);
+        String url = m.find() ? m.group() : "";
+        String host = hostOf(url);
+        boolean imitation = GuardianCore.isImitationHost(host);
+        if (secretAsk) {
+            GuardianCore.alertCooldown(this, "secretpat", "تنبيه: رسالة تطلب سرّاً",
+                    "هذه الرسالة تطلب مشاركة رمز تحقق أو رقم سري. بريد الجزائر لا يطلب مشاركتهما أبداً في رسالة. لا تردّ ولا تنقر أي رابط فيها.",
+                    10 * 60 * 1000);
+        } else if (imitation) {
+            GuardianCore.alertCooldown(this, "phishdom", "تنبيه: رابط يقلّد نطاقاً رسمياً",
+                    "الرابط في هذه الرسالة (" + host + ") لا يطابق النطاقات الرسمية المعلنة (poste.dz). لا تفتحه، وافتح BaridiMob/ECCP الرسميين مباشرة فقط.",
+                    10 * 60 * 1000);
+        }
+    }
+
+    private String extract(Notification n) {
+        try {
+            Bundle ex = n.extras;
+            if (ex == null) return "";
+            CharSequence b = ex.getCharSequence(Notification.EXTRA_BIG_TEXT);
+            if (b == null) b = ex.getCharSequence(Notification.EXTRA_TEXT);
+            if (b == null) b = ex.getCharSequence(Notification.EXTRA_TITLE);
+            return b == null ? "" : b.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String hostOf(String url) {
+        try {
+            java.net.URI u = new java.net.URI(url);
+            String h = u.getHost();
+            return h == null ? "" : h.toLowerCase(Locale.ROOT);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+}

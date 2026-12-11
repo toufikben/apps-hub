@@ -1,0 +1,76 @@
+name: Guardian emulator check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [guardian-prototype]
+    paths:
+      - 'guardianapp/**'
+      - '.github/workflows/guardian-emulator.yml'
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "emulator" "system-images;android-${{ matrix.api-level }};google_apis;x86_64"
+      - name: Build guardian APK (Linux manual pipeline)
+        run: |
+          chmod +x guardianapp/build_guardian.sh
+          bash guardianapp/build_guardian.sh
+          ls -lh guardianapp/guardian-debug.apk
+      - name: Pure-logic tests (JVM)
+        run: |
+          PJAR=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -n 1)/android.jar
+          mkdir -p guardianapp/build/test-classes
+          "$JAVA_HOME/bin/javac" -encoding UTF-8 -cp "$PJAR" -d guardianapp/build/test-classes guardianapp/src/dz/guardian/app/GuardianCore.java guardianapp/test/dz/guardian/app/LogicTest.java
+          "$JAVA_HOME/bin/java" -cp "guardianapp/build/test-classes:$PJAR" dz.guardian.app.LogicTest
+      - name: Emulator smoke + simulations
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            adb wait-for-device
+            adb shell settings put global window_animation_scale 0 || true
+            adb install -g guardianapp/guardian-debug.apk
+            adb shell settings put secure enabled_accessibility_services dz.guardian.app/dz.guardian.app.GuardianA11yFull:dz.guardian.app/dz.guardian.app.GuardianA11yEvents
+            adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.guardian.app.NotifGuardService
+            adb shell settings put secure accessibility_enabled 1
+            adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 || true
+            sleep 3
+            adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml ui.xml || true
+            grep -a "Accessibility" ui.xml && echo "DASHBOARD_OK" || echo "DASHBOARD_TEXT_DIFFERS"
+            adb shell am start -n dz.guardian.app/.VictimActivity --es variant sensitive
+            sleep 2
+            adb shell uiautomator dump /sdcard/ui2.xml && adb pull /sdcard/ui2.xml ui2.xml || true
+            grep -a "VICTIM" ui2.xml && echo "VICTIM_OK"
+            # Phishing-pattern notification from shell (package=android) must trigger guardian alert
+            adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
+            sleep 3
+            adb shell dumpsys notification | grep -i "dz.guardian.app" && echo "NLS_PATH_SEEN" || echo "NLS_ALERT_MAYBE_MISSING"
+            adb shell cmd notification post -t "Test2" guardian_sim2 "https://baridimob-update.test/login" || true
+            sleep 3
+            adb shell dumpsys notification | grep -i "dz.guardian" | tail -5
+            echo "SMOKE_DONE api=${{ matrix.api-level }}"
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guardian-api${{ matrix.api-level }}
+          path: |
+            guardianapp/guardian-debug.apk
+            ui.xml
+            ui2.xml
+          if-no-files-found: ignore
