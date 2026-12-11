@@ -1,0 +1,23 @@
+---
+import type { AppEntry } from '../lib/apps';
+import { t } from '../i18n/ui';
+
+interface Props { app: AppEntry; lang: string; }
+const { app, lang } = Astro.props;
+const tr = t(lang);
+const name = app.name[lang] ?? app.name.en ?? app.slug;
+const tagline = app.tagline[lang] ?? app.tagline.en ?? '';
+const live = app.availability === 'live';
+---
+<a class="card" href={`/${lang}/apps/${app.slug}/`}>
+  <div class="card-art" style={`background:linear-gradient(135deg, ${app.accent}, ${app.accent}99 55%, #0a0e0d 130%)`} aria-hidden="true">
+    <span>{app.initials}</span>
+  </div>
+  <h3>{name}</h3>
+  <p>{tagline}</p>
+  <div class="card-meta">
+    <span class:list={['pill', live ? 'pill-live' : 'pill-soon']}>{live ? tr.vYes.replace(tr.vYes, lang === 'ar' ? 'متاح على Play' : 'Live on Play') : tr.comingSoon}</span>
+    <span class="pill">{tr.categories[app.category] ?? app.category}</span>
+  </div>
+  <span class="card-cta">{tr.details} ←</span>
+</a>

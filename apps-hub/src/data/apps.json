@@ -1,0 +1,439 @@
+[
+  {
+    "slug": "trailmark",
+    "packageId": "dev.toufik.trailmark",
+    "category": "location",
+    "availability": "live",
+    "featured": true,
+    "priceModel": "freemium",
+    "accent": "#2f9e44",
+    "initials": "TM",
+    "privacyFolder": "trailmark",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "partial", "server": "none" },
+    "name": { "ar": "Trailmark — مسجّل مسارات GPS", "en": "Trailmark — GPS Track Recorder" },
+    "tagline": { "ar": "سجّل مساراتك على الجهاز نفسه، بلا حساب وبلا خادم", "en": "Record GPS tracks on your phone. No account, no server." },
+    "description": {
+      "ar": ["Trailmark تطبيق لتسجيل المسارات عبر GPS للمشي والجري وركوب الدراجة والتنزه. مساراتك وصورك وفيديوهاتك وإعداداتك تُحفظ داخل مساحة تخزين التطبيق على هاتفك، ولا تُرفع إلى خادمنا لأنه لا يوجد خادم أصلاً.", "لا يطلب التطبيق صلاحية الموقع في الخلفية إطلاقاً: يُستخدم الموقع أثناء التشغيل الأمامي للتسجيل فقط. والنسخ الاحتياطي التلقائي السحابي مغلق (allowBackup=false) حتى لا تنتقل بياناتك إلى أي سحابة عبر التطبيق. بعض الوظائف الاختيارية تحتاج الإنترنت، وعندها فقط تُرسل البيانات إلى مزوّد الخدمة الذي تختاره مباشرة."],
+      "en": ["Trailmark records GPS tracks for hiking, running, cycling and walking. Your tracks, photos, videos and settings stay in the app's own storage on your phone — there is no Trailmark server to upload them to.", "The app never asks for background location: position is used in the foreground, while recording, only. Android cloud backup is disabled (allowBackup=false). A few optional features use the internet and send data directly to the provider you choose, under that provider's policy."]
+    },
+    "features": {
+      "ar": ["تسجيل مسارات GPS على الجهاز بالكامل", "لا حساب، لا تسجيل دخول، لا خادم", "لا إعلانات ولا أدوات تتبع", "الموقع أثناء التسجيل الأمامي فقط", "بيانات قابلة للحذف من داخل التطبيق"],
+      "en": ["Full on-device GPS track recording", "No account, no sign-in, no server", "No ads, no tracking SDKs", "Foreground recording location only", "In-app data deletion"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "pulse",
+    "packageId": "com.nabd.journal",
+    "category": "journal",
+    "availability": "live",
+    "featured": true,
+    "priceModel": "freemium",
+    "accent": "#7048e8",
+    "initials": "Pu",
+    "privacyFolder": "pulse",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "Pulse — مذكرة خاصة مشفّرة", "en": "Pulse — Private Journal" },
+    "tagline": { "ar": "مذكرتك لا تغادر هاتفك أبداً: تشفير AES-256، بلا حساب وبلا خادم", "en": "Your journal never leaves your phone: AES-256 encryption, no account, no server." },
+    "description": {
+      "ar": ["Pulse مذكرة خاصة تخزّن كل شيء على جهازك. مدخلاتك ومزاجك ووسومك وصورك وتسجيلاتك الصوتية لا تغادر الهاتف: لا حساب تنشئه، لا بريد تعطيه، ولا خادم يستقبل كتاباتك.", "التطبيق بلا برامج تحليلات، بلا خدمة تقارير أعطال، بلا إعلانات وبلا تتبع من طرف ثالث. الشيء الوحيد الذي يخرج من جهازك هو رمز الشراء لتأكيد اشتراك Pulse Pro."],
+      "en": ["Pulse is a private journal that stores everything on your own device. Entries, moods, tags, photos and audio recordings never leave your phone: no account to create, no email to give, no server receiving your writing.", "No analytics software, no crash-reporting service, no advertising, no third-party tracking. The only thing that ever leaves the device is a purchase token confirming a Pulse Pro subscription."]
+    },
+    "features": {
+      "ar": ["تشفير AES-256-GCM أثناء التخزين", "لا حساب ولا بريد ولا خادم", "لا إعلانات ولا تحليلات ولا تتبع", "صور وتسجيلات صوتية تبقى محلية", "يعمل كاملاً دون اتصال"],
+      "en": ["AES-256-GCM encryption at rest", "No account, no email, no server", "No ads, no analytics, no tracking", "Photos and voice notes stay local", "Fully offline-capable"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "anima",
+    "packageId": "com.animai.rafiq",
+    "category": "ai",
+    "availability": "live",
+    "featured": true,
+    "priceModel": "freemium",
+    "accent": "#f76707",
+    "initials": "An",
+    "privacyFolder": "anima",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "AnimAi — حيوان افتراضي ذكي", "en": "AnimAi — Virtual Pet Companion" },
+    "tagline": { "ar": "رفيق افتراضي يعيش على جهازك وذكاؤه يعمل محلياً بالكامل", "en": "A virtual pet that lives on your device — its AI runs locally" },
+    "description": {
+      "ar": ["AnimAi حيوان افتراضي يعيش بالكامل على هاتفك، بما فيه ذكاؤه الاصطناعي. حالة رفيقك وسجل محادثاتك وما يتذكّره عنك تُحفظ على الجهاز فقط، ولا تُرفع أبداً. نموذج اللغة عند تفعيل المحادثة الذكية يعمل على هاتفك: رسائلك لا تغادر الجهاز ولا تحتاج مفتاح API.", "لا حساب، لا تسجيل، لا تتبع من طرف ثالث. النسخ الاحتياطي السحابي معطّل عمداً (allowBackup=false) لأن بيانات الرفيق محلية بطبيعتها."],
+      "en": ["AnimAi is a virtual pet that lives entirely on your phone — including its artificial intelligence. Your pet's state, conversation history and memories are stored only on the device and never uploaded. When AI chat is enabled, the language model runs on your phone: messages never reach a server and no API key is required.", "No account, no sign-up, no third-party tracking. Cloud backup is intentionally disabled (allowBackup=false) because companion data is local by design."]
+    },
+    "features": {
+      "ar": ["ذكاء اصطناعي يعمل على الجهاز نفسه", "بلا حساب وبلا خادم محادثة", "لا مفتاح API ولا إرسال رسائل", "ذاكرة ومحادثات محلية فقط", "لا إعلانات ولا تتبع"],
+      "en": ["On-device AI model, no cloud chat", "No account, no chat server", "No API key, messages never uploaded", "Local memory and conversations only", "No ads, no tracking"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "shieldra",
+    "packageId": "com.shieldra.app",
+    "category": "security",
+    "availability": "live",
+    "featured": true,
+    "priceModel": "freemium",
+    "accent": "#1971c2",
+    "initials": "Sh",
+    "privacyFolder": "shieldra",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "Shieldra — حارس الهاتف", "en": "Shieldra — Phone Security" },
+    "tagline": { "ar": "توثيق محاولات الفتح غير المصرّح بها على جهازك، بتشفير كامل", "en": "Tamper and theft detection documented on-device, fully encrypted" },
+    "description": {
+      "ar": ["Shieldra حارس يعمل على هاتفك: يراقب محاولة فتح غير مصرّح بها أو حركة غير متوقعة أثناء التفعيل ويوثّق الحدث عندك. لا حسابات ولا خادم عندنا؛ كل شيء يُحفظ على الجهاز مشفّراً، وما يخرج من الهاتف يخرج إليك أنت فقط عبر قناة اخترتها بنفسك.", "الصور والمقاطع الصوتية مشفّرة بـ AES/GCM بمفتاح 256-bit داخل Android Keystore. الأدلة تُحذف تلقائياً بعد 30 يوماً وبيانات الأحداث بعد 90 يوماً، وتصدير الأدلة معطّل افتراضياً. التطبيق لا يطلب أي صلاحيات."],
+      "en": ["Shieldra watches your phone for unauthorized unlock attempts or unexpected movement while armed, and documents the event on-device. No accounts, no server of ours: everything is stored encrypted locally, and anything leaving the phone goes only to you, through a channel you configured yourself.", "Photos and audio are encrypted with AES/GCM using a 256-bit Android Keystore key. Evidence auto-deletes after 30 days, event metadata after 90 days, and evidence export is off by default. The app requests zero permissions."]
+    },
+    "features": {
+      "ar": ["كشف عبث وسرقة على الجهاز", "تشفير AES/GCM بمفتاح Keystore", "صفر صلاحيات مطلوبة", "حذف تلقائي للأدلة بعد 30 يوماً", "لا حساب ولا خادم ولا إعلانات"],
+      "en": ["On-device tamper & theft detection", "AES/GCM encryption with Keystore keys", "Zero permissions requested", "Evidence auto-deleted after 30 days", "No account, no server, no ads"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "phone-fortress",
+    "packageId": "com.toufikbendjeddah.phonefortress",
+    "category": "security",
+    "availability": "live",
+    "featured": true,
+    "priceModel": "free",
+    "accent": "#e8590c",
+    "initials": "PF",
+    "privacyFolder": "phone-fortress",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "partial", "server": "none" },
+    "name": { "ar": "Phone Fortress — حماية ضد السرقة", "en": "Phone Fortress — Anti-Theft Protection" },
+    "tagline": { "ar": "صورة وموقع عند محاولة فتح خاطئة، يُرسلان لبريدك الذي تحدده أنت", "en": "Photo and location on a wrong unlock, emailed to the address you set" },
+    "description": {
+      "ar": ["Phone Fortress يحمي هاتف مالكه من محاولات الفتح غير الصحيحة: يلتقط صورة وموقعاً عند المحاولة الخاطئة ثم يرسلهما إلى عنوان البريد الذي تضعه أنت. لا نظام حسابات، لا خادم يستقبل البيانات، ولا شبكة إعلانات أو تحليلات.", "كل ما ينشئه التطبيق يبقى في تخزين التطبيق على جهازك، ولا يخرج منه إلا عبر رسالة البريد التي تطلبها أنت إلى العنوان الذي تحدده أنت."],
+      "en": ["Phone Fortress protects the owner's phone against wrong unlock attempts: it captures a photo and a location on a failed unlock, then emails them to the address you set. No accounts, no server receiving data, no ad network, no analytics.", "Everything the app creates stays in app storage on your device and leaves only through the email you request, to the address you chose."]
+    },
+    "features": {
+      "ar": ["التقاط صورة عند فتح خاطئ", "إرسال لبريدك فقط، لا خادم وسيط", "لا حساب ولا إعلانات ولا تتبع", "يعمل وفق إعداداتك أنت", "بيانات محلية على الجهاز"],
+      "en": ["Photo capture on failed unlock", "Emailed to you only, no middleman server", "No account, no ads, no tracking", "Runs under your own settings", "Data stays on-device"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "ai-photo-studio-chat",
+    "packageId": "com.productchat.aiphotostudio",
+    "category": "ai",
+    "availability": "live",
+    "featured": true,
+    "priceModel": "freemium",
+    "accent": "#0ca678",
+    "initials": "Ai",
+    "privacyFolder": "ai-photo-studio-chat",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "AI Photo Studio Chat — تعديل صور منتجات", "en": "AI Photo Studio Chat" },
+    "tagline": { "ar": "تعديل صور المنتجات كاملاً على هاتفك: صورك لا تُرفع أبداً", "en": "Product photo editing entirely on your phone — photos are never uploaded" },
+    "description": {
+      "ar": ["AI Photo Studio Chat يعدّل صور المنتجات للبائعين عبر الإنترنت بالكامل على هاتفك. صورك تُعالج على جهازك: لا تُرفع إلينا ولا إلى أي طرف ثالث، والتطبيق بلا حساب وبلا خادم وبلا إعلانات وبلا برامج تحليلات.", "أنت من يقرر المشاركة أو التصدير عبر أدوات النظام. هذا يجعله مناسباً لصور منتجات حقيقية لا تريد أن تغادر جهازك."],
+      "en": ["AI Photo Studio Chat edits product photos for online sellers entirely on your phone. Your photos are processed on-device: never uploaded to us or any third party, and the app has no account, no server, no advertising and no analytics software.", "You control sharing and export through system tools — suited to real product photos you do not want leaving your device."]
+    },
+    "features": {
+      "ar": ["معالجة صور على الجهاز بالكامل", "لا رفع ولا حساب ولا خادم", "لا إعلانات ولا تحليلات", "تحكم كامل في التصدير والمشاركة", "مناسب لصور منتجات حقيقية"],
+      "en": ["Fully on-device photo processing", "No uploads, no account, no server", "No ads, no analytics", "Full control of export and sharing", "Built for real product photos"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "ai-super-cleaner",
+    "packageId": "com.aisupercleaner.ultimate",
+    "category": "ai",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#1098f7",
+    "initials": "SC",
+    "privacyFolder": "ai-super-cleaner",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "AI Super Cleaner — منظّف تخزين ذكي", "en": "AI Super Cleaner Ultimate" },
+    "tagline": { "ar": "افهم تخزينك ونظّفه بأمان: الفهرسة والتحليل والضغط على الجهاز", "en": "Understand and safely clean your storage — indexing and analysis on-device" },
+    "description": {
+      "ar": ["AI Super Cleaner Ultimate يساعدك على فهم التخزين وتنظيفه بأمان. الفهرسة والتحليل والتنظيف والضغط تتم على الجهاز: لا تُرفع الصور أو الفيديوهات أو الصوت أو أسماء الملفات إلى خادمنا في المسار العادي.", "بعد منحك صلاحيات Android المناسبة يقرأ بيانات MediaStore الوصفية ويحسب بصمات SHA-256 وتجزئات إدراكية لاكتشاف التكرار والتشابه والضبابية، ويحفظها في قاعدة Room محلية قابلة للمراجعة والاستعادة."],
+      "en": ["AI Super Cleaner Ultimate helps you understand and safely clean storage. Indexing, analysis, cleaning and compression happen on-device: photos, videos, audio and file names are not uploaded to our server in the normal path.", "With the Android permissions you grant, it reads MediaStore metadata and computes SHA-256 fingerprints and perceptual hashes to find duplicates and blurry shots, stored in a local Room database you can review and restore from."]
+    },
+    "features": {
+      "ar": ["تحليل تخزين على الجهاز", "كشف مكررات وتشابه وضبابية", "سلة محذوفات قابلة للاستعادة", "لا رفع لملفاتك لخوادمنا", "ضغط على الجهاز"],
+      "en": ["On-device storage analysis", "Duplicate, similar & blurry detection", "Recoverable trash bin", "Your files are not uploaded to us", "On-device compression"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "algeriano-for-3raya",
+    "packageId": "com.toufikbendjeddah.algerianofor3raya",
+    "category": "security",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "free",
+    "accent": "#862e9c",
+    "initials": "A3",
+    "privacyFolder": "algeriano-for-3raya",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "partial", "server": "none" },
+    "name": { "ar": "Algeriano for 3raya — حارس الهاتف", "en": "Algeriano for 3raya" },
+    "tagline": { "ar": "حماية هاتف مالكه من محاولات الفتح الخاطئة، بلا حساب ولا خادم", "en": "Protects the owner's phone from wrong unlock attempts, no account, no server" },
+    "description": {
+      "ar": ["Algeriano for 3raya مصمّم لحماية هاتف مالكه من محاولات الفتح الخاطئة، وللاستخدام على جهاز يملكه المستخدم أو مصرّح له صراحة بحمايته فقط. لا يجمع إعلانات ولا بيانات تحليلية ولا معرّفات تتبع، ولا خادم ولا حساب ولا لوحة تحكم.", "لا يطلب صلاحيات الرسائل ولا جهات الاتصال ولا ملفاتك أو صورك ولا قائمة التطبيقات المثبتة. لا يُرسل شيء إلى المطوّر، والمطوّر لا يستطيع قراءة بريدك أو صورك."],
+      "en": ["Algeriano for 3raya is designed to protect the owner's phone from wrong unlock attempts, for use only on a device the user owns or is expressly authorized to protect. No ads, no analytics, no tracking identifiers, no server, no account, no dashboard.", "It never requests SMS, contacts, your files or photos, or the installed-apps list. Nothing is sent to the developer, who cannot read your mail or photos."]
+    },
+    "features": {
+      "ar": ["مخصص لأجهزة المالك المصرّح بها", "بلا صلاحيات رسائل/جهات اتصال/ملفات", "لا حساب ولا خادم ولا تتبع", "لا شيء يُرسل إلى المطوّر", "تنبيه عبر بريدك أنت فقط"],
+      "en": ["For owner-authorized devices only", "No SMS/contacts/files permissions", "No account, no server, no tracking", "Nothing is sent to the developer", "Alerts to your own email only"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "track-scribe",
+    "packageId": "dev.toufik.track_scribe",
+    "category": "location",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "free",
+    "accent": "#f08c00",
+    "initials": "TS",
+    "privacyFolder": "track-scribe",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "Track Scribe — مسجّل مسارات GPS", "en": "Track Scribe — GPS Activity Recorder" },
+    "tagline": { "ar": "سجّل مشيك وجريك وركوبك، بلا إنترنت وبلا أي رفع لبياناتك", "en": "Record walks, runs and rides offline — your data is never uploaded" },
+    "description": {
+      "ar": ["Track Scribe يسجّل مساراتك بالـ GPS أثناء النشاط (مشي، جري، ركوب دراجة…) ويعرضها على خريطة داخلية. يعمل بلا إنترنت، وبياناته تبقى في هاتفك.", "إصدار الإنتاج لا يطلب إذن INTERNET إطلاقاً، فلا يستطيع نظرياً إرسال بياناتك. بلاطات الخريطة محفوظة داخل التطبيق (ملفات PMTiles مضمّنة في الحزمة)، فلا حاجة للاتصال لعرض الخريطة. لا إعلانات ولا تحليلات ولا حسابات."],
+      "en": ["Track Scribe records your GPS tracks during activity (walking, running, cycling…) and shows them on a built-in map. It works offline and its data stays on your phone.", "The production build does not request the INTERNET permission at all, so it cannot send your data out. Map tiles ship inside the app (embedded PMTiles), so no connection is needed to view maps. No ads, no analytics, no accounts."]
+    },
+    "features": {
+      "ar": ["تسجيل GPS بلا إنترنت", "خرائط داخلية مضمّنة في التطبيق", "لا إذن INTERNET في إصدار الإنتاج", "لا حسابات ولا إعلانات", "بيانات محلية فقط"],
+      "en": ["Offline GPS recording", "Maps embedded inside the app", "No INTERNET permission in production", "No accounts, no ads", "Local data only"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "win-rah",
+    "packageId": "dz.winrah.trainradar",
+    "category": "location",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#1c7ed6",
+    "initials": "WR",
+    "privacyFolder": "win-rah",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "no", "server": "third-party" },
+    "name": { "ar": "Win rah — رادار قطارات الجزائر", "en": "Win rah train — Algeria Train Radar" },
+    "tagline": { "ar": "القطارات القريبة وخريطة وتنبيهات وصول، بلا حساب وبلا إعلانات", "en": "Nearby trains, live map and arrival alerts — no account, no ads" },
+    "description": {
+      "ar": ["Win rah train تطبيق رادار قطارات: القطارات القريبة، خريطة، وتنبيهات اقتراب ووصول. التطبيق لا يطلب حساباً ولا بريداً ولا رقم هاتف، ولا يعرض إعلانات. عند فتح القطارات القريبة تُرسل إحداثياتك إلى خادم الخدمة لحساب القطارات المجاورة، وعند مشاركة حصّة المتابعة فقط يستمر الإرسال بإشعار دائم ظاهر حتى تنهيها.", "لا يطلب التطبيق صلاحية الموقع في الخلفية، ولا يرسل موقعك بعد انتهاء الحصّة. معرّف الجلسة تقني عشوائي لا يشتق من جهازك ولا يرتبط بهويتك."],
+      "en": ["Win rah train is a train radar: nearby trains, a map, and approaching/arrival alerts. No account, email or phone number required, and no ads. Opening nearby trains sends your coordinates to the service server to compute adjacent trains; during a follow session only, updates continue with a persistent visible notification until you end it.", "The app does not request background location and stops sending your position when the session ends. The session ID is a random technical token, not derived from your device or identity."]
+    },
+    "features": {
+      "ar": ["قطارات قريبة من موقعك", "تنبيهات اقتراب ووصول", "مشاركة متابعة بإشعار ظاهر", "لا حساب ولا إعلانات", "لا موقع خلفي أبداً"],
+      "en": ["Trains near your position", "Approach & arrival alerts", "Follow session with visible notice", "No account, no ads", "Never background location"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "kidguard",
+    "packageId": "com.kidguard.app",
+    "category": "location",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#fd7e35",
+    "initials": "KG",
+    "privacyFolder": "kidguard",
+    "privacy": { "account": "optional", "ads": "none", "tracking": "none", "offline": "partial", "server": "third-party" },
+    "name": { "ar": "KidGuard — سلامة الأطفال والموقع", "en": "KidGuard — Child Safety & Location" },
+    "tagline": { "ar": "سلامة عائلتك على هاتفين: مناطق آمنة وتنبيهات، بتحكمك أنت", "en": "Family safety across two phones: safe zones and alerts, under your control" },
+    "description": {
+      "ar": ["KidGuard تطبيق سلامة عائلي يربط جهاز الطفل بجهاز الولي: مناطق آمنة، تنبيهات وصول ومغادرة، وسجل أحداث محفوظ محلياً. المزامنة الاختيارية تتم عبر خادم REST تختاره أنت بنفسك (قد يكون خادمك الخاص)، فلا يطّلع مطوّر التطبيق على بياناتك.", "تنبيه البريد اختياري عبر SMTP تضبطه أنت. صفحة حذف البيانات تشرح الحذف داخل التطبيق ومن الإعدادات وبطلب البريد."],
+      "en": ["KidGuard links a child's phone with a guardian's: safe zones, arrival/departure alerts, and a locally stored event history. Optional sync goes to a REST endpoint you choose yourself (possibly your own server), so the app developer never sees your data.", "Email alerts are optional via SMTP you configure. The data-deletion page explains in-app deletion, settings deletion, and email requests."]
+    },
+    "features": {
+      "ar": ["مناطق آمنة وتنبيهات وصول/مغادرة", "اقتران بين هاتفين برمز", "مزامنة لخادم تختاره أنت", "تنبيه بريد اختياري SMTP", "سجل أحداث محلي"],
+      "en": ["Safe zones & arrival/departure alerts", "Two-phone pairing code", "Sync to a server you choose", "Optional SMTP email alerts", "Local event history"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "kidguard-ai-ultimate",
+    "packageId": "com.kidguard.ai.ultimate",
+    "category": "location",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#74b816",
+    "initials": "KA",
+    "privacyFolder": "kidguard-ai-ultimate",
+    "privacy": { "account": "optional", "ads": "none", "tracking": "none", "offline": "partial", "server": "third-party" },
+    "name": { "ar": "KidGuard AI Ultimate — سلامة ذكية للعائلة", "en": "KidGuard AI Ultimate" },
+    "tagline": { "ar": "جهاز طفل وجهاز وليّ برمز اقتران من 6 أرقام، بلا صلاحيات زائدة", "en": "Child + guardian phones paired by a 6-digit code, no extra permissions" },
+    "description": {
+      "ar": ["KidGuard AI Ultimate تطبيق أمان عائلي على هاتفين: جهاز للطفل وجهاز للولي القانوني. يقترن الجهازان برمز من ستة أرقام، ثم يرسل جهاز الطفل بيانات السلامة إلى جهاز الولي. رموز الاقتران تُحذف تلقائياً بعد ساعة، وسجلات النبض بعد 7 أيام.", "التطبيق لا يطلب الكاميرا ولا قراءة الرسائل ولا جهات الاتصال ولا التخزين الخارجي العام ولا قائمة التطبيقات. إعدادات البريد تُحفظ على الجهاز: استخدم كلمة مرور تطبيق مخصصة قابلة للإلغاء كما توضح السياسة."],
+      "en": ["KidGuard AI Ultimate is a family-safety app on two phones: a child's device and a guardian's. Devices pair with a six-digit code, then the child's device sends safety data to the guardian's. Pairing codes auto-delete after one hour, heartbeat logs after 7 days.", "The app does not request camera, message reading, contacts, public external storage, or the installed-apps list. Mail settings are stored on-device: the policy advises a dedicated revocable app password."]
+    },
+    "features": {
+      "ar": ["اقتران 6 أرقام بين هاتفين", "حذف تلقائي للرموز بعد ساعة", "بلا كاميرا/رسائل/جهات اتصال", "سجلات نبض تُحذف بعد 7 أيام", "مناطق آمنة وتنبيهات"],
+      "en": ["6-digit two-phone pairing", "Codes auto-deleted after 1 hour", "No camera/messages/contacts access", "Heartbeat logs deleted after 7 days", "Safe zones and alerts"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "imanote",
+    "packageId": null,
+    "category": "journal",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#9775fa",
+    "initials": "PD",
+    "privacyFolder": "imanote",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "Private Diary — مذكرات خاصة محلية", "en": "Private Diary" },
+    "tagline": { "ar": "مذكرات محلية أولاً: لا حسابات، لا سحابة، لا إرسال لمحتواك", "en": "Local-first diary: no accounts, no cloud, your content is never sent" },
+    "description": {
+      "ar": ["Private Diary تطبيق مذكرات محلي أولاً: لا ينشئ حسابات مستخدمين، ولا يقدم مزامنة سحابية، ولا يرسل محتوى اليوميات إلى أي خادم. تبقى المذكرات والصور والملاحظات الصوتية والرسومات والإعدادات على جهازك، ما لم تختر أنت تصدير نسخة احتياطية محلية أو مشاركتها بأدوات النظام.", "يعالج التطبيق محلياً فقط النصوص والوسائط ووسوم المزاج وإعدادات القفل، ويخزن PIN في مساحة آمنة خاصة بالجهاز. يمكنك تصدير نسخة مشفرة بكلمة مرور تختارها أو مسح كل شيء محلياً بتأكيد."],
+      "en": ["Private Diary is local-first: it creates no user accounts, offers no cloud sync, and never sends diary content to a server. Entries, photos, voice notes, sketches and settings stay on your device unless you export a local backup or share via system tools yourself.", "It processes text, media, mood tags and lock settings locally only, storing the PIN in device-private secure storage. Export a password-encrypted backup, or wipe everything locally with confirmation."]
+    },
+    "features": {
+      "ar": ["محلي أولاً بالكامل", "قفل PIN وبيومتري النظام", "نسخة احتياطية مشفرة محلية", "صور ورسومات وملاحظات صوتية", "مسح محلي كامل بتأكيد"],
+      "en": ["Fully local-first", "PIN lock + OS biometrics", "Encrypted local backup export", "Photos, sketches & voice notes", "Confirmed full local wipe"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "productchat-studio",
+    "packageId": null,
+    "category": "ai",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#12b886",
+    "initials": "PS",
+    "privacyFolder": "productchat-studio",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "partial", "server": "none" },
+    "name": { "ar": "ProductChat Studio — محرر صور منتجات", "en": "ProductChat Studio" },
+    "tagline": { "ar": "عدّل صور منتجاتك على الجهاز: صورك لا تُرفع لخوادمنا", "en": "Edit product images on-device — your photos are not uploaded to our servers" },
+    "description": {
+      "ar": ["ProductChat Studio مصمم لتعديل صور المنتجات على الجهاز. عند اختيار صورة من معرضك يقرؤها التطبيق محلياً، وخط المعالجة الحالي يعالج الصور ومخرجاتها على الجهاز دون رفعها إلى خوادمنا. أنت تتحكم في المشاركة والتصدير عبر Android.", "قد ينزّل التطبيق ملفات نماذج تعلم آلي من مستودع Hugging Face العام عبر الإنترنت للمعالجة المحلية، دون تضمين صور منتجاتك في طلبات التنزيل."],
+      "en": ["ProductChat Studio is designed to edit product images on-device. When you pick a gallery image the app reads it locally, and the current pipeline processes selected images and generated outputs on-device without uploading them to our servers. You control sharing and export via Android.", "The app may download machine-learning model files from a public Hugging Face repository for local processing, without including your product images in those requests."]
+    },
+    "features": {
+      "ar": ["معالجة محلية لصور المنتجات", "لا رفع لصورك لخوادمنا", "نماذج تُنزّل مرة وتعمل محلياً", "تصدير ومشاركة بتحكمك", "لا حساب"],
+      "en": ["Local product-image processing", "Your photos are not uploaded to us", "Models downloaded once, run locally", "Export and sharing under your control", "No account"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "salala",
+    "packageId": "com.toufikben.ledger",
+    "category": "records",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#82c91e",
+    "initials": "Sa",
+    "privacyFolder": "salala",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "سلالة — دفتر تربية الماشية", "en": "Salala — Livestock Ledger" },
+    "tagline": { "ar": "سجلات حيوانات وولادات وحمل ومصروفات: بياناتك لا تغادر الهاتف", "en": "Animal, birth, pregnancy and expense records that never leave your phone" },
+    "description": {
+      "ar": ["سلالة دفتر محلي لتربية الماشية والأنسال والمصروفات: سجلات الحيوانات، الولادات والحمل، التذكيرات والأرقام، صُمّم كي لا تغادر بياناتك الهاتف. لا حسابات، لا خوادم، لا قاعدة بيانات عندنا؛ كل السجلات في قاعدة محلية داخل التطبيق.", "إصدار الإنتاج لا يطلب إذن INTERNET إطلاقاً، فلا يستطيع نظرياً إرسال بياناتك أو استقبالها. لا إعلانات ولا تحليلات ولا رفع سحابي."],
+      "en": ["Salala is a local ledger for livestock, breeds and expenses: animal records, births and pregnancies, reminders and figures — designed so your data never leaves the phone. No accounts, no servers, no database of ours; every record lives in a local in-app database.", "The production build does not request the INTERNET permission at all, so it theoretically cannot send or receive your data. No ads, no analytics, no cloud upload."]
+    },
+    "features": {
+      "ar": ["سجل حيوانات وولادات وحمل", "تذكيرات ومصروفات وأرقام", "لا إذن INTERNET إطلاقاً", "لا حساب ولا خادم ولا إعلانات", "قاعدة محلية على الجهاز"],
+      "en": ["Animal, birth & pregnancy records", "Reminders, expenses & statistics", "No INTERNET permission at all", "No account, server or ads", "Local on-device database"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "companion",
+    "packageId": null,
+    "category": "records",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#f06595",
+    "initials": "Co",
+    "privacyFolder": "",
+    "privacy": { "account": "none", "ads": "none", "tracking": "none", "offline": "full", "server": "none" },
+    "name": { "ar": "Companion — سجلات مربّي الكلاب والقطط", "en": "Companion: Breeder Records" },
+    "tagline": { "ar": "دفتر المربّي بلا حساب: ولادات ونسب وصحة ومشترون، ويعمل دون إنترنت", "en": "The breeder's offline record book: litters, pedigree, health, buyers" },
+    "description": {
+      "ar": ["Companion هو دفتر سجلات من يربّي الكلاب والقطط: كل حيوان، كل ولادة، كل لقاح، كل مشترٍ — على هاتفك، ويعمل دون أي اتصال. سجّل التزاوجات فيحسب التطبيق نافذة الولادة (58–68 يوم حمل) كنطاق صادق لا تاريخاً واحداً واثقاً خاطئاً، وسجّل كل جرو بجنسه ولونه ووزن ولادته.", "النسب يُرسم شجرةً ويُطبع مع السجل الصحي، والتذكيرات تصل كهاتف فعلي في موعدها حتى دون فتح التطبيق، والصادرات PDF وجداول وملف نسخة احتياطية واحد يحمل السجلات والصور. بلا حساب، بلا إعلانات، بلا تتبع — بياناتك لا تغادر إلا حين تصدّرها أنت."],
+      "en": ["Companion is the record book for people who raise dogs and cats: every animal, every litter, every vaccination, every buyer — on your phone, with no internet at all. Record matings and it works out the whelping window (58–68 days) as an honest range, then record every puppy's sex, colour and birth weight.", "Pedigree is drawn as a tree and printed with the health record; reminders arrive as real phone notifications; exports cover per-animal and per-litter PDFs, spreadsheets and one backup file carrying records and photos. No account, no ads, no tracking — your data leaves only when you export it."]
+    },
+    "features": {
+      "ar": ["سجلات حيوانات وولادات ونافذة حمل", "شجرة نسب مطبوعة مع السجل الصحي", "تذكيرات لقاحات تصل في موعدها", "مشترون وعقود وودائع", "PDF وتصدير ونسخة احتياطية واحدة"],
+      "en": ["Animal & litter records with whelping window", "Printable pedigree tree + health record", "Vaccination reminders that arrive", "Buyers, deposits & contracts", "PDF export & one-file backup"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "herafi-dz",
+    "packageId": "com.aistudio.algeriacraftsmen.dzmprq",
+    "category": "services",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "free",
+    "accent": "#15aabf",
+    "initials": "HD",
+    "privacyFolder": "herafi-dz",
+    "privacy": { "account": "required", "ads": "none", "tracking": "none", "offline": "no", "server": "ours" },
+    "name": { "ar": "Herafi DZ — حرفي الجزائر", "en": "Herafi DZ — Algeria Craftsmen" },
+    "tagline": { "ar": "اربط طلبك بالحرفي في ولايتك: سبّاج، كهربائي، نجّار…", "en": "Connect your request to craftsmen in your wilaya: plumber, electrician, carpenter…" },
+    "description": {
+      "ar": ["Herafi DZ يربط الزبائن بالحرفيين في الجزائر حسب الولاية والبلدية: يطلب الزبون عملاً (سبّاج، كهربائي، نجّار…) ويُعرض طلبه على الحرفيين ليتواصلوا معه. التطبيق يحتاج حساباً وخادماً بعيداً، لذلك بعض بياناتك تُخزَّن على خادمنا — بعكس تطبيقاتنا المحلية الأخرى، وهذا موثّق بشفافية في السياسة.", "لا نجمع موقعك الجغرافي (لا إذن موقع)، لا جهات اتصالك، ولا إعلانات ولا تحليلات ولا تتبع. حذف الحساب والبيانات من الخادم يتم بطلب بريدي يُنفّذ خلال 30 يوماً كما توضح صفحة الخصوصية."],
+      "en": ["Herafi DZ connects customers with craftsmen across Algeria by wilaya and commune: a customer posts a job (plumber, electrician, carpenter…) and registered craftsmen in the area respond. The app needs an account and a remote server, so — unlike our local-first apps — some data is stored on our server, stated plainly in the policy.", "We do not collect precise location (no location permission), contacts, ads, analytics or tracking. Server-side account and data deletion is handled by an email request fulfilled within 30 days, as the privacy page explains."]
+    },
+    "features": {
+      "ar": ["طلبات عمل حسب الولاية والبلدية", "حرفيون مسجلون يتواصلون معك", "لا إذن موقع ولا جهات اتصال", "لا إعلانات ولا تتبع", "حذف خادمي بطلب بريدي"],
+      "en": ["Job requests by wilaya & commune", "Registered craftsmen respond to you", "No location or contacts permission", "No ads, no tracking", "Server deletion by email request"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "herafi-algeria",
+    "packageId": "com.herafi.algeria",
+    "category": "services",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "free",
+    "accent": "#22b8cf",
+    "initials": "HA",
+    "privacyFolder": "herafi-algeria",
+    "privacy": { "account": "required", "ads": "none", "tracking": "none", "offline": "no", "server": "third-party" },
+    "name": { "ar": "حرفي الجزائر — منصة الحرفيين", "en": "Herafi Algeria — Craftsmen Marketplace" },
+    "tagline": { "ar": "منصة ربط الزبائن بالحرفيين برقم الهاتف، بلا بطاقة بنكية", "en": "Customer-to-craftsman marketplace by phone number, no bank card needed" },
+    "description": {
+      "ar": ["حرفي الجزائر يصل بين الزبون والحرفي في الجزائر: يسجّل الزبون برقم هاتفه، ينشر طلباً، ويتواصل معه الحرفيون المسجّلون في ولايته. التطبيق يعتمد على Firebase من Google، فبيانات الحساب والطلبات محفوظة سحابياً وليست على جهازك وحدك.", "لا بطاقة بنكية ولا بريد إلزامي، ولا إعلانات ولا تحليلات ولا تتبع. ميزة صور الأعمال معطّلة حالياً في هذا الإصدار فلا تُرفع صور إلى التخزين السحابي إلى أن تُفعّل. الحذف من داخل الإعدادات يحذف الحساب وطلباتك نهائياً."],
+      "en": ["Herafi Algeria connects customers and craftsmen in Algeria: the customer registers with a phone number, posts a request, and registered craftsmen in their wilaya reply. The app runs on Google Firebase, so account and request data live in the cloud, not only on your device.", "No bank card, no mandatory email, no ads, no analytics, no tracking. The work-photos feature is currently disabled in this build, so no photos are uploaded to cloud storage until it ships. In-app deletion removes your account and requests permanently."]
+    },
+    "features": {
+      "ar": ["تسجيل برقم الهاتف فقط", "طلبات حسب الولاية", "لا بطاقة بنكية ولا بريد إلزامي", "حذف حساب كامل من التطبيق", "لا إعلانات ولا تتبع"],
+      "en": ["Phone-number registration only", "Requests organized by wilaya", "No bank card, no mandatory email", "Full in-app account deletion", "No ads, no tracking"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  },
+  {
+    "slug": "baraka-social-publisher",
+    "packageId": null,
+    "category": "services",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#fab005",
+    "initials": "BS",
+    "privacyFolder": "baraka-social-publisher",
+    "privacy": { "account": "required", "ads": "none", "tracking": "none", "offline": "no", "server": "third-party" },
+    "name": { "ar": "Baraka Social Publisher — نشر اجتماعي", "en": "Baraka Social Publisher" },
+    "tagline": { "ar": "إدارة ونشر لحساباتك المصرّح بها على فيسبوك وإنستغرام وتيك توك", "en": "Manage and publish to your authorized Facebook, Instagram and TikTok accounts" },
+    "description": {
+      "ar": ["Baraka Social Publisher يساعدك على إدارة حسابات فيسبوك وإنستغرام وتيك توك المصرّح بها: تجهيز المحتوى والنشر بتوجيهك وعرض حالة النشر ومنع التكرار واحترام حدود المنصات. لا نطلب كلمات مرور منصات التواصل ولا رموز التحقق أبداً.", "عند ربط منصة تُتبادل المعلومات وفق صلاحياتها وسياستها، وقد تُستضاف الوسائط مؤقتاً عبر بنية النشر. لا نبيع المعلومات الشخصية ولا نستخدم بيانات الحسابات المتصلة في إعلانات غير ذات صلة."],
+      "en": ["Baraka Social Publisher helps you manage authorized Facebook, Instagram and TikTok accounts: prepare content, publish at your direction, see publish status, prevent duplicates and respect platform limits. We never request or store your social passwords or one-time codes.", "When you connect a platform, information is exchanged under its permissions and policy, and media may be temporarily hosted through publishing infrastructure. We do not sell personal information or use connected account data for unrelated advertising."]
+    },
+    "features": {
+      "ar": ["نشر لفيسبوك وإنستغرام وتيك توك", "جدولة وحالة نشر ومنع تكرار", "لا يطلب كلمات مرور المنصات أبداً", "لا بيع لبياناتك الشخصية", "احترام حدود المنصات"],
+      "en": ["Publish to Facebook, Instagram & TikTok", "Scheduling, status & duplicate prevention", "Your platform passwords are never requested", "Your personal information is not sold", "Respects platform limits"]
+    },
+    "screenshots": [], "rating": null, "downloads": null, "locales": ["ar", "en"]
+  }
+]

@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { locales } from '../../i18n/config';
+import { t } from '../../i18n/ui';
+import { appsForLocale } from '../../lib/apps';
+
+export function getStaticPaths() {
+  return locales.map((l) => ({ params: { lang: l.code } }));
+}
+
+const lang = Astro.params.lang!;
+const tr = t(lang);
+const list = appsForLocale(lang);
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Toufik Bendjeddah',
+  jobTitle: lang === 'ar' ? 'مطوّر تطبيقات أندرويد مستقل' : 'Independent Android App Developer',
+  email: tr.developerEmail,
+  knowsLanguage: list.flatMap(a => a.locales),
+};
+---
+<BaseLayout lang={lang} title={tr.aboutTitle} description={tr.aboutDesc} alternateLangs={locales.map(l => l.code)} pathWithoutLang="/about/" jsonLd={[person]}>
+  <div class="wrap">
+    <section class="section" style="max-inline-size:760px">
+      <p class="kicker">{tr.navAbout}</p>
+      <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800">{tr.aboutTitle}</h1>
+      {tr.aboutBody.map((p) => <p class="muted" style="color:var(--ink);font-size:1.06rem">{p}</p>)}
+      <p style="margin-block-start:26px">
+        <b>{tr.contact}:</b>{' '}
+        <a href={`mailto:${tr.developerEmail}`} style="color:var(--accent)">{tr.developerEmail}</a>
+      </p>
+      <p class="muted">{tr.appsInCategory(list.length)} · <a href={`/${lang}/apps/`} style="color:var(--accent)">{tr.navAllApps}</a></p>
+    </section>
+  </div>
+</BaseLayout>

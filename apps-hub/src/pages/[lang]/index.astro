@@ -1,0 +1,86 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AppCard from '../../components/AppCard.astro';
+import { locales } from '../../i18n/config';
+import { t } from '../../i18n/ui';
+import { appsForLocale, categoryCounts } from '../../lib/apps';
+
+export function getStaticPaths() {
+  return locales.map((l) => ({ params: { lang: l.code } }));
+}
+
+const lang = Astro.params.lang!;
+const tr = t(lang);
+const list = appsForLocale(lang);
+const featured = list.filter((a) => a.featured);
+const liveCount = list.filter((a) => a.availability === 'live').length;
+const cats = categoryCounts(lang).filter((c) => c.count > 0);
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Toufik Bendjeddah',
+  jobTitle: 'Android App Developer',
+  email: tr.developerEmail,
+  makesOffer: list.filter(a => a.availability === 'live').map(a => ({ '@type': 'Offer', itemOffered: { '@type': 'SoftwareApplication', name: a.name[lang], applicationCategory: a.category } })),
+}];
+---
+<BaseLayout lang={lang} title={tr.homeTitle} description={tr.homeDesc} alternateLangs={locales.map(l => l.code)} pathWithoutLang="/" jsonLd={jsonLd}>
+  <div class="wrap">
+    <section class="hero rise">
+      <p class="kicker">{tr.siteName}</p>
+      <h1>{tr.heroTitle}</h1>
+      <p class="lead">{tr.heroSub}</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href={`/${lang}/apps/`}>{tr.ctaBrowse}</a>
+        <a class="btn btn-ghost" href={`/${lang}/about/`}>{tr.ctaAbout}</a>
+      </div>
+      <div class="hero-stats" aria-label="Stats">
+        <div><b>{list.length}</b><span>{tr.allApps}</span></div>
+        <div><b>{liveCount}</b><span>Google Play</span></div>
+        <div><b>{cats.length}</b><span>{tr.categoriesTitle}</span></div>
+        <div><b>{locales.length}</b><span>{tr.languageName === 'اللغة' ? 'لغات' : 'Languages'}</span></div>
+      </div>
+    </section>
+
+    {featured.length > 0 && (
+      <section class="section" style="padding-block-start:8px">
+        <div class="section-head"><h2>{tr.featured}</h2><a href={`/${lang}/apps/`}>{tr.allApps} ←</a></div>
+        <div class="grid-apps">
+          {featured.map((app) => <AppCard app={app} lang={lang} />)}
+        </div>
+      </section>
+    )}
+
+    <section class="section" style="padding-block-start:8px">
+      <div class="section-head"><h2>{tr.categoriesTitle}</h2></div>
+      <div class="chips">
+        {cats.map(({ cat, count }) => (
+          <a class="chip" href={`/${lang}/categories/${cat}/`}>{tr.categories[cat] ?? cat} <small>{count}</small></a>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" style="padding-block-start:8px">
+      <div class="section-head"><h2>{tr.principlesTitle}</h2></div>
+      <div class="principles">
+        {tr.principles.map((p, i) => (
+          <article class="principle">
+            <span class="num">0{i + 1}</span>
+            <h3>{p.h}</h3>
+            <p>{p.p}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="section" style="padding-block-start:8px">
+      <div class="section-head">
+        <div><h2>{tr.allApps}</h2><p class="muted" style="margin:6px 0 0">{tr.allAppsDesc}</p></div>
+        <a href={`/${lang}/apps/`}>{tr.details} ←</a>
+      </div>
+      <div class="grid-apps">
+        {list.map((app) => <AppCard app={app} lang={lang} />)}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

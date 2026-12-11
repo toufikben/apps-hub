@@ -1,0 +1,71 @@
+---
+import '@fontsource/cairo/400.css';
+import '@fontsource/cairo/600.css';
+import '@fontsource/cairo/700.css';
+import '@fontsource/cairo/800.css';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/500.css';
+import '@fontsource/ibm-plex-sans-arabic/700.css';
+import '@fontsource/archivo/700.css';
+import '@fontsource/archivo/800.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getLocale, locales } from '../i18n/config';
+
+interface Props {
+  lang: string;
+  title: string;
+  description: string;
+  /** Locale codes this exact page exists in (for hreflang). */
+  alternateLangs?: string[];
+  /** Path without lang prefix, e.g. /apps/pulse/ */
+  pathWithoutLang?: string;
+  jsonLd?: object[];
+  noindex?: boolean;
+}
+
+const { lang, title, description, alternateLangs, pathWithoutLang = '/', jsonLd = [], noindex = false } = Astro.props;
+const locale = getLocale(lang);
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImage = new URL('/og.svg', Astro.site).toString();
+---
+<!doctype html>
+<html lang={locale.code} dir={locale.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex,follow" />}
+    <link rel="canonical" href={canonical} />
+    {alternateLangs?.map((l) => (
+      <link rel="alternate" hreflang={l} href={new URL(`/${l}${pathWithoutLang}`, Astro.site).toString()} />
+    ))}
+    {alternateLangs && alternateLangs.length > 1 && (
+      <link rel="alternate" hreflang="x-default" href={new URL(`/ar${pathWithoutLang}`, Astro.site).toString()} />
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Toufik Bendjeddah Apps" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={locale.ogLocale} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="theme-color" content="#0a0e0d" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+    {jsonLd.map((s) => <script is:inline type="application/ld+json" set:html={JSON.stringify(s)} />)}
+    <slot name="head" />
+  </head>
+  <body>
+    <Header lang={lang} pathWithoutLang={pathWithoutLang} alternateLangs={alternateLangs} />
+    <main>
+      <slot />
+    </main>
+    <Footer lang={lang} />
+  </body>
+</html>

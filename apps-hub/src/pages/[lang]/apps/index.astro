@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import AppCard from '../../../components/AppCard.astro';
+import { locales } from '../../../i18n/config';
+import { t } from '../../../i18n/ui';
+import { appsForLocale, categoryCounts } from '../../../lib/apps';
+
+export function getStaticPaths() {
+  return locales.map((l) => ({ params: { lang: l.code } }));
+}
+
+const lang = Astro.params.lang!;
+const tr = t(lang);
+const list = appsForLocale(lang);
+const cats = categoryCounts(lang).filter((c) => c.count > 0);
+const isAr = lang === 'ar';
+const title = isAr ? `كل تطبيقات Toufik Bendjeddah (${list.length}) — Google Play` : `All Toufik Bendjeddah Apps (${list.length}) — Google Play`;
+const desc = isAr
+  ? `كل تطبيقات Toufik Bendjeddah في مكان واحد: ${list.length} تطبيقاً في ${cats.length} تصنيفات — مع حالة كل تطبيق على Google Play وروابط سياسات الخصوصية.`
+  : ` every Toufik Bendjeddah app in one place: ${list.length} apps across ${cats.length} categories, with Google Play status and privacy policy links.`.trim();
+---
+<BaseLayout lang={lang} title={title} description={desc} alternateLangs={locales.map(l => l.code)} pathWithoutLang="/apps/">
+  <div class="wrap">
+    <section class="section">
+      <p class="kicker">{tr.allApps}</p>
+      <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800">{isAr ? `كل التطبيقات (${list.length})` : `All apps (${list.length})`}</h1>
+      <p class="muted" style="max-inline-size:65ch">{tr.allAppsDesc}</p>
+      <div class="chips" style="margin-block:20px 4px">
+        {cats.map(({ cat, count }) => (
+          <a class="chip" href={`/${lang}/categories/${cat}/`}>{tr.categories[cat] ?? cat} <small>{count}</small></a>
+        ))}
+      </div>
+      <div class="grid-apps" style="margin-block-start:26px">
+        {list.map((app) => <AppCard app={app} lang={lang} />)}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

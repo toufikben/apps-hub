@@ -1,0 +1,20 @@
+{
+  "name": "toufik-apps-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "validate": "node scripts/validate-apps.mjs",
+    "build": "node scripts/validate-apps.mjs && astro build",
+    "preview": "astro preview",
+    "check": "node scripts/check-dist.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.4.1",
+    "@fontsource/archivo": "^5.2.5",
+    "@fontsource/cairo": "^5.2.5",
+    "@fontsource/ibm-plex-sans-arabic": "^5.2.5",
+    "astro": "^5.13.5"
+  }
+}

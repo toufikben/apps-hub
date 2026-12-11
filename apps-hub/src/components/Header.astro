@@ -1,0 +1,32 @@
+---
+import { locales, getLocale } from '../i18n/config';
+import { t } from '../i18n/ui';
+
+interface Props { lang: string; pathWithoutLang?: string; alternateLangs?: string[]; }
+const { lang, pathWithoutLang = '/', alternateLangs } = Astro.props;
+const tr = t(lang);
+const otherLangs = locales.filter((l) => l.code !== lang && (!alternateLangs || alternateLangs.includes(l.code)));
+void getLocale;
+---
+<header class="site-header">
+  <div class="wrap header-in">
+    <a class="brand" href={`/${lang}/`} aria-label={tr.siteName}>
+      <span class="brand-mark" aria-hidden="true">TB</span>
+      <span>Toufik Bendjeddah <span class="muted" style="font-weight:600">Apps</span></span>
+    </a>
+    <nav class="nav" aria-label={tr.siteName}>
+      <a href={`/${lang}/apps/`}>{tr.navAllApps}</a>
+      <a href={`/${lang}/about/`}>{tr.navAbout}</a>
+      <span class="lang-switch" role="group" aria-label={tr.languageName}>
+        {locales.map((l) => {
+          const exists = !alternateLangs || alternateLangs.includes(l.code);
+          return exists ? (
+            <a href={`/${l.code}${pathWithoutLang}`} aria-current={l.code === lang ? 'true' : undefined} hreflang={l.code}>{l.label}</a>
+          ) : (
+            <a href={`/${l.code}/`} hreflang={l.code}>{l.label}</a>
+          );
+        })}
+      </span>
+    </nav>
+  </div>
+</header>

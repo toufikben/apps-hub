@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import AppCard from '../../../components/AppCard.astro';
+import StoreButtons from '../../../components/StoreButtons.astro';
+import { locales } from '../../../i18n/config';
+import { t } from '../../../i18n/ui';
+import { apps, appSupportsLocale, getFaqs, playUrl, privacyUrl, relatedApps, type AppEntry } from '../../../lib/apps';
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const app of apps as AppEntry[]) {
+    for (const l of locales) {
+      if (appSupportsLocale(app, l.code)) paths.push({ params: { lang: l.code, slug: app.slug }, props: { app } });
+    }
+  }
+  return paths;
+}
+
+const lang = Astro.params.lang!;
+const app = Astro.props.app as AppEntry;
+const tr = t(lang);
+const isAr = lang === 'ar';
+const published = app.availability === 'live';
+const name = app.name[lang];
+const tagline = app.tagline[lang];
+const paras = app.description[lang] ?? [];
+const feats = app.features[lang] ?? [];
+const genericFaQ = getFaqs(app, lang, tr);
+const altLangs = locales.filter(l => appSupportsLocale(app, l.code)).map(l => l.code);
+const catName = tr.categories[app.category] ?? app.category;
+const priceLabel = app.priceModel === 'free' ? tr.priceFree : app.priceModel === 'freemium' ? tr.priceFreemium : tr.pricePaid;
+const title = isAr
+  ? `${name} — تحميل على Google Play | Toufik Bendjeddah`
+  : `${name} — Download on Google Play | Toufik Bendjeddah`;
+const description = `${tagline}. ${paras[0]?.slice(0, 110) ?? ''}`.slice(0, 160);
+
+const factValue = (section: string, code: string): { value: string; good: boolean } => {
+  const map: Record<string, { value: string; good: boolean }> = {
+    none: { value: tr.vNone, good: true },
+    yes: { value: tr.vYes, good: false },
+    no: { value: tr.vNo, good: section === 'offline' ? false : true },
+    required: { value: tr.vRequired, good: false },
+    optional: { value: tr.vOptional, good: true },
+    full: { value: tr.vFull, good: true },
+    partial: { value: tr.vPartial, good: true },
+    ours: { value: tr.vOurs, good: false },
+    'third-party': { value: tr.vThirdParty, good: true },
+  };
+  return map[code] ?? { value: code, good: true };
+};
+const facts = [
+  { label: tr.factAccount, ...factValue('account', app.privacy.account) },
+  { label: tr.factAds, ...factValue('ads', app.privacy.ads) },
+  { label: tr.factTracking, ...factValue('tracking', app.privacy.tracking) },
+  { label: tr.factOffline, ...factValue('offline', app.privacy.offline) },
+  { label: tr.factServer, ...factValue('server', app.privacy.server) },
+];
+
+const softwareLd: any = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name,
+  description: paras.join(' '),
+  applicationCategory: app.category,
+  operatingSystem: 'Android',
+  inLanguage: lang,
+  author: { '@type': 'Person', name: 'Toufik Bendjeddah' },
+  offers: {
+    '@type': 'Offer',
+    price: app.priceModel === 'paid' ? '1' : '0',
+    priceCurrency: 'USD',
+    ...(published && app.packageId ? { url: playUrl(app, lang) } : {}),
+  },
+};
+if (app.packageId) softwareLd.identifier = app.packageId;
+if (app.rating !== null) softwareLd.aggregateRating = { '@type': 'AggregateRating', ratingValue: app.rating, ratingCount: 1 };
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: genericFaQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+const crumbsLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: tr.siteName, item: new URL(`/${lang}/`, Astro.site).toString() },
+    { '@type': 'ListItem', position: 2, name: tr.allApps, item: new URL(`/${lang}/apps/`, Astro.site).toString() },
+    { '@type': 'ListItem', position: 3, name: catName, item: new URL(`/${lang}/categories/${app.category}/`, Astro.site).toString() },
+    { '@type': 'ListItem', position: 4, name, item: new URL(`/${lang}/apps/${app.slug}/`, Astro.site).toString() },
+  ],
+};
+const related = relatedApps(app, lang);
+const privUrl = privacyUrl(app);
+const check = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 10.5 8 15 16.5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+---
+<BaseLayout lang={lang} title={title} description={description} alternateLangs={altLangs} pathWithoutLang={`/apps/${app.slug}/`} jsonLd={[softwareLd, faqLd, crumbsLd]}>
+  <div class="wrap">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href={`/${lang}/`}>{tr.siteName}</a><span aria-hidden="true">/</span>
+      <a href={`/${lang}/apps/`}>{tr.allApps}</a><span aria-hidden="true">/</span>
+      <a href={`/${lang}/categories/${app.category}/`}>{catName}</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{name}</span>
+    </nav>
+
+    <header class="app-hero rise">
+      <div>
+        <div class="app-icon" style={`background:linear-gradient(135deg, ${app.accent}, #0a0e0d 150%)`} aria-hidden="true">{app.initials}</div>
+        <h1>{name}</h1>
+        <p class="tagline">{tagline}</p>
+        <div class="card-meta" style="margin-block-start:14px">
+          <span class:list={['pill', published ? 'pill-live' : 'pill-soon']}>{published ? (isAr ? 'متوفر على Google Play' : 'Available on Google Play') : tr.comingSoon}</span>
+          <span class="pill">{catName}</span>
+          <span class="pill">{priceLabel}</span>
+          {app.packageId && <span class="pill" dir="ltr">{app.packageId}</span>}
+        </div>
+        <StoreButtons app={app} lang={lang} />
+        <p class="muted" style="font-size:0.92rem;margin-block-start:12px">
+          {published
+            ? (isAr ? 'الرابط يقود إلى صفحة التطبيق الرسمية على Google Play.' : 'The link leads to the official Google Play listing.')
+            : (isAr ? 'هذا التطبيق قيد النشر — تابع هذه الصفحة لموعد الإطلاق.' : 'This app is on its way — watch this page for launch.')}
+        </p>
+      </div>
+
+      <div class="phone" aria-hidden="true">
+        <div class="phone-bar"><i></i></div>
+        <div class="phone-body">
+          <div class="ph-title">{name}</div>
+          <div class="ph-line" style="inline-size:82%"></div>
+          <div class="ph-line" style="inline-size:64%"></div>
+          <ul>{feats.slice(0, 4).map(f => <li>{f}</li>)}</ul>
+          <div class="ph-tag">Toufik Bendjeddah · {priceLabel}</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="section desc" style="padding-block-start:10px">
+      <h2 class="sr-only">{name}</h2>
+      {paras.map(p => <p>{p}</p>)}
+    </section>
+
+    {app.screenshots.length > 0 && (
+      <section class="section" style="padding-block-start:0">
+        <div class="section-head"><h2>{tr.screenshotsTitle}</h2></div>
+        <div class="shots">
+          {app.screenshots.map((s, i) => (
+            <img src={s} alt={`${name} — ${isAr ? 'لقطة شاشة' : 'screenshot'} ${i + 1}`} width="390" height="844" loading="lazy" decoding="async" />
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="section" style="padding-block-start:0">
+      <div class="section-head"><h2>{tr.features}</h2></div>
+      <ul class="features-list">
+        {feats.map(f => <li><span set:html={check} aria-hidden="true" style="display:inline-flex"></span><span>{f}</span></li>)}
+      </ul>
+    </section>
+
+    <section class="section" style="padding-block-start:0">
+      <div class="section-head"><h2>{tr.privacyFacts}</h2></div>
+      <div class="facts">
+        {facts.map(f => (
+          <div class="fact"><span>{f.label}</span><b class:list={[{ good: f.good }]}>{f.value}</b></div>
+        ))}
+      </div>
+      {privUrl && (
+        <p style="margin-block-start:18px">
+          <a class="btn btn-ghost" href={privUrl} target="_blank" rel="noopener">{tr.privacyPolicyCta} ↗</a>
+        </p>
+      )}
+      <p class="muted" style="font-size:0.95rem">
+        {tr.support}: <a href={`mailto:${tr.developerEmail}?subject=${encodeURIComponent(name)}`} style="color:var(--accent)">{tr.developerEmail}</a>
+        {app.packageId && <> · {tr.packageId}: <span dir="ltr">{app.packageId}</span></>}
+      </p>
+    </section>
+
+    <section class="faq section" style="padding-block-start:0">
+      <div class="section-head"><h2>{tr.faqTitle}</h2></div>
+      {genericFaQ.map(f => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </section>
+
+    {related.length > 0 && (
+      <section class="section" style="padding-block-start:0">
+        <div class="section-head"><h2>{tr.related}</h2><a href={`/${lang}/apps/`}>{tr.backToApps} ←</a></div>
+        <div class="grid-apps">
+          {related.map(a => <AppCard app={a} lang={lang} />)}
+        </div>
+      </section>
+    )}
+  </div>
+</BaseLayout>
