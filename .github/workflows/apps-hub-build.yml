@@ -1,0 +1,38 @@
+name: apps-hub build
+
+on:
+  push:
+    branches: [feat/ui-improvements, master]
+    paths:
+      - 'apps-hub/**'
+      - '.github/workflows/apps-hub-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps-hub
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps-hub/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Validate data + build
+        run: npm run build
+      - name: Verify dist (pages, JSON-LD, hreflang, internal links)
+        run: npm run check
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apps-hub-dist-${{ github.ref_name }}
+          path: apps-hub/dist
+          retention-days: 14

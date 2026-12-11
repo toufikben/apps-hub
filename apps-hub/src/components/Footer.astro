@@ -1,5 +1,6 @@
 ---
 import { t } from '../i18n/ui';
+import { categories } from '../i18n/config';
 const { lang } = Astro.props;
 const tr = t(lang);
 const year = new Date().getFullYear();
@@ -16,5 +17,10 @@ const year = new Date().getFullYear();
       <a href={`mailto:${tr.developerEmail}`}>{tr.developerEmail}</a>
     </nav>
   </div>
-  <div class="wrap"><p style="margin-block-start:18px;font-size:0.85rem;color:var(--faint)">© {year} Toufik Bendjeddah</p></div>
+  <div class="wrap">
+    <nav aria-label={tr.categoriesTitle} style="margin-block-start:22px;display:flex;gap:16px;flex-wrap:wrap;font-size:0.92rem">
+      {categories.map((c) => <a href={`/${lang}/categories/${c}/`}>{tr.categories[c] ?? c}</a>)}
+    </nav>
+    <p style="margin-block-start:18px;font-size:0.85rem;color:var(--faint)">© {year} Toufik Bendjeddah</p>
+  </div>
 </footer>

@@ -191,3 +191,115 @@ html[lang="ar"] .hero h1 { max-inline-size: 22ch; }
   .card { transition: none; }
   .card:hover { transform: none; }
 }
+
+/* ============ UI v2 improvements (branch feat/ui-improvements, pending review) ============ */
+
+/* Film-grain texture overlay for depth */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+.site-header, main, .site-footer { position: relative; z-index: 2; }
+
+/* Reading progress bar (pure CSS scroll timeline, progressive enhancement) */
+.scroll-progress {
+  position: fixed; top: 0; inset-inline: 0; block-size: 3px; z-index: 100;
+  background: linear-gradient(90deg, var(--accent), #2f9e44);
+  transform: scaleX(0); transform-origin: left;
+}
+html[dir="rtl"] .scroll-progress { transform-origin: right; }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress { animation: progress-grow linear both; animation-timeline: scroll(root block); }
+}
+@keyframes progress-grow { to { transform: scaleX(1); } }
+
+/* Hero split layout + floating collage */
+.hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
+.hero-collage { position: relative; block-size: 470px; }
+.collage-card {
+  position: absolute; border-radius: 22px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(8px);
+  padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column; gap: 8px; inline-size: 230px;
+}
+.collage-card .cc-icon {
+  inline-size: 54px; block-size: 54px; border-radius: 16px; display: grid; place-items: center;
+  color: #fff; font-family: "Archivo", sans-serif; font-weight: 800; font-size: 1.15rem;
+}
+.collage-card b { font-size: 0.98rem; line-height: 1.4; }
+.collage-card span { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+.collage-card:nth-child(1) { top: 6%; inset-inline-start: 4%; transform: rotate(-5deg); z-index: 3; }
+.collage-card:nth-child(2) { top: 34%; inset-inline-end: 0; transform: rotate(4deg); z-index: 2; inline-size: 205px; }
+.collage-card:nth-child(3) { bottom: 2%; inset-inline-start: 16%; transform: rotate(-2deg); z-index: 1; inline-size: 215px; }
+@keyframes floaty { from { translate: 0 0; } to { translate: 0 -10px; } }
+.collage-card { animation: floaty 5s ease-in-out infinite alternate; }
+.collage-card:nth-child(2) { animation-duration: 6.5s; animation-delay: 0.8s; }
+.collage-card:nth-child(3) { animation-duration: 7.5s; animation-delay: 1.6s; }
+.hero-stats { border-block-start: 1px solid var(--line); padding-block-start: 26px; }
+.hero-stats div + div { border-inline-start: 1px solid var(--line); padding-inline-start: 26px; }
+
+/* Editorial section numbers */
+.sec-index {
+  font-family: "Archivo", sans-serif; font-weight: 800; color: var(--accent);
+  font-size: 0.95rem; vertical-align: super; margin-inline-end: 10px; letter-spacing: 0.08em;
+}
+
+/* Featured bento: first card spans two columns on wide screens */
+@media (min-width: 920px) {
+  .featured-grid .card:first-child { grid-column: span 2; }
+  .featured-grid .card:first-child .card-art { block-size: 150px; }
+}
+
+/* Richer card hover using each app's accent */
+.card { --acc: var(--accent); }
+.card:hover { border-color: var(--acc); box-shadow: 0 20px 46px color-mix(in srgb, var(--acc) 20%, transparent); }
+.card-cta .arr { display: inline-block; transition: transform 0.18s ease; }
+.card:hover .card-cta .arr { transform: translateX(-5px); }
+html[dir="ltr"] .card:hover .card-cta .arr { transform: translateX(5px); }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 30px color-mix(in srgb, var(--accent) 28%, transparent); }
+.btn { transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease; }
+
+/* Category cards (home) */
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.cat-card {
+  background: var(--bg-soft); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 22px; text-decoration: none; display: flex; flex-direction: column; gap: 8px;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.cat-card:hover { transform: translateY(-3px); border-color: var(--accent); }
+.cat-card h3 { font-size: 1.15rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cat-card p { margin: 0; color: var(--muted); font-size: 0.92rem; flex: 1; }
+.cat-card .cat-count { font-family: "Archivo", sans-serif; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; font-size: 0.85rem; color: var(--accent); }
+
+/* Principles as editorial rows */
+.principles-list { border-block-start: 1px solid var(--line); }
+.principle-row {
+  display: grid; grid-template-columns: 70px 1fr 1.4fr; gap: 20px; align-items: baseline;
+  padding-block: 22px; border-block-end: 1px solid var(--line);
+}
+.principle-row .num { font-family: "Archivo", sans-serif; color: var(--accent); font-weight: 800; font-size: 1.1rem; }
+.principle-row h3 { font-size: 1.2rem; }
+.principle-row p { margin: 0; color: var(--muted); }
+
+/* Sticky store CTA (mobile conversion bar) */
+.sticky-cta {
+  display: none; position: fixed; inset-inline: 0; bottom: 0; z-index: 90;
+  background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px);
+  border-block-start: 1px solid var(--line);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+.sticky-cta .play-badge { inline-size: 100%; justify-content: center; min-block-size: 52px; }
+.sticky-soon { text-align: center; color: var(--muted); font-weight: 600; padding-block: 10px; }
+@media (max-width: 859px) {
+  .sticky-cta { display: block; }
+  body { padding-block-end: 84px; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-collage { block-size: 400px; max-inline-size: 440px; }
+  .principle-row { grid-template-columns: 44px 1fr; }
+  .principle-row p { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collage-card { animation: none; }
+  .btn { transition: none; }
+  .scroll-progress { animation: none; }
+}

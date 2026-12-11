@@ -27,44 +27,60 @@ const jsonLd = [{
 <BaseLayout lang={lang} title={tr.homeTitle} description={tr.homeDesc} alternateLangs={locales.map(l => l.code)} pathWithoutLang="/" jsonLd={jsonLd}>
   <div class="wrap">
     <section class="hero rise">
-      <p class="kicker">{tr.siteName}</p>
-      <h1>{tr.heroTitle}</h1>
-      <p class="lead">{tr.heroSub}</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href={`/${lang}/apps/`}>{tr.ctaBrowse}</a>
-        <a class="btn btn-ghost" href={`/${lang}/about/`}>{tr.ctaAbout}</a>
-      </div>
-      <div class="hero-stats" aria-label="Stats">
-        <div><b>{list.length}</b><span>{tr.allApps}</span></div>
-        <div><b>{liveCount}</b><span>Google Play</span></div>
-        <div><b>{cats.length}</b><span>{tr.categoriesTitle}</span></div>
-        <div><b>{locales.length}</b><span>{tr.languageName === 'اللغة' ? 'لغات' : 'Languages'}</span></div>
+      <div class="hero-grid">
+        <div>
+          <p class="kicker">{tr.siteName}</p>
+          <h1>{tr.heroTitle}</h1>
+          <p class="lead">{tr.heroSub}</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href={`/${lang}/apps/`}>{tr.ctaBrowse}</a>
+            <a class="btn btn-ghost" href={`/${lang}/about/`}>{tr.ctaAbout}</a>
+          </div>
+          <div class="hero-stats" aria-label="Stats">
+            <div><b>{list.length}</b><span>{tr.allApps}</span></div>
+            <div><b>{liveCount}</b><span>Google Play</span></div>
+            <div><b>{cats.length}</b><span>{tr.categoriesTitle}</span></div>
+            <div><b>{locales.length}</b><span>{tr.languageName === 'اللغة' ? 'لغات' : 'Languages'}</span></div>
+          </div>
+        </div>
+        <aside class="hero-collage" aria-hidden="true">
+          {featured.slice(0, 3).map((app) => (
+            <div class="collage-card">
+              <span class="cc-icon" style={`background:linear-gradient(135deg, ${app.accent}, #0a0e0d 150%)`}>{app.initials}</span>
+              <b>{app.name[lang]}</b>
+              <span>{app.tagline[lang]}</span>
+            </div>
+          ))}
+        </aside>
       </div>
     </section>
 
     {featured.length > 0 && (
       <section class="section" style="padding-block-start:8px">
-        <div class="section-head"><h2>{tr.featured}</h2><a href={`/${lang}/apps/`}>{tr.allApps} ←</a></div>
-        <div class="grid-apps">
+        <div class="section-head"><h2><span class="sec-index">01</span>{tr.featured}</h2><a href={`/${lang}/apps/`}>{tr.allApps} ←</a></div>
+        <div class="grid-apps featured-grid">
           {featured.map((app) => <AppCard app={app} lang={lang} />)}
         </div>
       </section>
     )}
 
     <section class="section" style="padding-block-start:8px">
-      <div class="section-head"><h2>{tr.categoriesTitle}</h2></div>
-      <div class="chips">
+      <div class="section-head"><h2><span class="sec-index">02</span>{tr.categoriesTitle}</h2></div>
+      <div class="cat-grid">
         {cats.map(({ cat, count }) => (
-          <a class="chip" href={`/${lang}/categories/${cat}/`}>{tr.categories[cat] ?? cat} <small>{count}</small></a>
+          <a class="cat-card" href={`/${lang}/categories/${cat}/`}>
+            <h3>{tr.categories[cat] ?? cat}<span class="cat-count">{count}</span></h3>
+            <p>{tr.categoryDesc[cat]}</p>
+          </a>
         ))}
       </div>
     </section>
 
     <section class="section" style="padding-block-start:8px">
-      <div class="section-head"><h2>{tr.principlesTitle}</h2></div>
-      <div class="principles">
+      <div class="section-head"><h2><span class="sec-index">03</span>{tr.principlesTitle}</h2></div>
+      <div class="principles-list">
         {tr.principles.map((p, i) => (
-          <article class="principle">
+          <article class="principle-row">
             <span class="num">0{i + 1}</span>
             <h3>{p.h}</h3>
             <p>{p.p}</p>
@@ -75,7 +91,7 @@ const jsonLd = [{
 
     <section class="section" style="padding-block-start:8px">
       <div class="section-head">
-        <div><h2>{tr.allApps}</h2><p class="muted" style="margin:6px 0 0">{tr.allAppsDesc}</p></div>
+        <div><h2><span class="sec-index">04</span>{tr.allApps}</h2><p class="muted" style="margin:6px 0 0">{tr.allAppsDesc}</p></div>
         <a href={`/${lang}/apps/`}>{tr.details} ←</a>
       </div>
       <div class="grid-apps">
