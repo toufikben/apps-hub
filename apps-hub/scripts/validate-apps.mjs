@@ -33,7 +33,9 @@ for (const a of apps) {
     if (!a.features?.[lang]?.length) errors.push(`${id}: missing features.${lang}`);
   }
   if (!a.privacy) errors.push(`${id}: missing privacy facts`);
-  if (a.privacyFolder && !existsSync(resolve(privacyRoot, a.privacyFolder, 'index.html')))
+  if (a.privacyFolder && !/^[a-z0-9-]+$/.test(a.privacyFolder))
+    errors.push(`${id}: privacyFolder "${a.privacyFolder}" bad slug format`);
+  if (a.privacyFolder && existsSync(privacyRoot) && !existsSync(resolve(privacyRoot, a.privacyFolder, 'index.html')))
     errors.push(`${id}: privacyFolder "${a.privacyFolder}" not found in ../privacy-site`);
   for (const s of a.screenshots ?? []) {
     if (!existsSync(resolve(root, 'public', s.replace(/^\//, '')))) errors.push(`${id}: screenshot missing public${s}`);
@@ -41,6 +43,7 @@ for (const a of apps) {
   if (a.rating !== null && (typeof a.rating !== 'number' || a.rating < 0 || a.rating > 5)) errors.push(`${id}: rating out of range`);
 }
 
+if (!existsSync(privacyRoot)) warnings.push('privacy-site/ not present (CI) — folder existence checked locally only; slug format still validated.');
 console.log(`Validated ${apps.length} apps (${apps.filter(a=>a.packageId).length} with packageId).`);
 for (const w of warnings) console.log('WARN', w);
 if (errors.length) { console.error('ERRORS:\n' + errors.map(e => ' - ' + e).join('\n')); process.exit(1); }
