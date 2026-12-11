@@ -33,6 +33,6 @@ jobs:
       - name: Upload dist artifact
         uses: actions/upload-artifact@v4
         with:
-          name: apps-hub-dist-${{ github.ref_name }}
+          name: apps-hub-dist-run-${{ github.run_number }}
           path: apps-hub/dist
           retention-days: 14
