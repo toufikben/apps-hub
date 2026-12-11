@@ -38,14 +38,21 @@ jobs:
           "$JAVA_HOME/bin/javac" -encoding UTF-8 -cp "$PJAR" -d guardianapp/build/test-classes guardianapp/src/dz/guardian/app/GuardianCore.java guardianapp/test/dz/guardian/app/LogicTest.java
           "$JAVA_HOME/bin/java" -cp "guardianapp/build/test-classes:$PJAR" dz.guardian.app.LogicTest
       - name: Emulator smoke + simulations
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          enable-hardware-acceleration: true
+          disable-linux-hw-accel: false
           emulator-boot-timeout: 600
+          pre-emulator-launch-script: |
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules || true
+            sudo udevadm trigger --action=change || true
+            ls -l /dev/kvm || echo "no kvm device, TCG fallback via env"
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: |
