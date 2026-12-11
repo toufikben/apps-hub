@@ -42,6 +42,19 @@ public class NotifGuardService extends NotificationListenerService {
             if (ex == null) return "";
             CharSequence b = ex.getCharSequence(Notification.EXTRA_BIG_TEXT);
             if (b == null) b = ex.getCharSequence(Notification.EXTRA_TEXT);
+            if (b == null || b.toString().isEmpty()) {
+                android.os.Parcelable[] msgs = ex.getParcelableArray(Notification.EXTRA_MESSAGES);
+                if (msgs != null && msgs.length > 0) {
+                    StringBuilder sb = new StringBuilder();
+                    for (android.os.Parcelable p : msgs) {
+                        if (p instanceof Bundle) {
+                            CharSequence t = ((Bundle) p).getCharSequence("text");
+                            if (t != null) sb.append(t).append("\n");
+                        }
+                    }
+                    if (sb.length() > 0) b = sb.toString();
+                }
+            }
             if (b == null) b = ex.getCharSequence(Notification.EXTRA_TITLE);
             return b == null ? "" : b.toString();
         } catch (Exception e) {
