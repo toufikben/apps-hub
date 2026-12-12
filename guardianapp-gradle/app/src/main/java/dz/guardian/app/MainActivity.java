@@ -756,22 +756,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private TextView featureRow(String name, String status, boolean ok) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, dp(6), 0, dp(6));
-        TextView dot = txt("●", 13, ok ? ACCENT : WARN, true);
-        r.addView(dot);
-        TextView nm = txt(name, 14, TEXT, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        np.setMargins(dp(8), 0, dp(8), 0);
-        nm.setLayoutParams(np);
-        r.addView(nm);
-        r.addView(pill(status, ok));
-        return r;
-    }
-
     private void showAudit() {
         List<String> lines = GuardianCore.auditPackages(this);
         StringBuilder sb = new StringBuilder();
