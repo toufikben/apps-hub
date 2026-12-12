@@ -51,8 +51,9 @@ public class MainActivity extends Activity {
     private static final int DANGER = Color.rgb(192, 57, 43);
     private static final int OK_BG = Color.rgb(227, 242, 238);
     private static final int BAD_BG = Color.rgb(253, 236, 234);
+    // QR/share currently uses the internal-test link; replace with the public store URL when production is published.
     private static final String OPTIN_URL = "https://play.google.com/apps/internaltest/4701474081259830497";
-    private static final String PRIVACY_URL = "https://toufikben.github.io/apps-hub/privacy-policy/";
+    private static final String PRIVACY_URL = "https://toufikben.github.io/guardianpay-privacy/";
 
     private LinearLayout onboardBox;
     private LinearLayout mainBox;

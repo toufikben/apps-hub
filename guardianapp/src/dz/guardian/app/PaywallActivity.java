@@ -10,6 +10,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.android.billingclient.api.AcknowledgePurchaseParams;
 import com.android.billingclient.api.BillingClient;
@@ -249,6 +250,10 @@ public class PaywallActivity extends Activity {
                 enableButton(lifetimeBtn);
                 lifetimeBtn.setOnClickListener(v -> launchPurchase(lifetimePd, null));
             }
+            if (monthlyPd == null && yearlyPd == null && lifetimePd == null) {
+                setStatus(pick("منتجات المتجر غير متاحة بعد لهذا الحساب. تأكد من تحديث التطبيق وأن حساب Play Store هو حساب المختبِر نفسه، ثم أعد فتح الصفحة.",
+                        "Produits Play indisponibles pour ce compte. Mettez à jour l'application, vérifiez que le compte Play Store est celui du testeur, puis rouvrez la page."));
+            }
         });
     }
 
@@ -262,7 +267,10 @@ public class PaywallActivity extends Activity {
                         .setProductDetailsParamsList(Collections.singletonList(b.build()))
                         .build());
         if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-            setStatus(pick("تعذر فتح صفحة الشراء (" + r.getResponseCode() + ").", "Impossible d'ouvrir l'achat (" + r.getResponseCode() + ")."));
+            String msg = pick("تعذر فتح صفحة الشراء (" + r.getResponseCode() + ").",
+                    "Impossible d'ouvrir l'achat (" + r.getResponseCode() + ").");
+            setStatus(msg);
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         }
     }
 
