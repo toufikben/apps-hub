@@ -10,10 +10,10 @@ KEYTOOL="${JAVA_HOME:+$JAVA_HOME/bin/keytool}"
 [ -n "$KEYTOOL" ] || KEYTOOL="$(command -v keytool)"
 OUT=build
 rm -rf "$OUT"
-mkdir -p "$OUT/classes" "$OUT/dex"
+mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/gen"
 
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
-"$BT/aapt2" link --output-to-dir "$OUT/gen" -o "$OUT/base.apk" -I "$PLATFORM_JAR" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 36 "$OUT/res.zip"
+"$BT/aapt2" link --java "$OUT/gen" -o "$OUT/base.apk" -I "$PLATFORM_JAR" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 36 "$OUT/res.zip"
 
 find src -name '*.java' > "$OUT/sources.list"
 find "$OUT" -name 'R.java' >> "$OUT/sources.list" || true

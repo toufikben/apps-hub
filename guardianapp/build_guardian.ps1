@@ -7,12 +7,12 @@ $Keytool = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot\bin\keytoo
 $Root = $PSScriptRoot
 $Out = Join-Path $Root 'build'
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
-New-Item -ItemType Directory -Force -Path (Join-Path $Out 'classes'), (Join-Path $Out 'dex') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $Out 'classes'), (Join-Path $Out 'dex'), (Join-Path $Out 'gen') | Out-Null
 
 & (Join-Path $Bt 'aapt2.exe') compile --dir (Join-Path $Root 'res') -o (Join-Path $Out 'res.zip')
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 
-& (Join-Path $Bt 'aapt2.exe') link --output-to-dir (Join-Path $Out 'gen') -o (Join-Path $Out 'base.apk') -I $AndroidJar --manifest (Join-Path $Root 'AndroidManifest.xml') --min-sdk-version 26 --target-sdk-version 36 (Join-Path $Out 'res.zip')
+& (Join-Path $Bt 'aapt2.exe') link --java (Join-Path $Out 'gen') -o (Join-Path $Out 'base.apk') -I $AndroidJar --manifest (Join-Path $Root 'AndroidManifest.xml') --min-sdk-version 26 --target-sdk-version 36 (Join-Path $Out 'res.zip')
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 $Sources = Get-ChildItem (Join-Path $Root 'src') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
