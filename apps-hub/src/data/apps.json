@@ -60,7 +60,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/trailmark/feature.webp"
   },
   {
     "slug": "pulse",
@@ -123,7 +124,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/pulse/feature.webp"
   },
   {
     "slug": "anima",
@@ -182,7 +184,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "shieldra",
@@ -245,7 +248,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "phone-fortress",
@@ -308,7 +312,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/phone-fortress/feature.webp"
   },
   {
     "slug": "ai-photo-studio-chat",
@@ -367,7 +372,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "ai-super-cleaner",
@@ -429,7 +435,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/ai-super-cleaner/feature.webp"
   },
   {
     "slug": "algeriano-for-3raya",
@@ -492,7 +499,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/algeriano-for-3raya/feature.webp"
   },
   {
     "slug": "track-scribe",
@@ -551,7 +559,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "win-rah",
@@ -614,7 +623,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/win-rah/feature.webp"
   },
   {
     "slug": "kidguard",
@@ -677,7 +687,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/kidguard/feature.webp"
   },
   {
     "slug": "kidguard-ai-ultimate",
@@ -739,7 +750,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "imanote",
@@ -798,7 +810,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/imanote/feature.webp"
   },
   {
     "slug": "productchat-studio",
@@ -857,7 +870,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "salala",
@@ -916,7 +930,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "companion",
@@ -979,7 +994,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": "/apps/companion/feature.webp"
   },
   {
     "slug": "herafi-dz",
@@ -1038,7 +1054,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "herafi-algeria",
@@ -1097,7 +1114,8 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   },
   {
     "slug": "baraka-social-publisher",
@@ -1156,6 +1174,7 @@
     "locales": [
       "ar",
       "en"
-    ]
+    ],
+    "feature": null
   }
 ]

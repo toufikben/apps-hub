@@ -46,7 +46,7 @@ const jsonLd = [{
         <aside class="hero-collage" aria-hidden="true">
           {featured.slice(0, 3).map((app) => (
             <div class="collage-card">
-              {app.screenshots?.[0] ? <img class="cc-shot" src={app.screenshots[0]} alt="" loading="lazy" decoding="async" /> : <span class="cc-icon" style={`background:linear-gradient(135deg, ${app.accent}, #0a0e0d 150%)`}>{app.initials}</span>}
+              {app.feature ? <img class="cc-feature" src={app.feature} alt="" loading="lazy" decoding="async" /> : app.screenshots?.[0] ? <img class="cc-shot" src={app.screenshots[0]} alt="" loading="lazy" decoding="async" /> : <span class="cc-icon" style={`background:linear-gradient(135deg, ${app.accent}, #0a0e0d 150%)`}>{app.initials}</span>}
               <b>{app.name[lang]}</b>
               <span>{app.tagline[lang]}</span>
             </div>

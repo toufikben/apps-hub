@@ -26,6 +26,7 @@ export interface AppEntry {
   description: Record<string, string[]>;
   features: Record<string, string[]>;
   screenshots: string[];
+  feature?: string | null;
   rating: number | null;
   downloads: string | null;
   locales: string[];

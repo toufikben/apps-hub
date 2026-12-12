@@ -10,8 +10,8 @@ const tagline = app.tagline[lang] ?? app.tagline.en ?? '';
 const live = app.availability === 'live';
 ---
 <a class="card" href={`/${lang}/apps/${app.slug}/`} style={`--acc:${app.accent}`}>
-  <div class="card-art" style={`background:linear-gradient(135deg, ${app.accent}, ${app.accent}99 55%, #0a0e0d 130%)`} aria-hidden="true">
-    {app.screenshots?.[0] ? <img class="card-img" src={app.screenshots[0]} alt="" loading="lazy" decoding="async" /> : <span>{app.initials}</span>}
+  <div class:list={['card-art', app.feature && 'has-feature']} style={`background:linear-gradient(135deg, ${app.accent}, ${app.accent}99 55%, #0a0e0d 130%)`} aria-hidden="true">
+    {app.feature ? <img class="card-feature" src={app.feature} alt="" loading="lazy" decoding="async" /> : app.screenshots?.[0] ? <img class="card-img" src={app.screenshots[0]} alt="" loading="lazy" decoding="async" /> : <span>{app.initials}</span>}
   </div>
   <h3>{name}</h3>
   <p>{tagline}</p>

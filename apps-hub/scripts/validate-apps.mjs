@@ -37,6 +37,7 @@ for (const a of apps) {
     errors.push(`${id}: privacyFolder "${a.privacyFolder}" bad slug format`);
   if (a.privacyFolder && existsSync(privacyRoot) && !existsSync(resolve(privacyRoot, a.privacyFolder, 'index.html')))
     errors.push(`${id}: privacyFolder "${a.privacyFolder}" not found in ../privacy-site`);
+  if (a.feature && !existsSync(resolve(root, 'public', a.feature.replace(/^\//, '')))) errors.push(`${id}: feature image missing public${a.feature}`);
   for (const s of a.screenshots ?? []) {
     if (!existsSync(resolve(root, 'public', s.replace(/^\//, '')))) errors.push(`${id}: screenshot missing public${s}`);
   }

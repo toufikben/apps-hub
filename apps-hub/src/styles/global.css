@@ -300,6 +300,13 @@ html[dir="ltr"] .card:hover .card-cta .arr { transform: translateX(5px); }
   box-shadow: 0 12px 28px rgba(0,0,0,0.45); background: #000;
 }
 .cc-shot { inline-size: 100%; block-size: 154px; object-fit: contain; object-position: top; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); padding: 6px; }
+/* Feature graphics fill the wide card art edge-to-edge (designed 1024x500) */
+.card-art.has-feature { block-size: 158px; padding: 0; display: block; }
+.card-art.has-feature img.card-feature { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: center; }
+@media (min-width: 920px) {
+  .featured-grid .card:first-child .card-art.has-feature { block-size: 190px; }
+}
+.cc-feature { inline-size: 100%; block-size: 108px; object-fit: cover; object-position: center; border-radius: 12px; border: 1px solid var(--line); }
 .ph-shot { inline-size: 100%; flex: 1; min-block-size: 0; object-fit: cover; object-position: top; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
 @media (max-width: 859px) {
   .sticky-cta { display: block; }
