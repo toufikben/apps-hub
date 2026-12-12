@@ -122,6 +122,9 @@ public class SeniorWizardActivity extends Activity {
 
     private void showStep() {
         root.removeAllViews();
+        root.setAlpha(0f);
+        root.setTranslationY(dp(12));
+        root.animate().alpha(1f).translationY(0f).setDuration(220).start();
         if (step >= STEPS) {
             root.addView(bigText(pick("انتهى الدليل", "Guide terminé"), 26, true, Color.rgb(10, 95, 78)));
             TextView intro = bigText(pick("هذه حالة كل خطوة الآن. ما لم يتم يمكنك إعادته من صفحة الصلاحيات في أي وقت.",

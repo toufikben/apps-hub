@@ -77,11 +77,21 @@ public class PaywallActivity extends Activity {
         yearly.addView(planButton(pick("اختر السنوي", "Choisir l'annuel")));
         root.addView(yearly);
 
+        LinearLayout lifetime = card();
+        lifetime.addView(txt(pick("دائم — مرة واحدة", "Permanent — paiement unique"), 18, Color.rgb(23, 32, 42), true));
+        lifetime.addView(txt(pick("9900 دج مرة واحدة", "9900 DA une fois"), 26, Color.rgb(14, 124, 102), true));
+        lifetime.addView(txt(pick("بلا تجديد شهري: ادفع مرة واحدة واستمتع دائماً. نفس كل الميزات.",
+                "Sans renouvellement : payez une fois, profitez pour toujours. Mêmes fonctions."), 15, Color.rgb(91, 107, 123), false));
+        lifetime.addView(planButton(pick("اختر الدائم", "Choisir le permanent")));
+        root.addView(lifetime);
+
         TextView note = txt(pick("الدفع يتم عبر Google Play Billing بعد إنشاء منتجات الاشتراك في الكونسول وتفعيلها — الأزرار معطلة عمداً حتى ذلك الحين حتى لا يُعد بشراء غير موجود. الأسعار المقترحة قابلة للتعديل من المالك قبل الإطلاق العام (تحقق من توفر عملة DZD في حساب المدفوعات).",
                 "Le paiement passera par Google Play Billing après création des produits d'abonnement dans la Console — les boutons restent désactivés jusque-là pour ne promettre aucun achat inexistant. Prix proposés modifiables par le propriétaire avant le lancement public (vérifier la disponibilité du DZD dans le compte paiements)."), 13, Color.rgb(91, 107, 123), false);
         note.setPadding(0, dp(16), 0, 0);
         root.addView(note);
 
+        root.setAlpha(0f);
+        root.animate().alpha(1f).setDuration(300).start();
         setContentView(sv);
     }
 

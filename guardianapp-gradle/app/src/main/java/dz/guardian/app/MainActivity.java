@@ -20,6 +20,7 @@ import android.os.Process;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
@@ -71,7 +72,9 @@ public class MainActivity extends Activity {
     private Button[] navBtns = new Button[4];
     private View pulseDot;
     private View pulseRing;
+    private View pulseRing2;
     private ValueAnimator pulseAnim;
+    private long lastRefreshMs = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
         @Override
@@ -79,6 +82,21 @@ public class MainActivity extends Activity {
             refreshStatus();
             if (pagePerms != null && pagePerms.getVisibility() == View.VISIBLE) refreshPerms();
             handler.postDelayed(this, 30000);
+        }
+    };
+    private final Runnable tick1s = new Runnable() {
+        @Override
+        public void run() {
+            if (lastCheckView != null && pageHome != null && pageHome.getVisibility() == View.VISIBLE
+                    && lastRefreshMs > 0) {
+                long s = (System.currentTimeMillis() - lastRefreshMs) / 1000;
+                if (s < 60) {
+                    lastCheckView.setText(pick("آخر تحديث الحالة: قبل " + s + " ثانية", "Dernier contrôle : il y a " + s + " s"));
+                } else {
+                    lastCheckView.setText(pick("آخر تحديث الحالة: قبل " + (s / 60) + " دقيقة", "Dernier contrôle : il y a " + (s / 60) + " min"));
+                }
+            }
+            handler.postDelayed(this, 1000);
         }
     };
     private int page = 0;
@@ -137,6 +155,14 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(h));
         lp.topMargin = dp(8);
         b.setLayoutParams(lp);
+        b.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
+            } else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+            }
+            return false;
+        });
         b.setOnClickListener(l);
         return b;
     }
@@ -185,17 +211,22 @@ public class MainActivity extends Activity {
         t.setLayoutParams(tp);
         f.addView(t);
         FrameLayout pulseBox = new FrameLayout(this);
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(dp(28), dp(28));
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(dp(48), dp(48));
         pp.gravity = Gravity.TOP | Gravity.END;
-        pp.topMargin = dp(14);
-        pp.rightMargin = dp(14);
-        pp.leftMargin = dp(14);
+        pp.topMargin = dp(10);
+        pp.rightMargin = dp(10);
+        pp.leftMargin = dp(10);
         pulseBox.setLayoutParams(pp);
         pulseRing = new View(this);
         pulseRing.setBackground(oval(Color.rgb(120, 220, 190)));
         FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(dp(28), dp(28));
         rp.gravity = Gravity.CENTER;
         pulseBox.addView(pulseRing, rp);
+        pulseRing2 = new View(this);
+        pulseRing2.setBackground(oval(Color.rgb(120, 220, 190)));
+        FrameLayout.LayoutParams rp2 = new FrameLayout.LayoutParams(dp(28), dp(28));
+        rp2.gravity = Gravity.CENTER;
+        pulseBox.addView(pulseRing2, rp2);
         pulseDot = new View(this);
         pulseDot.setBackground(oval(Color.WHITE));
         FrameLayout.LayoutParams dotp = new FrameLayout.LayoutParams(dp(12), dp(12));
@@ -209,16 +240,24 @@ public class MainActivity extends Activity {
         if (pulseAnim != null && pulseAnim.isRunning()) return;
         if (pulseRing == null || pulseDot == null) return;
         pulseAnim = ValueAnimator.ofFloat(0f, 1f);
-        pulseAnim.setDuration(1400);
+        pulseAnim.setDuration(2000);
         pulseAnim.setRepeatCount(ValueAnimator.INFINITE);
-        pulseAnim.setRepeatMode(ValueAnimator.REVERSE);
+        pulseAnim.setRepeatMode(ValueAnimator.RESTART);
         pulseAnim.addUpdateListener(a -> {
             float fr = (Float) a.getAnimatedValue();
-            float s = 1f + fr * 0.9f;
-            pulseRing.setScaleX(s);
-            pulseRing.setScaleY(s);
-            pulseRing.setAlpha(0.85f * (1f - fr));
-            float ds = 1f - fr * 0.15f;
+            float p1 = fr;
+            float p2 = (fr + 0.5f) % 1f;
+            float s1 = 0.55f + p1 * 1.15f;
+            pulseRing.setScaleX(s1);
+            pulseRing.setScaleY(s1);
+            pulseRing.setAlpha(0.75f * (1f - p1));
+            if (pulseRing2 != null) {
+                float s2 = 0.55f + p2 * 1.15f;
+                pulseRing2.setScaleX(s2);
+                pulseRing2.setScaleY(s2);
+                pulseRing2.setAlpha(0.75f * (1f - p2));
+            }
+            float ds = 1f + 0.10f * (float) Math.sin(fr * 2 * Math.PI);
             pulseDot.setScaleX(ds);
             pulseDot.setScaleY(ds);
         });
@@ -234,6 +273,11 @@ public class MainActivity extends Activity {
             pulseRing.setScaleX(1f);
             pulseRing.setScaleY(1f);
             pulseRing.setAlpha(0.85f);
+        }
+        if (pulseRing2 != null) {
+            pulseRing2.setScaleX(1f);
+            pulseRing2.setScaleY(1f);
+            pulseRing2.setAlpha(0f);
         }
         if (pulseDot != null) {
             pulseDot.setScaleX(1f);
@@ -324,6 +368,9 @@ public class MainActivity extends Activity {
                 page++;
                 pageText.setText(pages[page]);
                 pageDots.setText(page == 1 ? "○ ● ○" : "○ ○ ●");
+                pageText.animate().cancel();
+                pageText.setAlpha(0f);
+                pageText.animate().alpha(1f).setDuration(250).start();
                 nextBtn.setText(pick("ابدأ التفعيل", "Commencer l'activation"));
             } else {
                 finishOnboarding();
@@ -407,6 +454,16 @@ public class MainActivity extends Activity {
         return bar;
     }
 
+    private void staggerIn(android.view.ViewGroup parent) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            child.setAlpha(0f);
+            child.setTranslationY(dp(14));
+            child.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(i * 40L).setDuration(260).start();
+        }
+    }
+
     private void showPage(int p) {
         if (pageHome == null) return;
         pageHome.setVisibility(p == 0 ? View.VISIBLE : View.GONE);
@@ -416,6 +473,7 @@ public class MainActivity extends Activity {
         shown.setAlpha(0f);
         shown.setTranslationX(L.isFr(this) ? dp(24) : -dp(24));
         shown.animate().alpha(1f).translationX(0f).setDuration(220).start();
+        staggerIn(shown);
         for (int i = 0; i < navBtns.length; i++) {
             Button b = navBtns[i];
             if (b == null) continue;
@@ -424,6 +482,7 @@ public class MainActivity extends Activity {
             b.setBackground(rounded(sel ? ACCENT : Color.TRANSPARENT, 14));
             b.setTextColor(sel ? Color.WHITE : SUB);
             b.setTypeface(b.getTypeface(), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            b.animate().scaleX(sel ? 1.07f : 1f).scaleY(sel ? 1.07f : 1f).setDuration(180).start();
         }
         if (p == 1) refreshPerms();
         if (p == 0) refreshStatus();
@@ -758,6 +817,7 @@ public class MainActivity extends Activity {
             shownCount = act;
         }
         if (lastCheckView != null) {
+            lastRefreshMs = System.currentTimeMillis();
             String now = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
             lastCheckView.setText(pick("آخر تحديث الحالة: ", "Dernier contrôle : ") + now);
         }
@@ -778,12 +838,15 @@ public class MainActivity extends Activity {
         startPulse();
         handler.removeCallbacks(ticker);
         handler.postDelayed(ticker, 30000);
+        handler.removeCallbacks(tick1s);
+        handler.postDelayed(tick1s, 1000);
     }
 
     @Override
     protected void onPause() {
         stopPulse();
         handler.removeCallbacks(ticker);
+        handler.removeCallbacks(tick1s);
         super.onPause();
     }
 
@@ -791,6 +854,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         stopPulse();
         handler.removeCallbacks(ticker);
+        handler.removeCallbacks(tick1s);
         super.onDestroy();
     }
 

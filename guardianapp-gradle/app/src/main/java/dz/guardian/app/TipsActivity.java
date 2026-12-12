@@ -95,6 +95,8 @@ public class TipsActivity extends Activity {
                             + "8) Mettez à jour téléphone et applications.\n"
                             + "9) Après un changement de SIM, surveillez votre compte immédiatement.\n"
                             + "10) Vérifiez que vous payez avant tout paiement QR.");
+            sv.setAlpha(0f);
+            sv.animate().alpha(1f).setDuration(300).start();
             setContentView(sv);
             return;
         }
@@ -142,6 +144,8 @@ public class TipsActivity extends Activity {
                         + "9) عند تبديل الشريحة أو فقدان الشبكة فجأة راقب حسابك فوراً وأبلغ مشغّلك.\n"
                         + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف.");
 
+        sv.setAlpha(0f);
+        sv.animate().alpha(1f).setDuration(300).start();
         setContentView(sv);
     }
 }
