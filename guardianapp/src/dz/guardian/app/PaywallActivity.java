@@ -11,7 +11,37 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.android.billingclient.api.AcknowledgePurchaseParams;
+import com.android.billingclient.api.BillingClient;
+import com.android.billingclient.api.BillingFlowParams;
+import com.android.billingclient.api.BillingResult;
+import com.android.billingclient.api.PendingPurchasesParams;
+import com.android.billingclient.api.ProductDetails;
+import com.android.billingclient.api.Purchase;
+import com.android.billingclient.api.QueryProductDetailsParams;
+import com.android.billingclient.api.QueryPurchasesParams;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public class PaywallActivity extends Activity {
+    private static final String BASE_MONTHLY = "monthly";
+    private static final String BASE_YEARLY = "yearly";
+
+    private BillingClient billingClient;
+    private Button monthlyBtn;
+    private Button yearlyBtn;
+    private Button lifetimeBtn;
+    private TextView statusView;
+    private ProductDetails monthlyPd;
+    private ProductDetails yearlyPd;
+    private ProductDetails lifetimePd;
+    private String monthlyToken;
+    private String yearlyToken;
+    private boolean monthlyIsTrial;
+    private boolean yearlyIsTrial;
+
     private int dp(int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
     }
@@ -38,6 +68,10 @@ public class PaywallActivity extends Activity {
         return g;
     }
 
+    private void setStatus(String s) {
+        if (statusView != null) statusView.setText(s);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -52,29 +86,34 @@ public class PaywallActivity extends Activity {
 
         root.addView(txt(pick("اشتراك GuardPay DZ", "Abonnement GuardPay DZ"), 24, Color.rgb(23, 32, 42), true));
         boolean expired = GuardianCore.isTrialExpired(this);
-        String status = expired
+        String status = GuardianCore.isStorePremium(this)
+                ? pick("اشتراك المتجر نشط ✓ — شكراً لدعمك.", "Abonnement Play actif ✓ — merci de votre soutien.")
+                : expired
                 ? pick("انتهت التجربة المجانية (10 أيام). التنبيهات متوقفة الآن حتى الاشتراك.",
                         "L'essai gratuit (10 jours) est terminé. Les alertes sont suspendues jusqu'à l'abonnement.")
                 : pick("تجربتك المجانية نشطة: متبقٍّ " + GuardianCore.trialDaysLeft(this) + " أيام من 10.",
                         "Votre essai gratuit est actif : plus que " + GuardianCore.trialDaysLeft(this) + " jours sur 10.");
-        TextView st = txt(status, 16, expired ? Color.rgb(192, 57, 43) : Color.rgb(91, 107, 123), false);
+        TextView st = txt(status, 16, expired && !GuardianCore.isStorePremium(this) ? Color.rgb(192, 57, 43) : Color.rgb(91, 107, 123), false);
         st.setPadding(0, dp(8), 0, dp(20));
         root.addView(st);
+        statusView = st;
 
         LinearLayout monthly = card();
         monthly.addView(txt(pick("شهري", "Mensuel"), 18, Color.rgb(23, 32, 42), true));
         monthly.addView(txt(pick("300 دج / شهر", "300 DA / mois"), 26, Color.rgb(14, 124, 102), true));
-        monthly.addView(txt(pick("كل تنبيهات الحماية: روابط مقلدة، طلبات رموز، نوافذ فوق البنك، تتابع تحكم عن بعد، فحص الجهاز.",
-                "Toutes les alertes : liens imités, demandes de codes, fenêtres sur la banque, séquence de contrôle à distance, analyse de l'appareil."), 15, Color.rgb(91, 107, 123), false));
-        monthly.addView(planButton(pick("اختر الشهري", "Choisir le mensuel")));
+        monthly.addView(txt(pick("كل تنبيهات الحماية: روابط مقلدة، طلبات رموز، نوافذ فوق البنك، تتابع تحكم عن بعد، فحص الجهاز. تجربة مجانية 10 أيام عبر Play.",
+                "Toutes les alertes : liens imités, demandes de codes, fenêtres sur la banque, séquence de contrôle à distance, analyse de l'appareil. Essai gratuit 10 jours via Play."), 15, Color.rgb(91, 107, 123), false));
+        monthlyBtn = planButton(pick("اختر الشهري", "Choisir le mensuel"));
+        monthly.addView(monthlyBtn);
         root.addView(monthly);
 
         LinearLayout yearly = card();
         yearly.addView(txt(pick("سنوي — الأفضل قيمة", "Annuel — meilleur rapport"), 18, Color.rgb(23, 32, 42), true));
         yearly.addView(txt(pick("2499 دج / سنة", "2499 DA / an"), 26, Color.rgb(14, 124, 102), true));
-        yearly.addView(txt(pick("وفّر نحو 30% مقارنة بالشهري. نفس كل الميزات.",
-                "Économisez environ 30% par rapport au mensuel. Mêmes fonctions."), 15, Color.rgb(91, 107, 123), false));
-        yearly.addView(planButton(pick("اختر السنوي", "Choisir l'annuel")));
+        yearly.addView(txt(pick("وفّر نحو 30% مقارنة بالشهري. نفس كل الميزات. تجربة مجانية 10 أيام عبر Play.",
+                "Économisez environ 30% par rapport au mensuel. Mêmes fonctions. Essai gratuit 10 jours via Play."), 15, Color.rgb(91, 107, 123), false));
+        yearlyBtn = planButton(pick("اختر السنوي", "Choisir l'annuel"));
+        yearly.addView(yearlyBtn);
         root.addView(yearly);
 
         LinearLayout lifetime = card();
@@ -82,17 +121,19 @@ public class PaywallActivity extends Activity {
         lifetime.addView(txt(pick("9900 دج مرة واحدة", "9900 DA une fois"), 26, Color.rgb(14, 124, 102), true));
         lifetime.addView(txt(pick("بلا تجديد شهري: ادفع مرة واحدة واستمتع دائماً. نفس كل الميزات.",
                 "Sans renouvellement : payez une fois, profitez pour toujours. Mêmes fonctions."), 15, Color.rgb(91, 107, 123), false));
-        lifetime.addView(planButton(pick("اختر الدائم", "Choisir le permanent")));
+        lifetimeBtn = planButton(pick("اختر الدائم", "Choisir le permanent"));
+        lifetime.addView(lifetimeBtn);
         root.addView(lifetime);
 
-        TextView note = txt(pick("الدفع يتم عبر Google Play Billing بعد إنشاء منتجات الاشتراك في الكونسول وتفعيلها — الأزرار معطلة عمداً حتى ذلك الحين حتى لا يُعد بشراء غير موجود. الأسعار المقترحة قابلة للتعديل من المالك قبل الإطلاق العام (تحقق من توفر عملة DZD في حساب المدفوعات).",
-                "Le paiement passera par Google Play Billing après création des produits d'abonnement dans la Console — les boutons restent désactivés jusque-là pour ne promettre aucun achat inexistant. Prix proposés modifiables par le propriétaire avant le lancement public (vérifier la disponibilité du DZD dans le compte paiements)."), 13, Color.rgb(91, 107, 123), false);
+        TextView note = txt(pick("الدفع عبر Google Play Billing. الأزرار تُفعّل تلقائياً عندما تتوفر المنتجات في المتجر (شهري 300 دج، سنوي 2499 دج، دائم 9900 دج، مع تجربة مجانية 10 أيام للاشتراكات). الأسعار قابلة للتعديل من المالك قبل الإطلاق العام.",
+                "Paiement via Google Play Billing. Les boutons s'activent automatiquement quand les produits sont disponibles dans la boutique (mensuel 300 DA, annuel 2499 DA, permanent 9900 DA, essai gratuit 10 jours pour les abonnements). Prix modifiables par le propriétaire avant le lancement public."), 13, Color.rgb(91, 107, 123), false);
         note.setPadding(0, dp(16), 0, 0);
         root.addView(note);
 
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(300).start();
         setContentView(sv);
+        connectBilling();
     }
 
     private LinearLayout card() {
@@ -111,6 +152,7 @@ public class PaywallActivity extends Activity {
 
     private Button planButton(String s) {
         Button b = new Button(this);
+        b.setTag(s);
         b.setText(s + pick(" — قريباً عبر Play", " — bientôt via Play"));
         b.setTextSize(16 * GuardianCore.fontScale(this));
         b.setAllCaps(false);
@@ -122,5 +164,177 @@ public class PaywallActivity extends Activity {
         lp.topMargin = dp(12);
         b.setLayoutParams(lp);
         return b;
+    }
+
+    private void enableButton(Button b) {
+        if (b == null) return;
+        Object tag = b.getTag();
+        if (tag != null) b.setText(String.valueOf(tag));
+        b.setEnabled(true);
+    }
+
+    private void connectBilling() {
+        billingClient = BillingClient.newBuilder(this)
+                .setListener((result, purchases) -> {
+                    if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && purchases != null) {
+                        for (Purchase p : purchases) handlePurchase(p);
+                    } else if (result.getResponseCode() == BillingClient.BillingResponseCode.USER_CANCELED) {
+                        setStatus(pick("أُلغي الشراء — لم يتم أي خصم.", "Achat annulé — aucun débit."));
+                    }
+                })
+                .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .build();
+        billingClient.startConnection(new BillingClient.BillingClientStateListener() {
+            @Override
+            public void onBillingServiceDisconnected() {
+            }
+
+            @Override
+            public void onBillingSetupFinished(BillingResult r) {
+                if (r.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                    queryProducts();
+                    queryExisting();
+                }
+            }
+        });
+    }
+
+    private static boolean isTrialOffer(ProductDetails.SubscriptionProductDetails.OfferDetails offer) {
+        try {
+            List<ProductDetails.PricingPhase> phases = offer.getPricingPhases().getPricingPhaseList();
+            return !phases.isEmpty() && phases.get(0).getPriceAmountMicros() == 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void queryProducts() {
+        List<QueryProductDetailsParams.Product> products = new ArrayList<>();
+        products.add(QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(GuardianCore.PRODUCT_SUBS).setProductType(BillingClient.ProductType.SUBS).build());
+        products.add(QueryProductDetailsParams.Product.newBuilder()
+                .setProductId(GuardianCore.PRODUCT_LIFETIME).setProductType(BillingClient.ProductType.INAPP).build());
+        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder().setProductList(products).build();
+        billingClient.queryProductDetailsAsync(params, result -> {
+            if (result.getBillingResult().getResponseCode() != BillingClient.BillingResponseCode.OK) return;
+            for (ProductDetails pd : result.getProductDetailsList()) {
+                if (GuardianCore.PRODUCT_SUBS.equals(pd.getProductId())
+                        && pd.getSubscriptionOfferDetails() != null) {
+                    for (ProductDetails.SubscriptionProductDetails.OfferDetails offer : pd.getSubscriptionOfferDetails()) {
+                        boolean trial = isTrialOffer(offer);
+                        if (BASE_MONTHLY.equals(offer.getBasePlanId())) {
+                            if (monthlyPd == null || (trial && !monthlyIsTrial)) {
+                                monthlyPd = pd; monthlyToken = offer.getOfferToken(); monthlyIsTrial = trial;
+                            }
+                        } else if (BASE_YEARLY.equals(offer.getBasePlanId())) {
+                            if (yearlyPd == null || (trial && !yearlyIsTrial)) {
+                                yearlyPd = pd; yearlyToken = offer.getOfferToken(); yearlyIsTrial = trial;
+                            }
+                        }
+                    }
+                } else if (GuardianCore.PRODUCT_LIFETIME.equals(pd.getProductId())) {
+                    lifetimePd = pd;
+                }
+            }
+            if (monthlyPd != null) {
+                enableButton(monthlyBtn);
+                monthlyBtn.setOnClickListener(v -> launchPurchase(monthlyPd, monthlyToken));
+            }
+            if (yearlyPd != null) {
+                enableButton(yearlyBtn);
+                yearlyBtn.setOnClickListener(v -> launchPurchase(yearlyPd, yearlyToken));
+            }
+            if (lifetimePd != null) {
+                enableButton(lifetimeBtn);
+                lifetimeBtn.setOnClickListener(v -> launchPurchase(lifetimePd, null));
+            }
+        });
+    }
+
+    private void launchPurchase(ProductDetails pd, String offerToken) {
+        if (billingClient == null || pd == null) return;
+        BillingFlowParams.ProductDetailsParams.Builder b =
+                BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(pd);
+        if (offerToken != null) b.setOfferToken(offerToken);
+        BillingResult r = billingClient.launchBillingFlow(this,
+                BillingFlowParams.newBuilder()
+                        .setProductDetailsParamsList(Collections.singletonList(b.build()))
+                        .build());
+        if (r.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+            setStatus(pick("تعذر فتح صفحة الشراء (" + r.getResponseCode() + ").", "Impossible d'ouvrir l'achat (" + r.getResponseCode() + ")."));
+        }
+    }
+
+    private void acknowledgeIfNeeded(Purchase p) {
+        if (p.isAcknowledged()) return;
+        try {
+            billingClient.acknowledgePurchase(
+                    AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.getPurchaseToken()).build(),
+                    result -> { });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void handlePurchase(Purchase p) {
+        if (p.getPurchaseState() == Purchase.PurchaseState.PENDING) {
+            setStatus(pick("الشراء قيد الانتظار — سيُفعَّل عند إتمامه.", "Achat en attente — activation à la confirmation."));
+            return;
+        }
+        if (p.getPurchaseState() != Purchase.PurchaseState.PURCHASED) return;
+        if (!GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
+            setStatus(pick("تعذر التحقق من الشراء — لم يُفعَّل شيء.", "Achat non vérifié — rien n'a été activé."));
+            return;
+        }
+        boolean lifetime = p.getProducts().contains(GuardianCore.PRODUCT_LIFETIME);
+        acknowledgeIfNeeded(p);
+        GuardianCore.setStorePremium(this, true, lifetime || GuardianCore.isLifetimePremium(this),
+                p.getProducts().isEmpty() ? "" : p.getProducts().get(0));
+        setStatus(pick("اشتراك المتجر نشط ✓ — شكراً لدعمك.", "Abonnement Play actif ✓ — merci de votre soutien."));
+    }
+
+    private void queryExisting() {
+        billingClient.queryPurchasesAsync(
+                QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
+                subResult -> {
+                    boolean subActive = false;
+                    String pid = "";
+                    if (subResult.getBillingResult().getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                        for (Purchase p : subResult.getPurchasesList()) {
+                            if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED
+                                    && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
+                                subActive = true;
+                                pid = p.getProducts().isEmpty() ? "" : p.getProducts().get(0);
+                                acknowledgeIfNeeded(p);
+                            }
+                        }
+                    }
+                    final boolean subA = subActive;
+                    final String subPid = pid;
+                    billingClient.queryPurchasesAsync(
+                            QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
+                            lifeResult -> {
+                                boolean lifeActive = false;
+                                if (lifeResult.getBillingResult().getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                                    for (Purchase p : lifeResult.getPurchasesList()) {
+                                        if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED
+                                                && p.getProducts().contains(GuardianCore.PRODUCT_LIFETIME)
+                                                && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
+                                            lifeActive = true;
+                                            acknowledgeIfNeeded(p);
+                                        }
+                                    }
+                                }
+                                GuardianCore.setStorePremium(this, subA || lifeActive, lifeActive, subPid);
+                                if (subA || lifeActive) {
+                                    setStatus(pick("اشتراك المتجر نشط ✓ — شكراً لدعمك.", "Abonnement Play actif ✓ — merci de votre soutien."));
+                                }
+                            });
+                });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (billingClient != null) billingClient.endConnection();
+        super.onDestroy();
     }
 }

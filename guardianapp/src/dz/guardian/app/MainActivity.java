@@ -775,7 +775,9 @@ public class MainActivity extends Activity {
 
     private void refreshStatus() {
         if (statusBox == null) return;
-        trialView.setText(GuardianCore.isTrialExpired(this)
+        trialView.setText(GuardianCore.isStorePremium(this)
+                ? pick("اشتراك المتجر نشط ✓", "Abonnement Play actif ✓")
+                : GuardianCore.isTrialExpired(this)
                 ? L.t(this, "trial_expired")
                 : String.format(L.t(this, "trial_active"), GuardianCore.trialDaysLeft(this)));
         boolean ev = listedContains("GuardianA11yEvents");

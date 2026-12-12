@@ -10,8 +10,8 @@ android {
         applicationId = "dz.guardian.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.9.0"
+        versionCode = 11
+        versionName = "1.10.0"
     }
 
     signingConfigs {
@@ -42,4 +42,5 @@ android {
 
 dependencies {
     implementation(files("libs/zxing.jar"))
+    implementation("com.android.billingclient:billing:8.0.0")
 }

@@ -19,8 +19,12 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Base64;
 
+import java.security.KeyFactory;
 import java.security.MessageDigest;
+import java.security.PublicKey;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -41,6 +45,39 @@ public final class GuardianCore {
         RAT_PACKAGES.add("com.airdroid.cast");
     }
     public static final String LIST_VERSION = "2026-12-12";
+    public static final String PRODUCT_SUBS = "guardpay_premium";
+    public static final String PRODUCT_LIFETIME = "guardpay_lifetime";
+    public static final String LICENSE_PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj8pTP8B12u2ltPWH/Epdxpdwf7sfQEhBZF9geJjOQzlPRZNOMq7qjvJehFoHAg40dqmbeMv58yo2SodiEmZNcLuC0TQgW6CZ/eXacv1KIibH5FdGxiUnhslzFRmh96zGpNxpB7HtErRR3+svzkPhxBCtnij6jv/7k2DB7VPlfDC6QditlC54jkQKlrYmknrsOLA8bp0tkeDTQzKmyv04GnGl++w0Ho8vVx33UGCoEhIyX+N4OvrE9IeLnjbzed+wfWYcWcWXDg/dFgSb3FJbxww7RYTNs4YZuaHYSIgB3PR3cQRl9S9yh3O33r8hp0ZtWidXudBSz5qHDiL9k6ROrwIDAQAB";
+
+    public static void setStorePremium(Context c, boolean premium, boolean lifetime, String productId) {
+        prefs(c).edit()
+                .putBoolean("premium_store", premium)
+                .putBoolean("premium_lifetime", lifetime)
+                .putString("premium_product", productId == null ? "" : productId)
+                .putLong("premium_checked_at", System.currentTimeMillis())
+                .apply();
+    }
+
+    public static boolean isStorePremium(Context c) {
+        return prefs(c).getBoolean("premium_store", false);
+    }
+
+    public static boolean isLifetimePremium(Context c) {
+        return prefs(c).getBoolean("premium_lifetime", false);
+    }
+
+    public static boolean verifyPurchaseSignature(String signedData, String signatureB64) {
+        try {
+            byte[] keyBytes = Base64.decode(LICENSE_PUBLIC_KEY, Base64.DEFAULT);
+            PublicKey pub = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(keyBytes));
+            java.security.Signature sig = java.security.Signature.getInstance("SHA1withRSA");
+            sig.initVerify(pub);
+            sig.update(signedData.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return sig.verify(Base64.decode(signatureB64, Base64.DEFAULT));
+        } catch (Exception e) {
+            return false;
+        }
+    }
     public static final Set<String> OFFICIAL_DOMAINS = new HashSet<>();
     static {
         OFFICIAL_DOMAINS.add("poste.dz");
@@ -431,7 +468,7 @@ public final class GuardianCore {
 
     public static synchronized void alert(Context ctx, String title, String body) {
         try {
-            if (isTrialExpired(ctx) && !title.startsWith("انتهت التجربة")) {
+            if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {
                 SharedPreferences p = prefs(ctx);
                 long now = System.currentTimeMillis();
                 if (now - p.getLong("trial_reminder", 0) > 24 * 60 * 60 * 1000) {
