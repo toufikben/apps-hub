@@ -115,26 +115,32 @@ public class GuardianA11yFull extends AccessibilityService {
                     && android.os.Build.VERSION.SDK_INT >= 31) {
                 TelephonyManager tm = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
                 tm.registerTelephonyCallback(exec, new CallCb());
+                tm.listen(new android.telephony.PhoneStateListener() {
+                    @Override
+                    public void onSimStateChanged(int state) {
+                        onSimChanged(state);
+                    }
+                }, android.telephony.PhoneStateListener.LISTEN_SIM_STATE_CHANGED);
             }
         } catch (Exception ignored) {
         }
     }
 
-    private static class CallCb extends TelephonyCallback implements TelephonyCallback.CallStateListener, TelephonyCallback.SimStateListener {
+    private static class CallCb extends TelephonyCallback implements TelephonyCallback.CallStateListener {
         @Override
         public void onCallStateChanged(int state) {
             GuardianCore.callActive = state != TelephonyManager.CALL_STATE_IDLE;
         }
+    }
 
-        public void onSimStateChanged(int state) {
-            int prev = lastSimState;
-            lastSimState = state;
-            if (prev != -1 && prev != state && state != TelephonyManager.SIM_STATE_UNKNOWN
-                    && lastBankPkg != null && System.currentTimeMillis() - lastBankSeenMs < 5 * 60 * 1000) {
-                if (appCtx != null) GuardianCore.alertCooldown(appCtx, "simchange", "تنبيه: تغيّرت حالة الشريحة",
-                        "تغيّرت حالة شريحة الهاتف أثناء فتح التطبيق المالي. إن لم تبدّل أنت الشريحة مؤخراً، تحقق فوراً من مشغّلك وحسابك — تبديل الشريحة الاحتيالي يستولي على رسائل التحقق.",
-                        10 * 60 * 1000);
-            }
+    static void onSimChanged(int state) {
+        int prev = lastSimState;
+        lastSimState = state;
+        if (prev != -1 && prev != state && state != TelephonyManager.SIM_STATE_UNKNOWN
+                && lastBankPkg != null && System.currentTimeMillis() - lastBankSeenMs < 5 * 60 * 1000) {
+            if (appCtx != null) GuardianCore.alertCooldown(appCtx, "simchange", "تنبيه: تغيّرت حالة الشريحة",
+                    "تغيّرت حالة شريحة الهاتف أثناء فتح التطبيق المالي. إن لم تبدّل أنت الشريحة مؤخراً، تحقق فوراً من مشغّلك وحسابك — تبديل الشريحة الاحتيالي يستولي على رسائل التحقق.",
+                    10 * 60 * 1000);
         }
     }
 

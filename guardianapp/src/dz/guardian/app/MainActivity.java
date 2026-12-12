@@ -11,7 +11,10 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -85,6 +88,27 @@ public class MainActivity extends Activity {
         return b;
     }
 
+    private View headerBand(String title) {
+        FrameLayout f = new FrameLayout(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(76));
+        lp.bottomMargin = dp(12);
+        f.setLayoutParams(lp);
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(R.drawable.zellige_band);
+        iv.setScaleType(ImageView.ScaleType.FIT_XY);
+        f.addView(iv, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        TextView t = txt(title, 22, Color.WHITE, true);
+        t.setPadding(dp(16), 0, dp(16), dp(10));
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        tp.gravity = Gravity.BOTTOM | Gravity.START;
+        t.setLayoutParams(tp);
+        f.addView(t);
+        return f;
+    }
+
     private LinearLayout card(String title) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -124,7 +148,7 @@ public class MainActivity extends Activity {
         // ---------- Onboarding ----------
         onboardBox = new LinearLayout(this);
         onboardBox.setOrientation(LinearLayout.VERTICAL);
-        TextView appTitle = txt("GuardPay DZ", 26, TEXT, true);
+        View appTitle = headerBand("GuardPay DZ");
         TextView appSub = txt("حارس مدفوعاتك من الاحتيال — تنبيه وتوجيه، لا منع ولا قراءة أسرار", 15, SUB, false);
         pageText = txt(PAGES[0], 16, TEXT, false);
         pageDots = txt("● ○ ○", 16, ACCENT, false);
@@ -139,7 +163,7 @@ public class MainActivity extends Activity {
             }
         });
         Button skipBtn = bigBtn("تخطي الشرح", false, v -> finishOnboarding());
-        int[] paddings = {dp(24)};
+        int[] paddings = {dp(0)};
         appTitle.setPadding(0, paddings[0], 0, dp(4));
         pageText.setPadding(0, dp(24), 0, dp(16));
         onboardBox.addView(appTitle);
@@ -153,8 +177,8 @@ public class MainActivity extends Activity {
         // ---------- Dashboard ----------
         dashBox = new LinearLayout(this);
         dashBox.setOrientation(LinearLayout.VERTICAL);
+        dashBox.addView(headerBand("GuardPay DZ"));
         LinearLayout header = card(null);
-        header.addView(txt("GuardPay DZ", 22, TEXT, true));
         trialView = txt("", 14, SUB, false);
         header.addView(trialView);
         dashBox.addView(header);
