@@ -174,6 +174,20 @@ public final class GuardianCore {
         }
     }
 
+    public static boolean isKnownSmsHolder(String pkg) {
+        if (pkg == null) return false;
+        return pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+                || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
+                || pkg.startsWith("com.coloros.");
+    }
+
+    public static boolean isKnownAdminPackage(String pkg) {
+        if (pkg == null) return false;
+        return pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+                || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
+                || pkg.startsWith("com.coloros.");
+    }
+
     public static volatile boolean callActive = false;
 
     private static SharedPreferences prefs(Context c) {
