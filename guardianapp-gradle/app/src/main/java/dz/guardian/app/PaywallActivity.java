@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.Button;
@@ -43,6 +45,8 @@ public class PaywallActivity extends Activity {
     private String yearlyToken;
     private boolean monthlyIsTrial;
     private boolean yearlyIsTrial;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private int reconnectTries = 0;
 
     private int dp(int v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics());
@@ -127,6 +131,28 @@ public class PaywallActivity extends Activity {
         lifetime.addView(lifetimeBtn);
         root.addView(lifetime);
 
+        Button retryBtn = new Button(this);
+        retryBtn.setText(pick("إعادة التحقق من متجر Play", "Revérifier le Play Store"));
+        retryBtn.setTextSize(15 * GuardianCore.fontScale(this));
+        retryBtn.setAllCaps(false);
+        retryBtn.setBackground(rounded(Color.WHITE, 14));
+        retryBtn.setTextColor(Color.rgb(14, 124, 102));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+        rlp.topMargin = dp(4);
+        retryBtn.setLayoutParams(rlp);
+        retryBtn.setOnClickListener(v -> {
+            reconnectTries = 0;
+            if (billingClient == null || !billingClient.isReady()) {
+                connectBilling();
+            } else {
+                queryProducts();
+                queryExisting();
+            }
+            Toast.makeText(this, pick("جار التحقق من منتجات المتجر...", "Vérification des produits..."), Toast.LENGTH_SHORT).show();
+        });
+        root.addView(retryBtn);
+
         TextView note = txt(pick("الدفع عبر Google Play Billing. الأزرار تُفعّل تلقائياً عندما تتوفر المنتجات في المتجر (شهري 300 دج، سنوي 2499 دج، دائم 9900 دج، مع تجربة مجانية 10 أيام للاشتراكات). الأسعار قابلة للتعديل من المالك قبل الإطلاق العام.",
                 "Paiement via Google Play Billing. Les boutons s'activent automatiquement quand les produits sont disponibles dans la boutique (mensuel 300 DA, annuel 2499 DA, permanent 9900 DA, essai gratuit 10 jours pour les abonnements). Prix modifiables par le propriétaire avant le lancement public."), 13, Color.rgb(91, 107, 123), false);
         note.setPadding(0, dp(16), 0, 0);
@@ -159,7 +185,7 @@ public class PaywallActivity extends Activity {
         b.setTextSize(16 * GuardianCore.fontScale(this));
         b.setAllCaps(false);
         b.setEnabled(false);
-        b.setBackground(rounded(Color.rgb(14, 124, 102), 14));
+        b.setBackground(rounded(Color.rgb(165, 175, 185), 14));
         b.setTextColor(Color.WHITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
@@ -172,6 +198,7 @@ public class PaywallActivity extends Activity {
         if (b == null) return;
         Object tag = b.getTag();
         if (tag != null) b.setText(String.valueOf(tag));
+        b.setBackground(rounded(Color.rgb(14, 124, 102), 14));
         b.setEnabled(true);
     }
 
@@ -185,20 +212,38 @@ public class PaywallActivity extends Activity {
                     }
                 })
                 .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .enableAutoServiceReconnection()
                 .build();
         billingClient.startConnection(new BillingClientStateListener() {
             @Override
             public void onBillingServiceDisconnected() {
+                setStatus(pick("انقطع اتصال متجر Play — إعادة المحاولة...", "Connexion Play interrompue — nouvel essai..."));
+                scheduleReconnect();
             }
 
             @Override
             public void onBillingSetupFinished(BillingResult r) {
                 if (r.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                    reconnectTries = 0;
                     queryProducts();
                     queryExisting();
+                } else {
+                    String msg = pick("خدمة فوترة Play غير متاحة على هذا الجهاز الآن (رمز " + r.getResponseCode()
+                                    + "). تأكد من تحديث خدمة Play ثم أعد فتح الصفحة أو اضغط إعادة التحقق.",
+                            "Facturation Play indisponible sur cet appareil (code " + r.getResponseCode()
+                                    + "). Mettez à jour les services Play puis rouvrez la page ou réessayez.");
+                    setStatus(msg);
+                    Toast.makeText(PaywallActivity.this, msg, Toast.LENGTH_LONG).show();
+                    scheduleReconnect();
                 }
             }
         });
+    }
+
+    private void scheduleReconnect() {
+        if (reconnectTries >= 3) return;
+        reconnectTries++;
+        handler.postDelayed(this::connectBilling, 2000);
     }
 
     private static boolean isTrialOffer(ProductDetails.SubscriptionOfferDetails offer) {
@@ -218,7 +263,15 @@ public class PaywallActivity extends Activity {
                 .setProductId(GuardianCore.PRODUCT_LIFETIME).setProductType(BillingClient.ProductType.INAPP).build());
         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder().setProductList(products).build();
         billingClient.queryProductDetailsAsync(params, (billingResult, result) -> {
-            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) return;
+            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                String msg = pick("تعذر جلب منتجات المتجر (رمز " + billingResult.getResponseCode()
+                                + "). أعد فتح الصفحة أو اضغط إعادة التحقق.",
+                        "Produits indisponibles (code " + billingResult.getResponseCode()
+                                + "). Rouvrez la page ou réessayez.");
+                setStatus(msg);
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                return;
+            }
             for (ProductDetails pd : result.getProductDetailsList()) {
                 if (GuardianCore.PRODUCT_SUBS.equals(pd.getProductId())
                         && pd.getSubscriptionOfferDetails() != null) {
@@ -258,7 +311,18 @@ public class PaywallActivity extends Activity {
     }
 
     private void launchPurchase(ProductDetails pd, String offerToken) {
-        if (billingClient == null || pd == null) return;
+        if (billingClient == null || pd == null) {
+            String m0 = pick("خدمة الشراء غير جاهزة بعد — أعد فتح الصفحة.", "Achat non prêt — rouvrez la page.");
+            setStatus(m0);
+            Toast.makeText(this, m0, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (pd.getSubscriptionOfferDetails() != null && offerToken == null) {
+            String m1 = pick("عرض الاشتراك غير متاح لهذا الحساب بعد.", "Offre d'abonnement indisponible pour ce compte.");
+            setStatus(m1);
+            Toast.makeText(this, m1, Toast.LENGTH_LONG).show();
+            return;
+        }
         BillingFlowParams.ProductDetailsParams.Builder b =
                 BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(pd);
         if (offerToken != null) b.setOfferToken(offerToken);
