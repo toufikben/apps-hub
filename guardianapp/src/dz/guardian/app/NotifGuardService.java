@@ -24,8 +24,12 @@ public class NotifGuardService extends NotificationListenerService {
         Matcher m = URL_RE.matcher(text);
         String url = m.find() ? m.group() : "";
         String host = hostOf(url);
-        boolean imitation = GuardianCore.isImitationHost(host);
-        if (secretAsk) {
+        boolean imitation = !url.isEmpty() && (host.isEmpty() || GuardianCore.isImitationHost(host));
+        if (secretAsk && imitation) {
+            GuardianCore.alertCooldown(this, "secretlink", "تنبيه: رسالة سرّ ورابط مشبوه",
+                    "هذه الرسالة تطلب مشاركة رمز تحقق أو رقم سري وتحتوي رابطاً (" + host + ") لا يطابق النطاقات الرسمية. لا تشارك أي رمز ولا تنقر الرابط — بريد الجزائر لا يطلب السرّ أبداً في رسالة.",
+                    10 * 60 * 1000);
+        } else if (secretAsk) {
             GuardianCore.alertCooldown(this, "secretpat", "تنبيه: رسالة تطلب سرّاً",
                     "هذه الرسالة تطلب مشاركة رمز تحقق أو رقم سري. بريد الجزائر لا يطلب مشاركتهما أبداً في رسالة. لا تردّ ولا تنقر أي رابط فيها.",
                     10 * 60 * 1000);

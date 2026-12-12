@@ -67,15 +67,44 @@ public final class GuardianCore {
     public static boolean isImitationHost(String hostLower) {
         if (hostLower == null || hostLower.isEmpty()) return false;
         String h = hostLower.toLowerCase(java.util.Locale.ROOT);
+        if (h.endsWith(".")) h = h.substring(0, h.length() - 1);
         if (h.startsWith("www.")) h = h.substring(4);
         for (String off : OFFICIAL_DOMAINS) {
             if (h.equals(off) || h.endsWith("." + off)) return false;
         }
         for (String sh : SHORTENERS) {
-            if (h.equals(sh)) return true;
+            if (h.equals(sh) || h.startsWith(sh + "/")) return true;
         }
-        return h.contains("poste") || h.contains("baridimob")
-                || h.contains("edahabia") || h.contains("ccp");
+        if (h.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) return true;
+        if (h.contains("xn--")) return true;
+        if (h.contains("poste") || h.contains("baridimob")
+                || h.contains("edahabia") || h.contains("ccp")) return true;
+        String[] tokens = {"poste", "algerieposte", "eccp", "baridimob", "edahabia"};
+        for (String part : h.split("[^a-z0-9]+")) {
+            if (part.length() < 4) continue;
+            for (String tok : tokens) {
+                int maxDist = tok.length() >= 8 ? 2 : 1;
+                if (Math.abs(part.length() - tok.length()) <= maxDist
+                        && editDistance(part, tok) <= maxDist) return true;
+            }
+        }
+        return false;
+    }
+
+    public static int editDistance(String a, String b) {
+        if (a == null || b == null) return 99;
+        int[] prev = new int[b.length() + 1];
+        int[] cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                cur[j] = Math.min(Math.min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost);
+            }
+            int[] tmp = prev; prev = cur; cur = tmp;
+        }
+        return prev[b.length()];
     }
 
     public static boolean pinMatches(String actualHexNoColons, String expectedHexNoColons) {
@@ -120,6 +149,8 @@ public final class GuardianCore {
         KNOWN_IME.add("com.iflytek.inputmethod");
         KNOWN_IME.add("com.baidu.inputmethod");
         KNOWN_IME.add("com.oplus.keyboard");
+        KNOWN_IME.add("com.android.inputmethod.latin");
+        KNOWN_IME.add("com.google.android.inputmethod.pinyin");
     }
 
     public static boolean isKnownImePackage(String pkg) {
@@ -127,9 +158,35 @@ public final class GuardianCore {
         String p = pkg;
         int s = p.indexOf('/');
         if (s > 0) p = p.substring(0, s);
-        return KNOWN_IME.contains(p) || p.startsWith("com.android.")
+        return KNOWN_IME.contains(p)
                 || p.startsWith("com.google.android.inputmethod")
-                || p.startsWith("com.samsung.");
+                || p.startsWith("com.android.inputmethod.");
+    }
+
+    public static boolean isSystemApp(Context c, String pkg) {
+        if (c == null || pkg == null) return false;
+        String p = pkg;
+        int s = p.indexOf('/');
+        if (s > 0) p = p.substring(0, s);
+        try {
+            ApplicationInfo ai = c.getPackageManager().getApplicationInfo(p, 0);
+            return (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                    || (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isKnownImePackage(Context c, String pkg) {
+        return isKnownImePackage(pkg) || isSystemApp(c, pkg);
+    }
+
+    public static boolean isTrustedKnownPackage(Context c, String pkg) {
+        if (pkg == null) return false;
+        if (isSystemApp(c, pkg)) return true;
+        return pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+                || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
+                || pkg.startsWith("com.coloros.");
     }
 
     public static String currentImePackage(Context c) {
@@ -476,9 +533,7 @@ public final class GuardianCore {
                     String pkg = ent.contains("/") ? ent.substring(0, ent.indexOf('/')) : ent;
                     pkg = pkg.trim();
                     if (pkg.isEmpty() || pkg.equals(ctx.getPackageName())) continue;
-                    if (pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
-                            || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
-                            || pkg.startsWith("com.coloros.")) continue;
+                    if (isTrustedKnownPackage(ctx, pkg)) continue;
                     unknown.add(pkg);
                 }
                 out.add("خدمات وصول لأطراف أخرى (راجعها): " + (unknown.isEmpty() ? "لا شيء غريب" : unknown.toString()));
@@ -493,9 +548,7 @@ public final class GuardianCore {
                     String pkg = ent.contains("/") ? ent.substring(0, ent.indexOf('/')) : ent;
                     pkg = pkg.trim();
                     if (pkg.isEmpty() || pkg.equals(ctx.getPackageName())) continue;
-                    if (pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
-                            || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
-                            || pkg.startsWith("com.coloros.")) continue;
+                    if (isTrustedKnownPackage(ctx, pkg)) continue;
                     unkN.add(pkg);
                 }
                 out.add("تطبيقات تقرأ الإشعارات لأطراف أخرى (راجعها — قد تقرأ رموزاً): " + (unkN.isEmpty() ? "لا شيء غريب" : unkN.toString()));

@@ -498,6 +498,8 @@ public class MainActivity extends Activity {
         TextView intro = txt(L.t(this, "perm_intro"), 14, SUB, false);
         intro.setPadding(0, dp(8), 0, dp(12));
         c.addView(intro);
+        c.addView(bigBtn(pick("دليل التفعيل خطوة بخطوة (مناسب لكبار السن)", "Guide pas à pas (adapté aux seniors)"), true,
+                v -> startActivity(new Intent(this, SeniorWizardActivity.class))));
         c.addView(bigBtn(L.t(this, "refresh"), true, v -> refreshPerms()));
         permsBox = new LinearLayout(this);
         permsBox.setOrientation(LinearLayout.VERTICAL);
@@ -558,14 +560,19 @@ public class MainActivity extends Activity {
                 pick("العمل في الخلفية (البطارية)", "Fonctionnement en arrière-plan (batterie)"),
                 pick("بعض الأجهزة تقتل الخدمات في الخلفية. الاستثناء يجعل التنبيهات تصل في وقتها.",
                         "Certains appareils tuent les services en arrière-plan. L'exception garantit les alertes à temps."),
-                pick("افتح إعدادات البطارية واختر «بلا قيود» لهذا التطبيق.",
-                        "Ouvrez les réglages de batterie et choisissez « Sans restriction »."),
+                pick("يظهر حوار مباشر من النظام — وافق على استثناء التطبيق من تقييد البطارية.",
+                        "Une boîte de dialogue système s'ouvre : acceptez l'exception de batterie."),
                 battOk ? L.t(this, "granted") : L.t(this, "not_granted"), battOk, L.t(this, "open_settings"),
                 v -> {
                     try {
-                        startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:" + getPackageName())));
                     } catch (Exception e) {
-                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                        try {
+                            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        } catch (Exception e2) {
+                            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                        }
                     }
                 }));
         boolean overlayOk = false;

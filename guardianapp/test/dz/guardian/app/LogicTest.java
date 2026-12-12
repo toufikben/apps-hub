@@ -23,6 +23,11 @@ public class LogicTest {
         check("official-poste", !GuardianCore.isImitationHost("www.poste.dz"));
         check("official-eccp", !GuardianCore.isImitationHost("eccp.poste.dz"));
         check("benign-example", !GuardianCore.isImitationHost("example.com"));
+        check("imit-typosquat", GuardianCore.isImitationHost("p0ste-dz.test"));
+        check("imit-ip-host", GuardianCore.isImitationHost("192.168.0.1"));
+        check("imit-punycode", GuardianCore.isImitationHost("xn--poste-9na.test"));
+        check("official-subdomain", !GuardianCore.isImitationHost("mail.eccp.poste.dz"));
+        check("editdist-one", GuardianCore.editDistance("poste", "p0ste") == 1);
         check("autofill-android", GuardianCore.isAutofillWindowPackage("android"));
         check("autofill-gms", GuardianCore.isAutofillWindowPackage("com.google.android.gms"));
         check("autofill-evil", !GuardianCore.isAutofillWindowPackage("com.evil.overlay"));
@@ -30,6 +35,8 @@ public class LogicTest {
         check("ime-samsung", GuardianCore.isKnownImePackage("com.samsung.android.honeyboard"));
         check("ime-evil", !GuardianCore.isKnownImePackage("com.evil.keyboard"));
         check("ime-null", !GuardianCore.isKnownImePackage(null));
+        check("ime-aosp", GuardianCore.isKnownImePackage("com.android.inputmethod.latin"));
+        check("ime-samsung-evil-prefix", !GuardianCore.isKnownImePackage("com.samsung.evil.keyboard"));
         check("trial-fresh", !GuardianCore.trialExpired(0, 99999999999L));
         check("trial-day5", !GuardianCore.trialExpired(1000000L, 1000000L + 5L * 24 * 3600 * 1000));
         check("trial-day11", GuardianCore.trialExpired(1000000L, 1000000L + 11L * 24 * 3600 * 1000));

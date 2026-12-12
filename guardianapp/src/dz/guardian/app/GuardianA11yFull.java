@@ -41,7 +41,7 @@ public class GuardianA11yFull extends AccessibilityService {
         if (!bank) return;
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String imePkg = GuardianCore.currentImePackage(this);
-            if (!GuardianCore.isKnownImePackage(imePkg)) {
+            if (!GuardianCore.isKnownImePackage(this, imePkg)) {
                 GuardianCore.alertCooldown(this, "ime_unknown", "تنبيه: لوحة مفاتيح غير معروفة",
                         "لوحة المفاتيح الافتراضية الحالية (" + imePkg + ") ليست من اللوحات المعروفة. لوحة خبيثة قد تسجّل ما تكتبه — غيّرها من إعدادات النظام إلى لوحة معروفة قبل إدخال أي سرّ.",
                         10 * 60 * 1000);
