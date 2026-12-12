@@ -25,6 +25,7 @@ public class HealthJobService extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         try {
+            GuardianCore.checkBankSignaturesAlert(this);
             List<String> lines = GuardianCore.healthLines(this);
             StringBuilder bad = new StringBuilder();
             for (String l : lines) {

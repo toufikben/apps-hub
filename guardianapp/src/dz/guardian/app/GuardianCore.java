@@ -400,6 +400,25 @@ public final class GuardianCore {
         return known || hasDangerousRequest(pm, ai.packageName);
     }
 
+    public static void checkBankSignaturesAlert(Context ctx) {
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            String r1 = checkPin(pm, PKG_BARIDIMOB, PIN_BARIDIMOB);
+            if (r1.contains("تحذير")) {
+                alertCooldown(ctx, "bankclone_" + PKG_BARIDIMOB, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
+                        r1 + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
+                        10 * 60 * 1000);
+            }
+            String r2 = checkPin(pm, PKG_ECCP, PIN_ECCP);
+            if (r2.contains("تحذير")) {
+                alertCooldown(ctx, "bankclone_" + PKG_ECCP, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
+                        r2 + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
+                        10 * 60 * 1000);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public static void onPackageInstalled(Context ctx, String pkg) {
         if (pkg == null || pkg.equals(ctx.getPackageName())) return;
         try {
