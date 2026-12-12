@@ -61,7 +61,7 @@
       "ar",
       "en"
     ],
-    "feature": "/apps/trailmark/feature.webp"
+    "feature": null
   },
   {
     "slug": "pulse",
@@ -125,7 +125,7 @@
       "ar",
       "en"
     ],
-    "feature": "/apps/pulse/feature.webp"
+    "feature": null
   },
   {
     "slug": "anima",
@@ -313,7 +313,7 @@
       "ar",
       "en"
     ],
-    "feature": "/apps/phone-fortress/feature.webp"
+    "feature": null
   },
   {
     "slug": "ai-photo-studio-chat",
@@ -624,7 +624,7 @@
       "ar",
       "en"
     ],
-    "feature": "/apps/win-rah/feature.webp"
+    "feature": null
   },
   {
     "slug": "kidguard",
@@ -811,7 +811,7 @@
       "ar",
       "en"
     ],
-    "feature": "/apps/imanote/feature.webp"
+    "feature": null
   },
   {
     "slug": "productchat-studio",
@@ -995,7 +995,7 @@
       "ar",
       "en"
     ],
-    "feature": "/apps/companion/feature.webp"
+    "feature": null
   },
   {
     "slug": "herafi-dz",
