@@ -123,7 +123,8 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(s);
         b.setTextSize(16 * GuardianCore.fontScale(this));
-        b.setMinHeight(dp(52 * GuardianCore.fontScale(this) > 1.2f ? 60 : 52));
+        int h = GuardianCore.isSenior(this) ? 60 : 52;
+        b.setMinHeight(dp(h));
         b.setAllCaps(false);
         if (accent) {
             b.setBackground(rounded(ACCENT, 14));
@@ -133,7 +134,7 @@ public class MainActivity extends Activity {
             b.setTextColor(ACCENT);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(h));
         lp.topMargin = dp(8);
         b.setLayoutParams(lp);
         b.setOnClickListener(l);
@@ -153,6 +154,7 @@ public class MainActivity extends Activity {
         f.addView(iv, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         TextView t = txt(title, 22, Color.WHITE, true);
+        t.setShadowLayer(8, 0, 2, Color.argb(170, 0, 0, 0));
         t.setPadding(dp(16), 0, dp(16), dp(10));
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
@@ -165,7 +167,7 @@ public class MainActivity extends Activity {
     private View heroBand() {
         FrameLayout f = new FrameLayout(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(96));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(84));
         lp.bottomMargin = dp(12);
         f.setLayoutParams(lp);
         ImageView iv = new ImageView(this);
@@ -175,13 +177,13 @@ public class MainActivity extends Activity {
         f.addView(iv, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         TextView t = txt("GuardPay DZ", 24, Color.WHITE, true);
-        t.setPadding(dp(16), 0, dp(16), dp(12));
+        t.setShadowLayer(8, 0, 2, Color.argb(170, 0, 0, 0));
+        t.setPadding(dp(16), 0, dp(16), dp(10));
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
         tp.gravity = Gravity.BOTTOM | Gravity.START;
         t.setLayoutParams(tp);
         f.addView(t);
-        // Live pulse dot (top-end corner)
         FrameLayout pulseBox = new FrameLayout(this);
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(dp(28), dp(28));
         pp.gravity = Gravity.TOP | Gravity.END;
@@ -265,6 +267,29 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         return c;
+    }
+
+    private TextView pill(String s, boolean ok) {
+        TextView t = txt(s, 12, ok ? ACCENT_DARK : DANGER, true);
+        t.setBackground(rounded(ok ? OK_BG : BAD_BG, 20));
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        return t;
+    }
+
+    private LinearLayout featureRow(String name, String status, boolean ok) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(6), 0, dp(6));
+        TextView dot = txt("●", 13, ok ? ACCENT : WARN, true);
+        r.addView(dot);
+        TextView nm = txt(name, 14, TEXT, false);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        np.setMargins(dp(8), 0, dp(8), 0);
+        nm.setLayoutParams(np);
+        r.addView(nm);
+        r.addView(pill(status, ok));
+        return r;
     }
 
     @Override
@@ -364,6 +389,7 @@ public class MainActivity extends Activity {
             b.setText(labels[i]);
             b.setTextSize(13 * GuardianCore.fontScale(this));
             b.setAllCaps(false);
+            b.setMaxLines(1);
             b.setMinHeight(dp(56));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56), 1f);
             lp.setMargins(dp(4), 0, dp(4), 0);
@@ -401,29 +427,6 @@ public class MainActivity extends Activity {
         }
         if (p == 1) refreshPerms();
         if (p == 0) refreshStatus();
-    }
-
-    private TextView pill(String s, boolean ok) {
-        TextView t = txt(s, 12, ok ? ACCENT_DARK : DANGER, true);
-        t.setBackground(rounded(ok ? OK_BG : BAD_BG, 20));
-        t.setPadding(dp(10), dp(4), dp(10), dp(4));
-        return t;
-    }
-
-    private LinearLayout featureRow(String name, String status, boolean ok) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, dp(6), 0, dp(6));
-        TextView dot = txt("●", 13, ok ? ACCENT : WARN, true);
-        r.addView(dot);
-        TextView nm = txt(name, 14, TEXT, false);
-        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        np.setMargins(dp(8), 0, dp(8), 0);
-        nm.setLayoutParams(np);
-        r.addView(nm);
-        r.addView(pill(status, ok));
-        return r;
     }
 
     private LinearLayout buildHomePage() {
@@ -681,6 +684,10 @@ public class MainActivity extends Activity {
         TextView verView = txt((L.isFr(this) ? "Version" : "النسخة") + ": " + ver, 13, SUB, false);
         verView.setPadding(0, dp(12), 0, 0);
         misc.addView(verView);
+        TextView credit = txt(pick("صورة الزليج: Riad S. Bereksi — ويكيميديا كومنز CC BY 4.0 (قصاصة من قطعة المشور، تلمسان)",
+                "Photo du zellige : Riad S. Bereksi — Wikimedia Commons CC BY 4.0 (fragment du Mechouar, Tlemcen)"), 11, SUB, false);
+        credit.setPadding(0, dp(8), 0, 0);
+        misc.addView(credit);
         c.addView(misc);
         return c;
     }
