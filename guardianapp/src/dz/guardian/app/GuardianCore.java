@@ -416,8 +416,15 @@ public final class GuardianCore {
     }
 
     private static void maybeAlertBankMismatch(Context ctx, String pkg, String resLine) {
-        if (PKG_BARIDIMOB.equals(pkg) && PIN_BARIDIMOB_SUSPECT) return;
         String hash = signerHash(ctx, pkg);
+        if (PKG_BARIDIMOB.equals(pkg) && PIN_BARIDIMOB_SUSPECT && !hash.isEmpty()) {
+            int prefix = 0;
+            int max = Math.min(hash.length(), PIN_BARIDIMOB.length());
+            while (prefix < max && Character.toLowerCase(hash.charAt(prefix)) == Character.toLowerCase(PIN_BARIDIMOB.charAt(prefix))) prefix++;
+            // Official app shares a long prefix with the truncated stored pin (dropped chars);
+            // a random clone signer will not. Suppress only the likely-official case.
+            if (prefix >= 12) return;
+        }
         SharedPreferences p = prefs(ctx);
         String key = "bankwarn_" + pkg;
         if (!hash.isEmpty() && hash.equals(p.getString(key, ""))) return;
