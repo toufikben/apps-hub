@@ -46,6 +46,8 @@ public class LogicTest {
         check("admin-evil", !GuardianCore.isKnownAdminPackage("com.evil.admin"));
         check("pin-match", GuardianCore.pinMatches("1B:B7:D3:7D", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
         check("pin-mismatch", !GuardianCore.pinMatches("00:11:22:33", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
+        check("pin-eccp-len64", GuardianCore.PIN_ECCP.length() == 64);
+        check("pin-baridimob-suspect-len62", GuardianCore.PIN_BARIDIMOB.length() == 62 && GuardianCore.PIN_BARIDIMOB_SUSPECT);
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

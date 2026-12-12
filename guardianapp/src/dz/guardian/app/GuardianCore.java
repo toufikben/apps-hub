@@ -35,6 +35,9 @@ public final class GuardianCore {
     public static final String PKG_BARIDIMOB = "ru.bpc.mobilebank.bpc";
     public static final String PKG_ECCP = "dz.poste.eccp";
     public static final String PIN_BARIDIMOB = "1BB7D37D8E38A69CBAAB9D265681FB31AB882FFF FF875A47421B7EAB47F1B2".replace(" ", "");
+    // Stored BaridiMob pin is 62 hex chars (2 dropped in original capture): mismatch alerts for
+    // this package stay audit-only until the full 64-char hash is confirmed from a Play-installed copy.
+    public static final boolean PIN_BARIDIMOB_SUSPECT = true;
     public static final String PIN_ECCP = "43EA3BD12975F389B7B743A3712C06ECE4465263D9AE08E0140FE1C129717280".replace(" ", "");
 
     public static final Set<String> RAT_PACKAGES = new HashSet<>();
@@ -400,21 +403,37 @@ public final class GuardianCore {
         return known || hasDangerousRequest(pm, ai.packageName);
     }
 
+    public static String signerHash(Context ctx, String pkg) {
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
+            if (Build.VERSION.SDK_INT >= 28 && pi.signingInfo != null) {
+                Signature[] cur = pi.signingInfo.getApkContentsSigners();
+                if (cur != null && cur.length > 0) return sha256Hex(cur[0]);
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    private static void maybeAlertBankMismatch(Context ctx, String pkg, String resLine) {
+        if (PKG_BARIDIMOB.equals(pkg) && PIN_BARIDIMOB_SUSPECT) return;
+        String hash = signerHash(ctx, pkg);
+        SharedPreferences p = prefs(ctx);
+        String key = "bankwarn_" + pkg;
+        if (!hash.isEmpty() && hash.equals(p.getString(key, ""))) return;
+        alertCooldown(ctx, "bankclone_" + pkg, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
+                resLine + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
+                10 * 60 * 1000);
+        if (!hash.isEmpty()) p.edit().putString(key, hash).apply();
+    }
+
     public static void checkBankSignaturesAlert(Context ctx) {
         try {
             PackageManager pm = ctx.getPackageManager();
             String r1 = checkPin(pm, PKG_BARIDIMOB, PIN_BARIDIMOB);
-            if (r1.contains("تحذير")) {
-                alertCooldown(ctx, "bankclone_" + PKG_BARIDIMOB, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
-                        r1 + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
-                        10 * 60 * 1000);
-            }
+            if (r1.contains("تحذير")) maybeAlertBankMismatch(ctx, PKG_BARIDIMOB, r1);
             String r2 = checkPin(pm, PKG_ECCP, PIN_ECCP);
-            if (r2.contains("تحذير")) {
-                alertCooldown(ctx, "bankclone_" + PKG_ECCP, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
-                        r2 + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
-                        10 * 60 * 1000);
-            }
+            if (r2.contains("تحذير")) maybeAlertBankMismatch(ctx, PKG_ECCP, r2);
         } catch (Exception ignored) {
         }
     }
@@ -466,9 +485,8 @@ public final class GuardianCore {
                 String pin = PKG_BARIDIMOB.equals(pkg) ? PIN_BARIDIMOB : PIN_ECCP;
                 String res = checkPin(ctx.getPackageManager(), pkg, pin);
                 if (res.contains("تحذير")) {
-                    alertCooldown(ctx, "bankclone_" + pkg, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
-                            "ثُبّت للتو تطبيق بحزمة البنك الرسمية (" + pkg + ") لكن توقيعه لا يطابق الرسمي. لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
-                            10 * 60 * 1000);
+                    maybeAlertBankMismatch(ctx, pkg,
+                            "ثُبّت للتو تطبيق بحزمة البنك الرسمية (" + pkg + ") لكن توقيعه لا يطابق الرسمي (" + signerHash(ctx, pkg) + ").");
                 }
                 return;
             }
@@ -701,12 +719,12 @@ public final class GuardianCore {
             PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
             if (Build.VERSION.SDK_INT >= 28 && pi.signingInfo != null) {
                 Signature[] cur = pi.signingInfo.getApkContentsSigners();
-                if (cur != null) {
+                if (cur != null && cur.length > 0) {
+                    String first = sha256Hex(cur[0]);
                     for (Signature s : cur) {
-                        String h = sha256Hex(s);
-                        if (pin.equalsIgnoreCase(h)) return pkg + ": التوقيع يطابق الرسمي";
-                        return pkg + ": تحذير — التوقيع لا يطابق الرسمي (" + h.substring(0, Math.min(16, h.length())) + "…)";
+                        if (pin.equalsIgnoreCase(sha256Hex(s))) return pkg + ": التوقيع يطابق الرسمي";
                     }
+                    return pkg + ": تحذير — التوقيع لا يطابق الرسمي (" + first + ")";
                 }
             }
             return pkg + ": تعذر قراءة التوقيع على هذا الإصدار";
