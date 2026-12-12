@@ -28,7 +28,7 @@ import android.widget.Toast;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qr.QRCodeWriter;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 import java.util.List;
 
