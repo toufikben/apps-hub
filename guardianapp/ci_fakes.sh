@@ -78,14 +78,12 @@ install_and_assert() {
   after=$(guardian_alerts)
   echo "$marker alerts before=$before after=$after"
   if [ "$after" -gt "$before" ]; then echo "$marker OK"; return 0; fi
-  if [ "$marker" = "CLONE_BANK" ]; then
-    echo "CLONE_BANK broadcast missed; forcing health job (periodic signature check)"
-    adb shell cmd jobscheduler run -f dz.guardian.app 77 || true
-    sleep 10
-    after=$(guardian_alerts)
-    echo "$marker after-job alerts after=$after"
-    if [ "$after" -gt "$before" ]; then echo "$marker OK_VIA_HEALTHJOB"; return 0; fi
-  fi
+  echo "$marker broadcast missed; forcing health job (periodic checks)"
+  adb shell cmd jobscheduler run -f dz.guardian.app 77 || true
+  sleep 10
+  after=$(guardian_alerts)
+  echo "$marker after-job alerts after=$after"
+  if [ "$after" -gt "$before" ]; then echo "$marker OK_VIA_HEALTHJOB"; return 0; fi
   echo "$marker MISSING_ALERT"
   adb logcat -d 2>/dev/null | grep -i "GuardianInstall" | tail -10 || true
   exit 1

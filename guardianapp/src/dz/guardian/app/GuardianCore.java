@@ -419,6 +419,46 @@ public final class GuardianCore {
         }
     }
 
+    public static void checkInstalledRisksAlert(Context ctx) {
+        try {
+            Set<String> cur = new HashSet<>();
+            for (String s : streamSuspects(ctx)) {
+                int i = s.lastIndexOf('(');
+                int j = s.lastIndexOf(')');
+                if (i >= 0 && j > i) cur.add("S:" + s.substring(i + 1, j));
+            }
+            PackageManager pm = ctx.getPackageManager();
+            for (String rat : RAT_PACKAGES) {
+                try {
+                    pm.getPackageInfo(rat, 0);
+                    cur.add("R:" + rat);
+                } catch (Exception ignored) {
+                }
+            }
+            SharedPreferences p = prefs(ctx);
+            if (!p.contains("install_risks_prev")) {
+                p.edit().putStringSet("install_risks_prev", cur).apply();
+                return;
+            }
+            Set<String> prev = p.getStringSet("install_risks_prev", new HashSet<>());
+            for (String id : cur) {
+                if (prev.contains(id)) continue;
+                String pkg = id.substring(2);
+                if (id.startsWith("R:")) {
+                    alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
+                            "وُجد تطبيق تحكم/مشاركة شاشة مثبتاً (" + pkg + "). إن لم تثبّته بنفسك لغرضك الخاص فراجعه واحذفه، ولا تفتح البنك أثناء جلسات فيه.",
+                            10 * 60 * 1000);
+                } else {
+                    alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
+                            "وُجد تطبيق بث مثبت (" + pkg + ") من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه.",
+                            10 * 60 * 1000);
+                }
+            }
+            p.edit().putStringSet("install_risks_prev", cur).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
     public static void onPackageInstalled(Context ctx, String pkg) {
         if (pkg == null || pkg.equals(ctx.getPackageName())) return;
         try {
