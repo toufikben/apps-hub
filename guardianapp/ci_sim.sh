@@ -48,4 +48,6 @@ adb shell dumpsys notification | grep -i "dz.guardian.app" && echo "NLS_PATH_SEE
 adb shell cmd notification post -t "Test2" guardian_sim2 "https://baridimob-update.test/login" || true
 sleep 3
 adb shell dumpsys notification | grep -i "dz.guardian" | tail -5
+bash guardianapp/ci_fakes.sh || exit 1
+bash guardianapp/ci_shots.sh || true
 echo "SMOKE_DONE"

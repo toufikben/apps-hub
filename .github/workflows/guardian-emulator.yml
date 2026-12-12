@@ -84,4 +84,5 @@ jobs:
             guardianapp-gradle/app/build/outputs/apk/release/app-release.apk
             ui.xml
             ui2.xml
+            screenshots/*.png
           if-no-files-found: ignore
