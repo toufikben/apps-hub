@@ -684,8 +684,8 @@ public class MainActivity extends Activity {
         TextView verView = txt((L.isFr(this) ? "Version" : "النسخة") + ": " + ver, 13, SUB, false);
         verView.setPadding(0, dp(12), 0, 0);
         misc.addView(verView);
-        TextView credit = txt(pick("صورة الزليج: Riad S. Bereksi — ويكيميديا كومنز CC BY 4.0 (قصاصة من قطعة المشور، تلمسان)",
-                "Photo du zellige : Riad S. Bereksi — Wikimedia Commons CC BY 4.0 (fragment du Mechouar, Tlemcen)"), 11, SUB, false);
+        TextView credit = txt(pick("زخارف الزليج: رسوم أصلية مستوحاة من نماذج قدّمها مالك التطبيق",
+                "Motifs de zellige : dessins originaux inspirés des modèles fournis par le propriétaire"), 11, SUB, false);
         credit.setPadding(0, dp(8), 0, 0);
         misc.addView(credit);
         c.addView(misc);
