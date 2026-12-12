@@ -28,7 +28,7 @@ public class NotifGuardService extends NotificationListenerService {
         boolean imitation = !url.isEmpty() && (host.isEmpty() || GuardianCore.isImitationHost(host));
         Log.i("GuardianNls", pkg + " secret=" + secretAsk + " imit=" + imitation);
         if (secretAsk && imitation) {
-            GuardianCore.alertCooldown(this, "secretlink", "تنبيه: رسالة سرّ ورابط مشبوه",
+            GuardianCore.alertCooldown(this, "secretlink_" + host, "تنبيه: رسالة سرّ ورابط مشبوه",
                     "هذه الرسالة تطلب مشاركة رمز تحقق أو رقم سري وتحتوي رابطاً (" + host + ") لا يطابق النطاقات الرسمية. لا تشارك أي رمز ولا تنقر الرابط — بريد الجزائر لا يطلب السرّ أبداً في رسالة.",
                     10 * 60 * 1000);
         } else if (secretAsk) {
@@ -36,7 +36,7 @@ public class NotifGuardService extends NotificationListenerService {
                     "هذه الرسالة تطلب مشاركة رمز تحقق أو رقم سري. بريد الجزائر لا يطلب مشاركتهما أبداً في رسالة. لا تردّ ولا تنقر أي رابط فيها.",
                     10 * 60 * 1000);
         } else if (imitation) {
-            GuardianCore.alertCooldown(this, "phishdom", "تنبيه: رابط يقلّد نطاقاً رسمياً",
+            GuardianCore.alertCooldown(this, "phishdom_" + host, "تنبيه: رابط يقلّد نطاقاً رسمياً",
                     "الرابط في هذه الرسالة (" + host + ") لا يطابق النطاقات الرسمية المعلنة (poste.dz). لا تفتحه، وافتح BaridiMob/ECCP الرسميين مباشرة فقط.",
                     10 * 60 * 1000);
         }

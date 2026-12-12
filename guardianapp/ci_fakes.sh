@@ -94,19 +94,7 @@ install_and_assert() {
 post_and_assert() {
   local marker="$1" text="$2" expect="$3"
   local before after
-  adb shell pm clear dz.guardian.app >/dev/null 2>&1 || true
-  adb shell pm grant dz.guardian.app android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
-  adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.guardian.app.NotifGuardService || true
-  adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
-  adb logcat -c >/dev/null 2>&1 || true
-  local tries=0
-  while [ $tries -lt 12 ]; do
-    adb shell cmd notification post -t probe "guardian_probe_$marker" "https://example.com/probe" >/dev/null 2>&1 || true
-    sleep 3
-    if adb logcat -d 2>/dev/null | grep -q "GuardianNls"; then break; fi
-    tries=$((tries+1))
-  done
-  echo "$marker nls-wait tries=$tries"
+  sleep 2
   before=$(guardian_alerts)
   adb shell cmd notification post -t "$marker" "guardian_$marker" "$text" || true
   sleep 4
@@ -135,6 +123,6 @@ install_and_assert "$APK3" "RAT_FAKE"
 post_and_assert "SC_BENIGN" "اجتماع غداً https://example.com/cat" none
 post_and_assert "SC_TYPOSQUAT" "https://p0ste-secure.test/x" alert
 post_and_assert "SC_IPHOST" "https://192.168.1.1/login" alert
-post_and_assert "SC_COMBINED" "envoyez le code OTP https://poste-dz-secure.test/x" alert
+post_and_assert "SC_COMBINED" "envoyez le code OTP https://poste-dz-update.test/x" alert
 
 echo "FAKES_DONE"
