@@ -1,6 +1,7 @@
 package dz.guardian.app;
 
 import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AppOpsManager;
 import android.content.ClipData;
@@ -13,11 +14,14 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Process;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -30,7 +34,10 @@ import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int BG = Color.rgb(246, 247, 249);
@@ -38,12 +45,17 @@ public class MainActivity extends Activity {
     private static final int TEXT = Color.rgb(23, 32, 42);
     private static final int SUB = Color.rgb(91, 107, 123);
     private static final int ACCENT = Color.rgb(14, 124, 102);
+    private static final int ACCENT_DARK = Color.rgb(10, 95, 78);
     private static final int WARN = Color.rgb(183, 121, 31);
+    private static final int DANGER = Color.rgb(192, 57, 43);
+    private static final int OK_BG = Color.rgb(227, 242, 238);
+    private static final int BAD_BG = Color.rgb(253, 236, 234);
     private static final String OPTIN_URL = "https://play.google.com/apps/internaltest/4701474081259830497";
     private static final String PRIVACY_URL = "https://toufikben.github.io/apps-hub/privacy-policy/";
 
     private LinearLayout onboardBox;
     private LinearLayout mainBox;
+    private LinearLayout navBar;
     private LinearLayout pageHome;
     private LinearLayout pagePerms;
     private LinearLayout pageSettings;
@@ -53,10 +65,26 @@ public class MainActivity extends Activity {
     private TextView bodyView;
     private TextView pageText;
     private TextView pageDots;
+    private TextView countView;
+    private TextView lastCheckView;
     private Button nextBtn;
     private Button[] navBtns = new Button[4];
+    private View pulseDot;
+    private View pulseRing;
+    private ValueAnimator pulseAnim;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            refreshStatus();
+            if (pagePerms != null && pagePerms.getVisibility() == View.VISIBLE) refreshPerms();
+            handler.postDelayed(this, 30000);
+        }
+    };
     private int page = 0;
+    private int shownCount = 0;
     private Bitmap qrBitmap = null;
+    private boolean qrTried = false;
 
     private String pick(String ar, String fr) {
         return L.isFr(this) ? fr : ar;
@@ -70,6 +98,13 @@ public class MainActivity extends Activity {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.RECTANGLE);
         g.setCornerRadius(dp(radiusDp));
+        g.setColor(color);
+        return g;
+    }
+
+    private GradientDrawable oval(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
         g.setColor(color);
         return g;
     }
@@ -88,7 +123,7 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(s);
         b.setTextSize(16 * GuardianCore.fontScale(this));
-        b.setMinHeight(dp(52));
+        b.setMinHeight(dp(52 * GuardianCore.fontScale(this) > 1.2f ? 60 : 52));
         b.setAllCaps(false);
         if (accent) {
             b.setBackground(rounded(ACCENT, 14));
@@ -98,7 +133,7 @@ public class MainActivity extends Activity {
             b.setTextColor(ACCENT);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         lp.topMargin = dp(8);
         b.setLayoutParams(lp);
         b.setOnClickListener(l);
@@ -114,6 +149,7 @@ public class MainActivity extends Activity {
         ImageView iv = new ImageView(this);
         iv.setImageResource(R.drawable.zellige_band);
         iv.setScaleType(ImageView.ScaleType.FIT_XY);
+        iv.setContentDescription(null);
         f.addView(iv, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         TextView t = txt(title, 22, Color.WHITE, true);
@@ -124,6 +160,83 @@ public class MainActivity extends Activity {
         t.setLayoutParams(tp);
         f.addView(t);
         return f;
+    }
+
+    private View heroBand() {
+        FrameLayout f = new FrameLayout(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(96));
+        lp.bottomMargin = dp(12);
+        f.setLayoutParams(lp);
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(R.drawable.zellige_band);
+        iv.setScaleType(ImageView.ScaleType.FIT_XY);
+        iv.setContentDescription(null);
+        f.addView(iv, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        TextView t = txt("GuardPay DZ", 24, Color.WHITE, true);
+        t.setPadding(dp(16), 0, dp(16), dp(12));
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        tp.gravity = Gravity.BOTTOM | Gravity.START;
+        t.setLayoutParams(tp);
+        f.addView(t);
+        // Live pulse dot (top-end corner)
+        FrameLayout pulseBox = new FrameLayout(this);
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(dp(28), dp(28));
+        pp.gravity = Gravity.TOP | Gravity.END;
+        pp.topMargin = dp(14);
+        pp.rightMargin = dp(14);
+        pp.leftMargin = dp(14);
+        pulseBox.setLayoutParams(pp);
+        pulseRing = new View(this);
+        pulseRing.setBackground(oval(Color.rgb(120, 220, 190)));
+        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(dp(28), dp(28));
+        rp.gravity = Gravity.CENTER;
+        pulseBox.addView(pulseRing, rp);
+        pulseDot = new View(this);
+        pulseDot.setBackground(oval(Color.WHITE));
+        FrameLayout.LayoutParams dotp = new FrameLayout.LayoutParams(dp(12), dp(12));
+        dotp.gravity = Gravity.CENTER;
+        pulseBox.addView(pulseDot, dotp);
+        f.addView(pulseBox);
+        return f;
+    }
+
+    private void startPulse() {
+        if (pulseAnim != null && pulseAnim.isRunning()) return;
+        if (pulseRing == null || pulseDot == null) return;
+        pulseAnim = ValueAnimator.ofFloat(0f, 1f);
+        pulseAnim.setDuration(1400);
+        pulseAnim.setRepeatCount(ValueAnimator.INFINITE);
+        pulseAnim.setRepeatMode(ValueAnimator.REVERSE);
+        pulseAnim.addUpdateListener(a -> {
+            float fr = (Float) a.getAnimatedValue();
+            float s = 1f + fr * 0.9f;
+            pulseRing.setScaleX(s);
+            pulseRing.setScaleY(s);
+            pulseRing.setAlpha(0.85f * (1f - fr));
+            float ds = 1f - fr * 0.15f;
+            pulseDot.setScaleX(ds);
+            pulseDot.setScaleY(ds);
+        });
+        pulseAnim.start();
+    }
+
+    private void stopPulse() {
+        if (pulseAnim != null) {
+            pulseAnim.cancel();
+            pulseAnim = null;
+        }
+        if (pulseRing != null) {
+            pulseRing.setScaleX(1f);
+            pulseRing.setScaleY(1f);
+            pulseRing.setAlpha(0.85f);
+        }
+        if (pulseDot != null) {
+            pulseDot.setScaleX(1f);
+            pulseDot.setScaleY(1f);
+        }
     }
 
     private LinearLayout card(String title) {
@@ -166,6 +279,7 @@ public class MainActivity extends Activity {
         rootCol.setBackgroundColor(BG);
 
         ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
         LinearLayout scrollRoot = new LinearLayout(this);
         scrollRoot.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
@@ -203,7 +317,6 @@ public class MainActivity extends Activity {
         // ---------- Main scaffold ----------
         mainBox = new LinearLayout(this);
         mainBox.setOrientation(LinearLayout.VERTICAL);
-
         pageHome = buildHomePage();
         pagePerms = buildPermsPage();
         pageSettings = buildSettingsPage();
@@ -214,11 +327,23 @@ public class MainActivity extends Activity {
 
         rootCol.addView(sv, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        rootCol.addView(buildNavBar());
+        navBar = buildNavBar();
+        rootCol.addView(navBar);
+
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            rootCol.setOnApplyWindowInsetsListener((v, insets) -> {
+                int b = insets.getInsets(WindowInsets.Type.systemBars()).bottom;
+                int t = insets.getInsets(WindowInsets.Type.systemBars()).top;
+                v.setPadding(0, t, 0, b);
+                return WindowInsets.CONSUMED;
+            });
+        }
 
         boolean seen = getSharedPreferences("guardian", MODE_PRIVATE).getBoolean("onboarding_seen", false);
         onboardBox.setVisibility(seen ? View.GONE : View.VISIBLE);
         mainBox.setVisibility(seen ? View.VISIBLE : View.GONE);
+        navBar.setVisibility(seen ? View.VISIBLE : View.GONE);
         showPage(0);
 
         setContentView(rootCol);
@@ -257,40 +382,68 @@ public class MainActivity extends Activity {
     }
 
     private void showPage(int p) {
+        if (pageHome == null) return;
         pageHome.setVisibility(p == 0 ? View.VISIBLE : View.GONE);
         pagePerms.setVisibility(p == 1 ? View.VISIBLE : View.GONE);
         pageSettings.setVisibility(p == 2 ? View.VISIBLE : View.GONE);
+        LinearLayout shown = (p == 0 ? pageHome : (p == 1 ? pagePerms : pageSettings));
+        shown.setAlpha(0f);
+        shown.setTranslationX(L.isFr(this) ? dp(24) : -dp(24));
+        shown.animate().alpha(1f).translationX(0f).setDuration(220).start();
         for (int i = 0; i < navBtns.length; i++) {
             Button b = navBtns[i];
             if (b == null) continue;
-            int shown = (i == 2) ? -1 : (i == 3 ? 2 : i);
-            boolean sel = (shown == p);
+            int shownIdx = (i == 3) ? 2 : i;
+            boolean sel = (i != 2) && (shownIdx == p);
             b.setBackground(rounded(sel ? ACCENT : Color.TRANSPARENT, 14));
             b.setTextColor(sel ? Color.WHITE : SUB);
-            if (sel) b.setTypeface(b.getTypeface(), android.graphics.Typeface.BOLD);
+            b.setTypeface(b.getTypeface(), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
         if (p == 1) refreshPerms();
         if (p == 0) refreshStatus();
     }
 
+    private TextView pill(String s, boolean ok) {
+        TextView t = txt(s, 12, ok ? ACCENT_DARK : DANGER, true);
+        t.setBackground(rounded(ok ? OK_BG : BAD_BG, 20));
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        return t;
+    }
+
+    private LinearLayout featureRow(String name, String status, boolean ok) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(6), 0, dp(6));
+        TextView dot = txt("●", 13, ok ? ACCENT : WARN, true);
+        r.addView(dot);
+        TextView nm = txt(name, 14, TEXT, false);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        np.setMargins(dp(8), 0, dp(8), 0);
+        nm.setLayoutParams(np);
+        r.addView(nm);
+        r.addView(pill(status, ok));
+        return r;
+    }
+
     private LinearLayout buildHomePage() {
         LinearLayout c = pageBox();
-        c.addView(headerBand("GuardPay DZ", 76));
+        c.addView(heroBand());
         LinearLayout header = card(null);
         trialView = txt("", 14, SUB, false);
         header.addView(trialView);
         c.addView(header);
 
         LinearLayout statusCard = card(L.t(this, "status_title"));
+        countView = txt("", 20, ACCENT_DARK, true);
+        statusCard.addView(countView);
         statusBox = new LinearLayout(this);
         statusBox.setOrientation(LinearLayout.VERTICAL);
         statusCard.addView(statusBox);
+        lastCheckView = txt("", 12, SUB, false);
+        lastCheckView.setPadding(0, dp(8), 0, 0);
+        statusCard.addView(lastCheckView);
         c.addView(statusCard);
-
-        LinearLayout actions = card(L.t(this, "actions_title"));
-        actions.addView(bigBtn(L.t(this, "open_settings") + " — Accessibility", true,
-                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
-        c.addView(actions);
 
         LinearLayout scan = card(L.t(this, "scan_title"));
         scan.addView(bigBtn(L.t(this, "audit_btn"), true, v -> showAudit()));
@@ -302,15 +455,6 @@ public class MainActivity extends Activity {
         LinearLayout learn = card(L.t(this, "learn_title"));
         learn.addView(bigBtn(L.t(this, "tips_btn"), true, v -> startActivity(new Intent(this, TipsActivity.class))));
         learn.addView(bigBtn(L.t(this, "sub_btn"), false, v -> startActivity(new Intent(this, PaywallActivity.class))));
-        learn.addView(bigBtn(L.t(this, "reonboard_btn"), false, v -> {
-            page = 0;
-            String[] pages = L.onboardingPages(this);
-            pageText.setText(pages[0]);
-            pageDots.setText("● ○ ○");
-            nextBtn.setText(pick("التالي", "Suivant"));
-            mainBox.setVisibility(View.GONE);
-            onboardBox.setVisibility(View.VISIBLE);
-        }));
         c.addView(learn);
 
         LinearLayout sim = card(L.t(this, "sim_title"));
@@ -334,10 +478,14 @@ public class MainActivity extends Activity {
         LinearLayout c = card(title);
         c.addView(txt(L.t(this, "why") + " " + why, 14, TEXT, false));
         c.addView(txt(L.t(this, "how") + " " + how, 14, TEXT, false));
-        TextView st = txt(L.t(this, "status_now") + ": " + status, 14, ok ? ACCENT : WARN, true);
-        st.setPadding(0, dp(8), 0, 0);
-        c.addView(st);
         c.addView(bigBtn(btn, true, l));
+        TextView st = pill(L.t(this, "status_now") + ": " + status, ok);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        sp.gravity = Gravity.CENTER_HORIZONTAL;
+        sp.topMargin = dp(8);
+        st.setLayoutParams(sp);
+        c.addView(st);
         return c;
     }
 
@@ -350,6 +498,10 @@ public class MainActivity extends Activity {
         c.addView(bigBtn(L.t(this, "refresh"), true, v -> refreshPerms()));
         permsBox = new LinearLayout(this);
         permsBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        pp.topMargin = dp(12);
+        permsBox.setLayoutParams(pp);
         c.addView(permsBox);
         return c;
     }
@@ -413,6 +565,20 @@ public class MainActivity extends Activity {
                         startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
                     }
                 }));
+        boolean overlayOk = false;
+        try {
+            AppOpsManager am = (AppOpsManager) getSystemService(APP_OPS_SERVICE);
+            overlayOk = am.checkOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, Process.myUid(), getPackageName()) == AppOpsManager.MODE_ALLOWED;
+        } catch (Exception ignored) {
+        }
+        permsBox.addView(permCard(
+                pick("النوافذ فوق التطبيقات (للمحاكاة فقط)", "Fenêtres superposées (simulation seulement)"),
+                pick("يحتاجها وضع محاكاة المتراكبة في صفحة الاختبار فقط، لا للحماية الأساسية.",
+                        "Utilisée seulement par la simulation de superposition, pas par la protection de base."),
+                pick("افتح إعدادات الظهور فوق التطبيقات واسمح بها مؤقتاً عند الحاجة للمحاكاة.",
+                        "Ouvrez les réglages de superposition et autorisez temporairement pour la simulation."),
+                overlayOk ? L.t(this, "granted") : L.t(this, "not_granted"), overlayOk, L.t(this, "open_settings"),
+                v -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())))));
     }
 
     private Bitmap makeQr(String text) {
@@ -440,19 +606,19 @@ public class MainActivity extends Activity {
         c.addView(txt(L.t(this, "settings_title"), 20, TEXT, true));
 
         LinearLayout langCard = card(L.t(this, "language_label"));
-        langCard.addView(bigBtn("العربية", !L.isFr(this), v -> {
+        langCard.addView(bigBtn("العربية — ar", !L.isFr(this), v -> {
             L.setLang(this, "ar");
             recreate();
         }));
-        langCard.addView(bigBtn("Français", L.isFr(this), v -> {
+        langCard.addView(bigBtn("Français — fr", L.isFr(this), v -> {
             L.setLang(this, "fr");
             recreate();
         }));
         c.addView(langCard);
 
         LinearLayout seniorCard = card(L.t(this, "senior_label"));
-        boolean senior = GuardianCore.isSenior(this);
         seniorCard.addView(txt(pick("نص أكبر وأزرار أوضح لتسهيل القراءة والاستعمال.", "Texte plus grand et boutons plus lisibles."), 14, SUB, false));
+        boolean senior = GuardianCore.isSenior(this);
         seniorCard.addView(bigBtn(L.t(this, "senior_label") + ": " + (senior ? L.t(this, "on") : L.t(this, "off")), senior, v -> {
             GuardianCore.setSenior(this, !GuardianCore.isSenior(this));
             recreate();
@@ -464,15 +630,18 @@ public class MainActivity extends Activity {
         c.addView(subCard);
 
         LinearLayout shareCard = card(L.t(this, "share_title"));
-        if (qrBitmap == null) qrBitmap = makeQr(OPTIN_URL);
+        if (!qrTried) {
+            qrTried = true;
+            qrBitmap = makeQr(OPTIN_URL);
+        }
         if (qrBitmap != null) {
             ImageView iv = new ImageView(this);
             iv.setImageBitmap(qrBitmap);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setContentDescription("QR GuardPay DZ");
             LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(dp(180), dp(180));
             qlp.gravity = Gravity.CENTER_HORIZONTAL;
             iv.setLayoutParams(qlp);
-            iv.setContentDescription("QR GuardPay DZ");
             shareCard.addView(iv);
         }
         TextView linkView = txt(OPTIN_URL, 13, ACCENT, false);
@@ -494,12 +663,24 @@ public class MainActivity extends Activity {
 
         LinearLayout misc = card(null);
         misc.addView(bigBtn(L.t(this, "privacy_btn"), false, v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))));
+        misc.addView(bigBtn(L.t(this, "reonboard_btn"), false, v -> {
+            page = 0;
+            String[] pages = L.onboardingPages(this);
+            pageText.setText(pages[0]);
+            pageDots.setText("● ○ ○");
+            nextBtn.setText(pick("التالي", "Suivant"));
+            mainBox.setVisibility(View.GONE);
+            navBar.setVisibility(View.GONE);
+            onboardBox.setVisibility(View.VISIBLE);
+        }));
         String ver = "";
         try {
             ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception ignored) {
         }
-        misc.addView(txt((L.isFr(this) ? "Version" : "النسخة") + ": " + ver, 13, SUB, false));
+        TextView verView = txt((L.isFr(this) ? "Version" : "النسخة") + ": " + ver, 13, SUB, false);
+        verView.setPadding(0, dp(12), 0, 0);
+        misc.addView(verView);
         c.addView(misc);
         return c;
     }
@@ -508,6 +689,8 @@ public class MainActivity extends Activity {
         getSharedPreferences("guardian", MODE_PRIVATE).edit().putBoolean("onboarding_seen", true).apply();
         onboardBox.setVisibility(View.GONE);
         mainBox.setVisibility(View.VISIBLE);
+        navBar.setVisibility(View.VISIBLE);
+        showPage(0);
         refreshStatus();
     }
 
@@ -522,13 +705,64 @@ public class MainActivity extends Activity {
         trialView.setText(GuardianCore.isTrialExpired(this)
                 ? L.t(this, "trial_expired")
                 : String.format(L.t(this, "trial_active"), GuardianCore.trialDaysLeft(this)));
-        statusBox.removeAllViews();
-        for (String l : GuardianCore.healthLines(this)) {
-            boolean bad = l.contains("غير") || l.contains("منتهية") || l.contains("قديمة");
-            TextView row = txt("●  " + l, 14, bad ? WARN : TEXT, false);
-            row.setPadding(0, dp(2), 0, dp(2));
-            statusBox.addView(row);
+        boolean ev = listedContains("GuardianA11yEvents");
+        boolean full = listedContains("GuardianA11yFull");
+        boolean nls = GuardianCore.isNlsListed(this);
+        boolean notif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        boolean phone = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+        boolean batt = GuardianCore.isIgnoringBattery(this);
+        String patch = Build.VERSION.SECURITY_PATCH == null ? "" : Build.VERSION.SECURITY_PATCH;
+        boolean patchOk = true;
+        try {
+            patchOk = patch.length() < 4 || Integer.parseInt(patch.substring(0, 4)) >= 2024;
+        } catch (Exception ignored) {
         }
+        Object[][] rows = {
+                {pick("مراقبة فتح البنوك (Accessibility)", "Surveillance des banques"), ev},
+                {pick("كشف النوافذ المتراكبة", "Fenêtres superposées"), full},
+                {pick("فحص روابط ورسائل الإشعارات", "Analyse des notifications"), nls},
+                {pick("عرض التنبيهات", "Affichage des alertes"), notif},
+                {pick("حالة المكالمة (اختياري)", "État de l'appel (optionnel)"), phone},
+                {pick("العمل في الخلفية (البطارية)", "Arrière-plan (batterie)"), batt},
+        };
+        statusBox.removeAllViews();
+        int active = 0;
+        for (Object[] r : rows) {
+            boolean ok = (Boolean) r[1];
+            if (ok) active++;
+            statusBox.addView(featureRow((String) r[0], ok ? L.t(this, "listed_on") : L.t(this, "listed_off"), ok));
+        }
+        statusBox.addView(featureRow(pick("تصحيحات أندرويد", "Correctifs Android"), patch, patchOk));
+        if (patchOk) active++;
+        final int act = active;
+        final int tot = rows.length + 1;
+        if (countView != null) {
+            ValueAnimator va = ValueAnimator.ofInt(shownCount, act);
+            va.setDuration(600);
+            va.addUpdateListener(a -> countView.setText(a.getAnimatedValue() + " / " + tot + " " + pick("ميزة مفعّلة", "fonctions actives")));
+            va.start();
+            shownCount = act;
+        }
+        if (lastCheckView != null) {
+            String now = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+            lastCheckView.setText(pick("آخر تحديث الحالة: ", "Dernier contrôle : ") + now);
+        }
+    }
+
+    private TextView featureRow(String name, String status, boolean ok) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(6), 0, dp(6));
+        TextView dot = txt("●", 13, ok ? ACCENT : WARN, true);
+        r.addView(dot);
+        TextView nm = txt(name, 14, TEXT, false);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        np.setMargins(dp(8), 0, dp(8), 0);
+        nm.setLayoutParams(np);
+        r.addView(nm);
+        r.addView(pill(status, ok));
+        return r;
     }
 
     private void showAudit() {
@@ -543,6 +777,23 @@ public class MainActivity extends Activity {
         super.onResume();
         refreshStatus();
         if (pagePerms != null && pagePerms.getVisibility() == View.VISIBLE) refreshPerms();
+        startPulse();
+        handler.removeCallbacks(ticker);
+        handler.postDelayed(ticker, 30000);
+    }
+
+    @Override
+    protected void onPause() {
+        stopPulse();
+        handler.removeCallbacks(ticker);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopPulse();
+        handler.removeCallbacks(ticker);
+        super.onDestroy();
     }
 
     @Override

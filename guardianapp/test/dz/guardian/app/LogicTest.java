@@ -33,6 +33,10 @@ public class LogicTest {
         check("trial-fresh", !GuardianCore.trialExpired(0, 99999999999L));
         check("trial-day5", !GuardianCore.trialExpired(1000000L, 1000000L + 5L * 24 * 3600 * 1000));
         check("trial-day11", GuardianCore.trialExpired(1000000L, 1000000L + 11L * 24 * 3600 * 1000));
+        check("sms-holder-google", GuardianCore.isKnownSmsHolder("com.google.android.apps.messaging"));
+        check("sms-holder-evil", !GuardianCore.isKnownSmsHolder("com.evil.sms"));
+        check("admin-system", GuardianCore.isKnownAdminPackage("com.android.settings"));
+        check("admin-evil", !GuardianCore.isKnownAdminPackage("com.evil.admin"));
         check("pin-match", GuardianCore.pinMatches("1B:B7:D3:7D", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
         check("pin-mismatch", !GuardianCore.pinMatches("00:11:22:33", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);

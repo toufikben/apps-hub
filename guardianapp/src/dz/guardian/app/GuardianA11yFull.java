@@ -46,6 +46,36 @@ public class GuardianA11yFull extends AccessibilityService {
                         "لوحة المفاتيح الافتراضية الحالية (" + imePkg + ") ليست من اللوحات المعروفة. لوحة خبيثة قد تسجّل ما تكتبه — غيّرها من إعدادات النظام إلى لوحة معروفة قبل إدخال أي سرّ.",
                         10 * 60 * 1000);
             }
+            try {
+                String holder = android.provider.Telephony.Sms.getDefaultSmsPackage(this);
+                android.content.SharedPreferences sp2 = getSharedPreferences("guardian", MODE_PRIVATE);
+                String prevHolder = sp2.getString("sms_holder_pkg", null);
+                if (prevHolder == null && holder != null) {
+                    sp2.edit().putString("sms_holder_pkg", holder).apply();
+                } else if (prevHolder != null && holder != null && !prevHolder.equals(holder)
+                        && !GuardianCore.isKnownSmsHolder(holder)) {
+                    sp2.edit().putString("sms_holder_pkg", holder).apply();
+                    GuardianCore.alertCooldown(this, "smsholder", "تنبيه: تغيّر تطبيق الرسائل الافتراضي",
+                            "تغيّر تطبيق الرسائل الافتراضي إلى (" + holder + ") أثناء فتح البنك. إن لم تفعل ذلك بنفسك فهذا خطر — راجع إعدادات التطبيقات الافتراضية فوراً.",
+                            10 * 60 * 1000);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                android.app.admin.DevicePolicyManager dpm2 = (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
+                java.util.List<android.content.ComponentName> admins2 = dpm2.getActiveAdmins();
+                if (admins2 != null) {
+                    for (android.content.ComponentName cn : admins2) {
+                        String apkg = cn.getPackageName();
+                        if (!apkg.equals(getPackageName()) && !GuardianCore.isKnownAdminPackage(apkg)) {
+                            GuardianCore.alertCooldown(this, "admin_" + apkg, "تنبيه: تطبيق بصلاحية مسؤول جهاز غريب",
+                                    "التطبيق " + apkg + " يملك صلاحية مسؤول الجهاز أثناء فتح البنك. راجعه في إعدادات الأمان — تطبيقات المسؤول قد تمنع إزالتها وتتجسس.",
+                                    10 * 60 * 1000);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
             long rat = GuardianCore.lastRat(this);
             if (rat > 0 && System.currentTimeMillis() - rat < 5 * 60 * 1000) {
                 GuardianCore.alertCooldown(this, "rat2", "تنبيه سياقي من الحارس",

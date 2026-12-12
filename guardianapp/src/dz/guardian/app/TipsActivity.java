@@ -2,6 +2,7 @@ package dz.guardian.app;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
@@ -20,7 +21,7 @@ public class TipsActivity extends Activity {
         t.setTextSize(19 * GuardianCore.fontScale(this));
         t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
         t.setTextColor(Color.rgb(10, 95, 78));
-        t.setPadding(0, dp(20), 0, dp(8));
+        t.setPadding(0, 0, 0, dp(8));
         return t;
     }
 
@@ -32,6 +33,27 @@ public class TipsActivity extends Activity {
         t.setLineSpacing(0, 1.35f);
         t.setPadding(0, dp(2), 0, dp(6));
         return t;
+    }
+
+    private LinearLayout section(LinearLayout root, String title, String text) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setCornerRadius(dp(16));
+        g.setColor(Color.WHITE);
+        c.setBackground(g);
+        int p = dp(16);
+        c.setPadding(p, p, p, p);
+        c.setElevation(dp(2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(12);
+        c.setLayoutParams(lp);
+        c.addView(head(title));
+        c.addView(body(text));
+        root.addView(c);
+        return c;
     }
 
     @Override
@@ -47,70 +69,67 @@ public class TipsActivity extends Activity {
         sv.addView(root);
 
         if (L.isFr(this)) {
-            root.addView(head("Comment volent-ils votre argent ?"));
-            root.addView(body("1) Usurpation + code OTP : un faux employé demande le code, change votre numéro enregistré et transfère vos fonds CCP. Cas algérien documenté : 740 victimes.\n\n"
-                    + "2) Phishing : SMS et pages imitant l'officiel, liens comme poste-dz-secure.\n\n"
-                    + "3) Faux applications : copie de BaridiMob hors Play avec une autre signature.\n\n"
-                    + "4) Logiciels d'accessibilité malveillants : ils voient l'écran, enregistrent la frappe et affichent une fausse fenêtre sur la banque.\n\n"
-                    + "5) Contrôle à distance : un faux « support » vous fait installer AnyDesk et voit le code arriver.\n\n"
-                    + "6) SIM swap : prise de contrôle de votre numéro chez l'opérateur.\n\n"
-                    + "7) SS7 et failles serveur : hors de portée de votre téléphone — corrections chez la banque et les opérateurs.\n\n"
-                    + "8) Paiements trompeurs : fausses récompenses qui vous font payer."));
-            root.addView(head("Carte de remplissage automatique au-dessus de la banque"));
-            root.addView(body("L'e-mail enregistré s'affiche en suggestion : quiconque voit votre écran (proche, partage d'écran, contrôle à distance) connaît votre identifiant. Le mot de passe reste masqué, mais un clavier malveillant peut enregistrer chaque frappe. La carte légitime vient du système Android et du gestionnaire Google ; une carte similaire venant d'une autre application est un danger. Le Gardien distingue la carte système légitime et ne vous alerte pas dessus seule, mais vous avertit si elle apparaît dans un contexte risqué (appel en cours ou contrôle à distance récent)."));
-            root.addView(head("Conseils d'or"));
-            root.addView(body("1) Ne partagez jamais OTP, PIN ou mot de passe — jamais par téléphone.\n"
-                    + "2) Installez BaridiMob/ECCP uniquement depuis Play Store.\n"
-                    + "3) En cas de doute : bloquez le service au distributeur, changez le numéro lié, prévenez la police, appelez le 1530.\n"
-                    + "4) Ne partagez jamais votre écran avec un « support ».\n"
-                    + "5) Supprimez les services d'accessibilité et claviers inconnus.\n"
-                    + "6) Masquez l'aperçu des messages sur l'écran de verrouillage.\n"
-                    + "7) Mot de passe unique par banque, ne le sauvegardez pas dans le navigateur.\n"
-                    + "8) Mettez à jour téléphone et applications.\n"
-                    + "9) Après un changement de SIM, surveillez votre compte immédiatement.\n"
-                    + "10) Vérifiez que vous payez avant tout paiement QR."));
+            section(root, "Comment volent-ils votre argent ?",
+                    "1) Usurpation + code OTP : un faux employé demande le code, change votre numéro enregistré et transfère vos fonds CCP. Cas algérien documenté : 740 victimes.\n\n"
+                            + "2) Phishing : SMS et pages imitant l'officiel, liens comme poste-dz-secure.\n\n"
+                            + "3) Faux applications : copie de BaridiMob hors Play avec une autre signature.\n\n"
+                            + "4) Logiciels d'accessibilité malveillants : ils voient l'écran, enregistrent la frappe et affichent une fausse fenêtre sur la banque.\n\n"
+                            + "5) Contrôle à distance : un faux « support » vous fait installer AnyDesk et voit le code arriver.\n\n"
+                            + "6) SIM swap : prise de contrôle de votre numéro chez l'opérateur.\n\n"
+                            + "7) SS7 et failles serveur : hors de portée de votre téléphone — corrections chez la banque et les opérateurs.\n\n"
+                            + "8) Paiements trompeurs : fausses récompenses qui vous font payer.");
+            section(root, "Carte de remplissage au-dessus de la banque",
+                    "L'e-mail enregistré s'affiche en suggestion : quiconque voit votre écran (proche, partage d'écran, contrôle à distance) connaît votre identifiant. Le mot de passe reste masqué, mais un clavier malveillant peut enregistrer chaque frappe. La carte légitime vient du système Android et du gestionnaire Google ; une carte similaire venant d'une autre application est un danger. Le Gardien distingue la carte système légitime et ne vous alerte pas dessus seule, mais vous avertit si elle apparaît dans un contexte risqué (appel en cours ou contrôle à distance récent).");
+            section(root, "Conseils d'or",
+                    "1) Ne partagez jamais OTP, PIN ou mot de passe — jamais par téléphone.\n"
+                            + "2) Installez BaridiMob/ECCP uniquement depuis Play Store.\n"
+                            + "3) En cas de doute : bloquez le service au distributeur, changez le numéro lié, prévenez la police, appelez le 1530.\n"
+                            + "4) Ne partagez jamais votre écran avec un « support ».\n"
+                            + "5) Supprimez les services d'accessibilité et claviers inconnus.\n"
+                            + "6) Masquez l'aperçu des messages sur l'écran de verrouillage.\n"
+                            + "7) Mot de passe unique par banque, ne le sauvegardez pas dans le navigateur.\n"
+                            + "8) Mettez à jour téléphone et applications.\n"
+                            + "9) Après un changement de SIM, surveillez votre compte immédiatement.\n"
+                            + "10) Vérifiez que vous payez avant tout paiement QR.");
             setContentView(sv);
             return;
         }
 
-        root.addView(head("كيف يسرقون أموالك؟"));
-        root.addView(body("1) الانتحال وسرقة الرمز: يتصل بك منتحل صفة موظف بريد أو درك ويطلب OTP أو PIN «لإصلاح» حسابك، ثم يغيّر رقم هاتفك المسجل ويحوّل أموال CCP. هذه هي الطريقة الأولى في الجزائر بأدلة رسمية (قضية 740 ضحية).\n\n"
-                + "2) التصيد: رسائل SMS أو صفحات فيسبوك مزيفة تشبه الرسمي تطلب بياناتك، وروابط تقليد مثل poste-dz-secure.\n\n"
-                + "3) تطبيقات مزيفة: نسخة BaridiMob من خارج Play بتوقيع مختلف.\n\n"
-                + "4) حصينات خبيثة: تطلب صلاحية Accessibility فترى الشاشة وتسجل الكتابة وتسرق الرسائل وتعرض نافذة مزيفة فوق البنك.\n\n"
-                + "5) التحكم عن بعد: «دعم» وهمي يقنعك بتثبيت AnyDesk فيرى شاشتك لحظة وصول الرمز.\n\n"
-                + "6) تبديل الشريحة SIM swap: يستولي على رقمك عند المشغل فتصله رموزك.\n\n"
-                + "7) اعتراض SS7 وثغرات الخوادم: خارج يد هاتفك وحارسك — إصلاحها عند البنك والمشغلين.\n\n"
-                + "8) خداع الدفع: عروض ومسابقات وهمية تدفعك لتحويل تأمين أو ثمن وهمي."));
-
-        root.addView(head("بطاقة البريد وكلمة السر المحفوظتان فوق البنك — هل تُسرق؟"));
-        root.addView(body("نعم، قد تُستعمل ضدك بهذه الطرق:\n"
-                + "• البريد المحفوظ يظهر كنص مقترح فوق أي تطبيق — كل من يرى شاشتك (شخص بجانبك، مشاركة شاشة، RAT) يعرف اسم مستخدمك ويسهل عليه التصيد الموجه لك.\n"
-                + "• كلمة السر تظهر كنقاط عند الكتابة لكن لوحة مفاتيح خبيثة أو حصين وصول قد يلتقط كل ضغطة.\n"
-                + "• نافذة مقلدة تشبه بطاقة الملء التلقائي قد تخدعك لتدخل بياناتك فيها.\n\n"
-                + "الحماية: لا تحفظ كلمة سر البنك في المتصفح، استعمل كلمة فريدة، وفعّل بصمة التطبيق إن وفرها البنك. بطاقة الملء الشرعية تأتي من نظام Android وإدارة كلمات Google؛ أي بطاقة من تطبيق غريب فوق بنكك هي خطر. الحارس يميّز بطاقة النظام الشرعية ولا ينبّه عليها وحدها، لكنه ينبّهك إن ظهرت مع سياق خطير (مكالمة جارية أو تحكم عن بعد)."));
-
-        root.addView(head("ماذا يفعل الحارس لكل طريقة؟"));
-        root.addView(body("• طلب رمز/PIN في رسالة: ينبّه فوراً (فحص إشعارات محلي).\n"
-                + "• رابط مقلد: ينبّه قبل النقر إن قلّد نطاقاً رسمياً أو كان مختصراً مشبوهاً.\n"
-                + "• نافذة فوق البنك: يرصدها وينسبها لصاحبها وينبّه بسببها.\n"
-                + "• تحكم عن بعد قبل البنك: تنبيه تتابع خلال 5 دقائق.\n"
-                + "• مكالمة + بنك مفتوح: تنبيه سياقي (بإذن الهاتف).\n"
-                + "• لوحة مفاتيح غريبة: تنبيه عند فتح البنك بها.\n"
-                + "• تطبيق مقلد: فحص توقيع الرسمي في صفحة الفحص.\n"
-                + "• SIM swap / SS7 / خوادم: لا يدّعي كشفها — خارج قدرة أي تطبيق مستقل، مذكورة هنا للصدق."));
-
-        root.addView(head("نصائح ذهبية"));
-        root.addView(body("1) لا تشارك OTP أو PIN أو كلمة سر مع أي كان، مهما بدا رسمياً — بريد الجزائر والقضاء لا يطلبانها بالهاتف أبداً.\n"
-                + "2) حمّل BaridiMob وECCP من Play Store فقط، ولا «تحديث» عبر رابط رسالة.\n"
-                + "3) عند الشك: أوقف الخدمة مؤقتاً من الشباك الآلي، غيّر الرقم المرتبط، بلّغ الأمن، واتصل بـ1530.\n"
-                + "4) لا تشارك شاشتك أبداً مع «دعم» يطلب التحكم عن بعد.\n"
-                + "5) احذف أي خدمة وصول ولوحة مفاتيح أو تطبيق لا تعرفه — راجع فحص الحارس دورياً.\n"
-                + "6) أخفِ معاينة الرسائل على شاشة القفل من إعدادات الإشعارات.\n"
-                + "7) كلمة فريدة لكل حساب مالي، ولا تحفظ كلمة سر البنك في المتصفح.\n"
-                + "8) حدّث هاتفك وتطبيقاتك دائماً، وتجنب APK من خارج المتجر.\n"
-                + "9) عند تبديل الشريحة أو فقدان الشبكة فجأة راقب حسابك فوراً وأبلغ مشغّلك.\n"
-                + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف."));
+        section(root, "كيف يسرقون أموالك؟",
+                "1) الانتحال وسرقة الرمز: يتصل بك منتحل صفة موظف بريد أو درك ويطلب OTP أو PIN «لإصلاح» حسابك، ثم يغيّر رقم هاتفك المسجل ويحوّل أموال CCP. هذه هي الطريقة الأولى في الجزائر بأدلة رسمية (قضية 740 ضحية).\n\n"
+                        + "2) التصيد: رسائل SMS أو صفحات فيسبوك مزيفة تشبه الرسمي تطلب بياناتك، وروابط تقليد مثل poste-dz-secure.\n\n"
+                        + "3) تطبيقات مزيفة: نسخة BaridiMob من خارج Play بتوقيع مختلف.\n\n"
+                        + "4) حصينات خبيثة: تطلب صلاحية Accessibility فترى الشاشة وتسجل الكتابة وتسرق الرسائل وتعرض نافذة مزيفة فوق البنك.\n\n"
+                        + "5) التحكم عن بعد: «دعم» وهمي يقنعك بتثبيت AnyDesk فيرى شاشتك لحظة وصول الرمز.\n\n"
+                        + "6) تبديل الشريحة SIM swap: يستولي على رقمك عند المشغل فتصله رموزك.\n\n"
+                        + "7) اعتراض SS7 وثغرات الخوادم: خارج يد هاتفك وحارسك — إصلاحها عند البنك والمشغلين.\n\n"
+                        + "8) خداع الدفع: عروض ومسابقات وهمية تدفعك لتحويل تأمين أو ثمن وهمي.");
+        section(root, "بطاقة البريد وكلمة السر المحفوظتان فوق البنك — هل تُسرق؟",
+                "نعم، قد تُستعمل ضدك بهذه الطرق:\n"
+                        + "• البريد المحفوظ يظهر كنص مقترح فوق أي تطبيق — كل من يرى شاشتك (شخص بجانبك، مشاركة شاشة، RAT) يعرف اسم مستخدمك ويسهل عليه التصيد الموجه لك.\n"
+                        + "• كلمة السر تظهر كنقاط عند الكتابة لكن لوحة مفاتيح خبيثة أو حصين وصول قد يلتقط كل ضغطة.\n"
+                        + "• نافذة مقلدة تشبه بطاقة الملء التلقائي قد تخدعك لتدخل بياناتك فيها.\n\n"
+                        + "الحماية: لا تحفظ كلمة سر البنك في المتصفح، استعمل كلمة فريدة، وفعّل بصمة التطبيق إن وفرها البنك. بطاقة الملء الشرعية تأتي من نظام Android وإدارة كلمات Google؛ أي بطاقة من تطبيق غريب فوق بنكك هي خطر. الحارس يميّز بطاقة النظام الشرعية ولا ينبّه عليها وحدها، لكنه ينبّهك إن ظهرت مع سياق خطير (مكالمة جارية أو تحكم عن بعد).");
+        section(root, "ماذا يفعل الحارس لكل طريقة؟",
+                "• طلب رمز/PIN في رسالة: ينبّه فوراً (فحص إشعارات محلي).\n"
+                        + "• رابط مقلد: ينبّه قبل النقر إن قلّد نطاقاً رسمياً أو كان مختصراً مشبوهاً.\n"
+                        + "• نافذة فوق البنك: يرصدها وينسبها لصاحبها وينبّه بسببها.\n"
+                        + "• تحكم عن بعد قبل البنك: تنبيه تتابع خلال 5 دقائق.\n"
+                        + "• مكالمة + بنك مفتوح: تنبيه سياقي (بإذن الهاتف).\n"
+                        + "• لوحة مفاتيح غريبة: تنبيه عند فتح البنك بها.\n"
+                        + "• تطبيق مقلد: فحص توقيع الرسمي في صفحة الفحص.\n"
+                        + "• SIM swap / SS7 / خوادم: لا يدّعي كشفها — خارج قدرة أي تطبيق مستقل، مذكورة هنا للصدق.");
+        section(root, "نصائح ذهبية",
+                "1) لا تشارك OTP أو PIN أو كلمة سر مع أي كان، مهما بدا رسمياً — بريد الجزائر والقضاء لا يطلبانها بالهاتف أبداً.\n"
+                        + "2) حمّل BaridiMob وECCP من Play Store فقط، ولا «تحديث» عبر رابط رسالة.\n"
+                        + "3) عند الشك: أوقف الخدمة مؤقتاً من الشباك الآلي، غيّر الرقم المرتبط، بلّغ الأمن، واتصل بـ1530.\n"
+                        + "4) لا تشارك شاشتك أبداً مع «دعم» يطلب التحكم عن بعد.\n"
+                        + "5) احذف أي خدمة وصول ولوحة مفاتيح أو تطبيق لا تعرفه — راجع فحص الحارس دورياً.\n"
+                        + "6) أخفِ معاينة الرسائل على شاشة القفل من إعدادات الإشعارات.\n"
+                        + "7) كلمة فريدة لكل حساب مالي، ولا تحفظ كلمة سر البنك في المتصفح.\n"
+                        + "8) حدّث هاتفك وتطبيقاتك دائماً، وتجنب APK من خارج المتجر.\n"
+                        + "9) عند تبديل الشريحة أو فقدان الشبكة فجأة راقب حسابك فوراً وأبلغ مشغّلك.\n"
+                        + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف.");
 
         setContentView(sv);
     }
