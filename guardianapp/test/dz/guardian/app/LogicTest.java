@@ -15,6 +15,7 @@ public class LogicTest {
         check("secret-ar", GuardianCore.isSecretAsk("شارك رمز التحقق الذي وصلك الآن".toLowerCase(Locale.ROOT)));
         check("secret-fr", GuardianCore.isSecretAsk("envoyez le code otp maintenant"));
         check("secret-darja", GuardianCore.isSecretAsk("ab3etli rramz esseri"));
+        check("secret-hyphen", GuardianCore.isSecretAsk("envoyez-le-code-otp-maintenant"));
         check("secret-benign", !GuardianCore.isSecretAsk("اجتماع العائلة غداً الساعة الثامنة"));
         check("imit-poste-fake", GuardianCore.isImitationHost("poste-dz-secure.test"));
         check("imit-baridimob", GuardianCore.isImitationHost("baridimob-update.test"));
@@ -22,6 +23,16 @@ public class LogicTest {
         check("official-poste", !GuardianCore.isImitationHost("www.poste.dz"));
         check("official-eccp", !GuardianCore.isImitationHost("eccp.poste.dz"));
         check("benign-example", !GuardianCore.isImitationHost("example.com"));
+        check("autofill-android", GuardianCore.isAutofillWindowPackage("android"));
+        check("autofill-gms", GuardianCore.isAutofillWindowPackage("com.google.android.gms"));
+        check("autofill-evil", !GuardianCore.isAutofillWindowPackage("com.evil.overlay"));
+        check("ime-google", GuardianCore.isKnownImePackage("com.google.android.inputmethod.latin"));
+        check("ime-samsung", GuardianCore.isKnownImePackage("com.samsung.android.honeyboard"));
+        check("ime-evil", !GuardianCore.isKnownImePackage("com.evil.keyboard"));
+        check("ime-null", !GuardianCore.isKnownImePackage(null));
+        check("trial-fresh", !GuardianCore.trialExpired(0, 99999999999L));
+        check("trial-day5", !GuardianCore.trialExpired(1000000L, 1000000L + 5L * 24 * 3600 * 1000));
+        check("trial-day11", GuardianCore.trialExpired(1000000L, 1000000L + 11L * 24 * 3600 * 1000));
         check("pin-match", GuardianCore.pinMatches("1B:B7:D3:7D", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
         check("pin-mismatch", !GuardianCore.pinMatches("00:11:22:33", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);

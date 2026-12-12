@@ -75,6 +75,66 @@ public final class GuardianCore {
                 && expectedHexNoColons.equalsIgnoreCase(actualHexNoColons.replace(":", ""));
     }
 
+    public static final long TRIAL_MS = 10L * 24 * 60 * 60 * 1000;
+
+    public static boolean trialExpired(long firstSeenMs, long nowMs) {
+        return firstSeenMs > 0 && nowMs - firstSeenMs > TRIAL_MS;
+    }
+
+    public static long trialFirstSeen(Context c) {
+        SharedPreferences p = prefs(c);
+        long t = p.getLong("trial_first_seen", 0);
+        if (t == 0) {
+            t = System.currentTimeMillis();
+            p.edit().putLong("trial_first_seen", t).apply();
+        }
+        return t;
+    }
+
+    public static boolean isTrialExpired(Context c) {
+        return trialExpired(trialFirstSeen(c), System.currentTimeMillis());
+    }
+
+    public static long trialDaysLeft(Context c) {
+        long left = trialFirstSeen(c) + TRIAL_MS - System.currentTimeMillis();
+        return Math.max(0, left / (24 * 60 * 60 * 1000));
+    }
+
+    public static boolean isAutofillWindowPackage(String pkg) {
+        return "android".equals(pkg) || "com.google.android.gms".equals(pkg);
+    }
+
+    private static final Set<String> KNOWN_IME = new HashSet<>();
+    static {
+        KNOWN_IME.add("com.google.android.inputmethod.latin");
+        KNOWN_IME.add("com.samsung.android.honeyboard");
+        KNOWN_IME.add("com.touchtype.swiftkey");
+        KNOWN_IME.add("com.iflytek.inputmethod");
+        KNOWN_IME.add("com.baidu.inputmethod");
+        KNOWN_IME.add("com.oplus.keyboard");
+    }
+
+    public static boolean isKnownImePackage(String pkg) {
+        if (pkg == null) return false;
+        String p = pkg;
+        int s = p.indexOf('/');
+        if (s > 0) p = p.substring(0, s);
+        return KNOWN_IME.contains(p) || p.startsWith("com.android.")
+                || p.startsWith("com.google.android.inputmethod")
+                || p.startsWith("com.samsung.");
+    }
+
+    public static String currentImePackage(Context c) {
+        try {
+            String ime = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+            if (ime == null) return null;
+            int s = ime.indexOf('/');
+            return s > 0 ? ime.substring(0, s) : ime;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static volatile boolean callActive = false;
 
     private static SharedPreferences prefs(Context c) {
@@ -83,6 +143,17 @@ public final class GuardianCore {
 
     public static synchronized void alert(Context ctx, String title, String body) {
         try {
+            if (isTrialExpired(ctx) && !title.startsWith("انتهت التجربة")) {
+                SharedPreferences p = prefs(ctx);
+                long now = System.currentTimeMillis();
+                if (now - p.getLong("trial_reminder", 0) > 24 * 60 * 60 * 1000) {
+                    p.edit().putLong("trial_reminder", now).apply();
+                    title = "انتهت التجربة المجانية";
+                    body = "انتهت تجربة GuardPay المجانية (10 أيام). اشترك من صفحة الاشتراك داخل التطبيق لاستعادة التنبيهات.";
+                } else {
+                    return;
+                }
+            }
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             String ch = "guardian_alerts";
             if (Build.VERSION.SDK_INT >= 26) {
@@ -168,6 +239,19 @@ public final class GuardianCore {
             if (a11y != null && !a11y.contains(ctx.getPackageName())) {
                 risks.add("الحارس نفسه غير مدرج في خدمات الوصول المفعّلة");
             }
+            if (a11y != null) {
+                List<String> unknown = new ArrayList<>();
+                for (String ent : a11y.split(":")) {
+                    String pkg = ent.contains("/") ? ent.substring(0, ent.indexOf('/')) : ent;
+                    pkg = pkg.trim();
+                    if (pkg.isEmpty() || pkg.equals(ctx.getPackageName())) continue;
+                    if (pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+                            || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
+                            || pkg.startsWith("com.coloros.")) continue;
+                    unknown.add(pkg);
+                }
+                out.add("خدمات وصول لأطراف أخرى (راجعها): " + (unknown.isEmpty() ? "لا شيء غريب" : unknown.toString()));
+            }
         } catch (Exception ignored) {
         }
         try {
@@ -237,6 +321,16 @@ public final class GuardianCore {
         lines.add("وضع فحص الروابط: قواعد محلية فقط (بلا مُزوّد قوائم تهديد خارجي) — لا يُقال «آمن» أبداً");
         lines.add("حالة مكالمة (اختياري): " + (ctx.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
                 ? "إذن الهاتف ممنوح" : "غير ممنوح — ميزة سياق المكالمة معطلة بهدوء"));
+        try {
+            String patch = Build.VERSION.SECURITY_PATCH;
+            int yr = (patch != null && patch.length() >= 4) ? Integer.parseInt(patch.substring(0, 4)) : 0;
+            lines.add(yr > 0 && yr < 2024
+                    ? "تصحيحات أندرويد قديمة (" + patch + ") — حدّث النظام"
+                    : "تصحيحات أندرويد: " + (patch == null ? "غير مقروءة" : patch));
+        } catch (Exception e) {
+            lines.add("تصحيحات أندرويد: تعذر قراءتها");
+        }
+        lines.add("التجربة المجانية: " + (isTrialExpired(ctx) ? "منتهية — راجع صفحة الاشتراك" : "متبقٍّ أيام: " + trialDaysLeft(ctx)));
         return lines;
     }
 }

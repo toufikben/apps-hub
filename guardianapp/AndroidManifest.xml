@@ -72,5 +72,8 @@
             </intent-filter>
         </receiver>
 
+        <activity android:name=".TipsActivity" android:exported="false" android:label="نصائح الحماية" />
+        <activity android:name=".PaywallActivity" android:exported="false" android:label="الاشتراك" />
+
     </application>
 </manifest>
