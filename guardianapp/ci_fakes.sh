@@ -92,6 +92,8 @@ install_and_assert() {
 post_and_assert() {
   local marker="$1" text="$2" expect="$3"
   local before after
+  adb shell pm clear dz.guardian.app >/dev/null 2>&1 || true
+  sleep 3
   before=$(guardian_alerts)
   adb shell cmd notification post -t "$marker" "guardian_$marker" "$text" || true
   sleep 4
