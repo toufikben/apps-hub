@@ -16,6 +16,7 @@ mkdir -p "$OUT/classes" "$OUT/dex"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$PLATFORM_JAR" --manifest AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 36 "$OUT/res.zip"
 
 find src -name '*.java' > "$OUT/sources.list"
+find "$OUT" -name 'R.java' >> "$OUT/sources.list" || true
 "$JAVAC" -encoding UTF-8 -cp "$PLATFORM_JAR" -d "$OUT/classes" @"$OUT/sources.list"
 
 find "$OUT/classes" -name '*.class' > "$OUT/classes.list"

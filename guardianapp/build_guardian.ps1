@@ -16,6 +16,8 @@ if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 
 $Sources = Get-ChildItem (Join-Path $Root 'src') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+$RFiles = Get-ChildItem $Out -Recurse -Filter R.java -ErrorAction SilentlyContinue
+if ($RFiles) { $Sources += $RFiles | ForEach-Object { $_.FullName } }
 & $Javac -encoding UTF-8 -cp $AndroidJar -d (Join-Path $Out 'classes') $Sources
 if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
 

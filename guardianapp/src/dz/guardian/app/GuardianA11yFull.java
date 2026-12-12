@@ -115,21 +115,20 @@ public class GuardianA11yFull extends AccessibilityService {
                     && android.os.Build.VERSION.SDK_INT >= 31) {
                 TelephonyManager tm = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
                 tm.registerTelephonyCallback(exec, new CallCb());
-                tm.listen(new android.telephony.PhoneStateListener() {
-                    @Override
-                    public void onSimStateChanged(int state) {
-                        onSimChanged(state);
-                    }
-                }, android.telephony.PhoneStateListener.LISTEN_SIM_STATE_CHANGED);
             }
         } catch (Exception ignored) {
         }
     }
 
-    private static class CallCb extends TelephonyCallback implements TelephonyCallback.CallStateListener {
+    private static class CallCb extends TelephonyCallback implements TelephonyCallback.CallStateListener, TelephonyCallback.ActiveDataSubscriptionIdListener {
         @Override
         public void onCallStateChanged(int state) {
             GuardianCore.callActive = state != TelephonyManager.CALL_STATE_IDLE;
+        }
+
+        @Override
+        public void onActiveDataSubscriptionIdChanged(int subId) {
+            onSimChanged(subId);
         }
     }
 
