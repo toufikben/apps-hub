@@ -125,11 +125,20 @@ const check = '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-
       <div class="phone" aria-hidden="true">
         <div class="phone-bar"><i></i></div>
         <div class="phone-body">
-          <div class="ph-title">{name}</div>
-          <div class="ph-line" style="inline-size:82%"></div>
-          <div class="ph-line" style="inline-size:64%"></div>
-          <ul>{feats.slice(0, 4).map(f => <li>{f}</li>)}</ul>
-          <div class="ph-tag">Toufik Bendjeddah · {priceLabel}</div>
+          {app.screenshots?.[0] ? (
+            <>
+              <img class="ph-shot" src={app.screenshots[0]} alt={`${name} — ${isAr ? 'لقطة شاشة حقيقية من Google Play' : 'real screenshot from Google Play'}`} loading="lazy" decoding="async" />
+              <div class="ph-tag">Toufik Bendjeddah · {priceLabel}</div>
+            </>
+          ) : (
+            <>
+              <div class="ph-title">{name}</div>
+              <div class="ph-line" style="inline-size:82%"></div>
+              <div class="ph-line" style="inline-size:64%"></div>
+              <ul>{feats.slice(0, 4).map(f => <li>{f}</li>)}</ul>
+              <div class="ph-tag">Toufik Bendjeddah · {priceLabel}</div>
+            </>
+          )}
         </div>
       </div>
     </header>

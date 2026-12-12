@@ -290,6 +290,11 @@ html[dir="ltr"] .card:hover .card-cta .arr { transform: translateX(5px); }
 }
 .sticky-cta .play-badge { inline-size: 100%; justify-content: center; min-block-size: 52px; }
 .sticky-soon { text-align: center; color: var(--muted); font-weight: 600; padding-block: 10px; }
+
+/* Real screenshots (from Google Play listings) */
+.card-art img.card-img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
+.cc-shot { inline-size: 100%; block-size: 96px; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid var(--line); }
+.ph-shot { inline-size: 100%; flex: 1; min-block-size: 0; object-fit: cover; object-position: top; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
 @media (max-width: 859px) {
   .sticky-cta { display: block; }
   body { padding-block-end: 84px; }

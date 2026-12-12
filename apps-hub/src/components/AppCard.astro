@@ -11,7 +11,7 @@ const live = app.availability === 'live';
 ---
 <a class="card" href={`/${lang}/apps/${app.slug}/`} style={`--acc:${app.accent}`}>
   <div class="card-art" style={`background:linear-gradient(135deg, ${app.accent}, ${app.accent}99 55%, #0a0e0d 130%)`} aria-hidden="true">
-    <span>{app.initials}</span>
+    {app.screenshots?.[0] ? <img class="card-img" src={app.screenshots[0]} alt="" loading="lazy" decoding="async" /> : <span>{app.initials}</span>}
   </div>
   <h3>{name}</h3>
   <p>{tagline}</p>
