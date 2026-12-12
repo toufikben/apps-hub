@@ -10,8 +10,8 @@ android {
         applicationId = "dz.guardian.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     signingConfigs {
@@ -41,5 +41,5 @@ android {
 }
 
 dependencies {
-    // Framework-only build: no external dependencies by design.
+    implementation("com.google.zxing:core:3.5.3")
 }

@@ -135,6 +135,84 @@ public final class GuardianCore {
         }
     }
 
+    public static float fontScale(Context c) {
+        return prefs(c).getBoolean("senior_mode", false) ? 1.35f : 1.0f;
+    }
+
+    public static boolean isSenior(Context c) {
+        return prefs(c).getBoolean("senior_mode", false);
+    }
+
+    public static void setSenior(Context c, boolean on) {
+        prefs(c).edit().putBoolean("senior_mode", on).apply();
+    }
+
+    public static boolean isA11yListed(Context c) {
+        try {
+            String s = Settings.Secure.getString(c.getContentResolver(), "enabled_accessibility_services");
+            return s != null && s.contains(c.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isNlsListed(Context c) {
+        try {
+            String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+            return s != null && s.contains(c.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isIgnoringBattery(Context c) {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static float fontScale(Context c) {
+        return prefs(c).getBoolean("senior_mode", false) ? 1.35f : 1.0f;
+    }
+
+    public static boolean isSenior(Context c) {
+        return prefs(c).getBoolean("senior_mode", false);
+    }
+
+    public static void setSenior(Context c, boolean on) {
+        prefs(c).edit().putBoolean("senior_mode", on).apply();
+    }
+
+    public static boolean isA11yListed(Context c) {
+        try {
+            String s = Settings.Secure.getString(c.getContentResolver(), "enabled_accessibility_services");
+            return s != null && s.contains(c.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isNlsListed(Context c) {
+        try {
+            String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+            return s != null && s.contains(c.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isIgnoringBattery(Context c) {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static volatile boolean callActive = false;
 
     private static SharedPreferences prefs(Context c) {

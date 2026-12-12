@@ -17,7 +17,7 @@ public class TipsActivity extends Activity {
     private TextView head(String s) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(19);
+        t.setTextSize(19 * GuardianCore.fontScale(this));
         t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
         t.setTextColor(Color.rgb(10, 95, 78));
         t.setPadding(0, dp(20), 0, dp(8));
@@ -27,7 +27,7 @@ public class TipsActivity extends Activity {
     private TextView body(String s) {
         TextView t = new TextView(this);
         t.setText(s);
-        t.setTextSize(15);
+        t.setTextSize(15 * GuardianCore.fontScale(this));
         t.setTextColor(Color.rgb(23, 32, 42));
         t.setLineSpacing(0, 1.35f);
         t.setPadding(0, dp(2), 0, dp(6));
@@ -37,7 +37,7 @@ public class TipsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        getWindow().getDecorView().setLayoutDirection(L.isFr(this) ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Color.rgb(246, 247, 249));
         LinearLayout root = new LinearLayout(this);
@@ -45,6 +45,33 @@ public class TipsActivity extends Activity {
         int p = dp(20);
         root.setPadding(p, p, p, p);
         sv.addView(root);
+
+        if (L.isFr(this)) {
+            root.addView(head("Comment volent-ils votre argent ?"));
+            root.addView(body("1) Usurpation + code OTP : un faux employé demande le code, change votre numéro enregistré et transfère vos fonds CCP. Cas algérien documenté : 740 victimes.\n\n"
+                    + "2) Phishing : SMS et pages imitant l'officiel, liens comme poste-dz-secure.\n\n"
+                    + "3) Faux applications : copie de BaridiMob hors Play avec une autre signature.\n\n"
+                    + "4) Logiciels d'accessibilité malveillants : ils voient l'écran, enregistrent la frappe et affichent une fausse fenêtre sur la banque.\n\n"
+                    + "5) Contrôle à distance : un faux « support » vous fait installer AnyDesk et voit le code arriver.\n\n"
+                    + "6) SIM swap : prise de contrôle de votre numéro chez l'opérateur.\n\n"
+                    + "7) SS7 et failles serveur : hors de portée de votre téléphone — corrections chez la banque et les opérateurs.\n\n"
+                    + "8) Paiements trompeurs : fausses récompenses qui vous font payer."));
+            root.addView(head("Carte de remplissage automatique au-dessus de la banque"));
+            root.addView(body("L'e-mail enregistré s'affiche en suggestion : quiconque voit votre écran (proche, partage d'écran, contrôle à distance) connaît votre identifiant. Le mot de passe reste masqué, mais un clavier malveillant peut enregistrer chaque frappe. La carte légitime vient du système Android et du gestionnaire Google ; une carte similaire venant d'une autre application est un danger. Le Gardien distingue la carte système légitime et ne vous alerte pas dessus seule, mais vous avertit si elle apparaît dans un contexte risqué (appel en cours ou contrôle à distance récent)."));
+            root.addView(head("Conseils d'or"));
+            root.addView(body("1) Ne partagez jamais OTP, PIN ou mot de passe — jamais par téléphone.\n"
+                    + "2) Installez BaridiMob/ECCP uniquement depuis Play Store.\n"
+                    + "3) En cas de doute : bloquez le service au distributeur, changez le numéro lié, prévenez la police, appelez le 1530.\n"
+                    + "4) Ne partagez jamais votre écran avec un « support ».\n"
+                    + "5) Supprimez les services d'accessibilité et claviers inconnus.\n"
+                    + "6) Masquez l'aperçu des messages sur l'écran de verrouillage.\n"
+                    + "7) Mot de passe unique par banque, ne le sauvegardez pas dans le navigateur.\n"
+                    + "8) Mettez à jour téléphone et applications.\n"
+                    + "9) Après un changement de SIM, surveillez votre compte immédiatement.\n"
+                    + "10) Vérifiez que vous payez avant tout paiement QR."));
+            setContentView(sv);
+            return;
+        }
 
         root.addView(head("كيف يسرقون أموالك؟"));
         root.addView(body("1) الانتحال وسرقة الرمز: يتصل بك منتحل صفة موظف بريد أو درك ويطلب OTP أو PIN «لإصلاح» حسابك، ثم يغيّر رقم هاتفك المسجل ويحوّل أموال CCP. هذه هي الطريقة الأولى في الجزائر بأدلة رسمية (قضية 740 ضحية).\n\n"

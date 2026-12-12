@@ -7,7 +7,11 @@ $Keytool = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot\bin\keytoo
 $Root = $PSScriptRoot
 $Out = Join-Path $Root 'build'
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
-New-Item -ItemType Directory -Force -Path (Join-Path $Out 'classes'), (Join-Path $Out 'dex'), (Join-Path $Out 'gen') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $Out 'classes'), (Join-Path $Out 'dex'), (Join-Path $Out 'gen'), (Join-Path $Out 'deps') | Out-Null
+$ZxingJar = Join-Path $Out 'deps\zxing.jar'
+if (-not (Test-Path $ZxingJar)) {
+    Invoke-WebRequest -Uri 'https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar' -OutFile $ZxingJar
+}
 
 & (Join-Path $Bt 'aapt2.exe') compile --dir (Join-Path $Root 'res') -o (Join-Path $Out 'res.zip')
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
@@ -18,11 +22,11 @@ if ($LASTEXITCODE -ne 0) { throw 'aapt2 link failed' }
 $Sources = Get-ChildItem (Join-Path $Root 'src') -Recurse -Filter *.java | ForEach-Object { $_.FullName }
 $RFiles = Get-ChildItem $Out -Recurse -Filter R.java -ErrorAction SilentlyContinue
 if ($RFiles) { $Sources += $RFiles | ForEach-Object { $_.FullName } }
-& $Javac -encoding UTF-8 -cp $AndroidJar -d (Join-Path $Out 'classes') $Sources
+& $Javac -encoding UTF-8 -cp "$AndroidJar;$ZxingJar" -d (Join-Path $Out 'classes') $Sources
 if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
 
 $ClassFiles = Get-ChildItem (Join-Path $Out 'classes') -Recurse -Filter *.class | ForEach-Object { $_.FullName }
-& (Join-Path $Bt 'd8.bat') --output (Join-Path $Out 'dex') $ClassFiles
+& (Join-Path $Bt 'd8.bat') --output (Join-Path $Out 'dex') $ZxingJar $ClassFiles
 if ($LASTEXITCODE -ne 0) { throw 'd8 failed' }
 
 Copy-Item (Join-Path $Out 'base.apk') (Join-Path $Out 'withdex.apk')
