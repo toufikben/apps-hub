@@ -96,8 +96,9 @@ post_and_assert() {
   local before after
   adb shell pm clear dz.guardian.app >/dev/null 2>&1 || true
   adb shell pm grant dz.guardian.app android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
+  adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.guardian.app.NotifGuardService || true
   adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
-  sleep 5
+  sleep 10
   before=$(guardian_alerts)
   adb shell cmd notification post -t "$marker" "guardian_$marker" "$text" || true
   sleep 4
@@ -105,7 +106,7 @@ post_and_assert() {
   echo "$marker alerts before=$before after=$after expect=$expect"
   if [ "$expect" = "alert" ] && [ "$after" -gt "$before" ]; then echo "$marker OK";
   elif [ "$expect" = "none" ] && [ "$after" -eq "$before" ]; then echo "$marker OK";
-  else echo "$marker SCENARIO_FAIL"; exit 1; fi
+  else echo "$marker SCENARIO_FAIL"; adb logcat -d 2>/dev/null | grep "GuardianNls" | tail -10; exit 1; fi
 }
 
 adb shell pm grant dz.guardian.app android.permission.POST_NOTIFICATIONS || true

@@ -2,6 +2,7 @@ package dz.guardian.app;
 
 import android.app.Notification;
 import android.os.Bundle;
+import android.util.Log;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
@@ -25,6 +26,7 @@ public class NotifGuardService extends NotificationListenerService {
         String url = m.find() ? m.group() : "";
         String host = hostOf(url);
         boolean imitation = !url.isEmpty() && (host.isEmpty() || GuardianCore.isImitationHost(host));
+        Log.i("GuardianNls", pkg + " secret=" + secretAsk + " imit=" + imitation);
         if (secretAsk && imitation) {
             GuardianCore.alertCooldown(this, "secretlink", "تنبيه: رسالة سرّ ورابط مشبوه",
                     "هذه الرسالة تطلب مشاركة رمز تحقق أو رقم سري وتحتوي رابطاً (" + host + ") لا يطابق النطاقات الرسمية. لا تشارك أي رمز ولا تنقر الرابط — بريد الجزائر لا يطلب السرّ أبداً في رسالة.",
