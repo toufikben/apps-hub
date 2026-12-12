@@ -8,10 +8,7 @@ $Root = $PSScriptRoot
 $Out = Join-Path $Root 'build'
 if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $Out 'classes'), (Join-Path $Out 'dex'), (Join-Path $Out 'gen'), (Join-Path $Out 'deps') | Out-Null
-$ZxingJar = Join-Path $Out 'deps\zxing.jar'
-if (-not (Test-Path $ZxingJar)) {
-    Invoke-WebRequest -Uri 'https://maven-central.storage-download.googleapis.com/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar' -OutFile $ZxingJar
-}
+$ZxingJar = Join-Path $Root 'libs\zxing.jar'
 
 & (Join-Path $Bt 'aapt2.exe') compile --dir (Join-Path $Root 'res') -o (Join-Path $Out 'res.zip')
 if ($LASTEXITCODE -ne 0) { throw 'aapt2 compile failed' }
