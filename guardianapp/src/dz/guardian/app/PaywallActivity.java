@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import com.android.billingclient.api.AcknowledgePurchaseParams;
 import com.android.billingclient.api.BillingClient;
+import com.android.billingclient.api.BillingClientStateListener;
 import com.android.billingclient.api.BillingFlowParams;
 import com.android.billingclient.api.BillingResult;
 import com.android.billingclient.api.PendingPurchasesParams;
@@ -184,7 +185,7 @@ public class PaywallActivity extends Activity {
                 })
                 .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
                 .build();
-        billingClient.startConnection(new BillingClient.BillingClientStateListener() {
+        billingClient.startConnection(new BillingClientStateListener() {
             @Override
             public void onBillingServiceDisconnected() {
             }
@@ -199,7 +200,7 @@ public class PaywallActivity extends Activity {
         });
     }
 
-    private static boolean isTrialOffer(ProductDetails.SubscriptionProductDetails.OfferDetails offer) {
+    private static boolean isTrialOffer(ProductDetails.SubscriptionOfferDetails offer) {
         try {
             List<ProductDetails.PricingPhase> phases = offer.getPricingPhases().getPricingPhaseList();
             return !phases.isEmpty() && phases.get(0).getPriceAmountMicros() == 0;
@@ -215,12 +216,12 @@ public class PaywallActivity extends Activity {
         products.add(QueryProductDetailsParams.Product.newBuilder()
                 .setProductId(GuardianCore.PRODUCT_LIFETIME).setProductType(BillingClient.ProductType.INAPP).build());
         QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder().setProductList(products).build();
-        billingClient.queryProductDetailsAsync(params, result -> {
-            if (result.getBillingResult().getResponseCode() != BillingClient.BillingResponseCode.OK) return;
+        billingClient.queryProductDetailsAsync(params, (billingResult, result) -> {
+            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) return;
             for (ProductDetails pd : result.getProductDetailsList()) {
                 if (GuardianCore.PRODUCT_SUBS.equals(pd.getProductId())
                         && pd.getSubscriptionOfferDetails() != null) {
-                    for (ProductDetails.SubscriptionProductDetails.OfferDetails offer : pd.getSubscriptionOfferDetails()) {
+                    for (ProductDetails.SubscriptionOfferDetails offer : pd.getSubscriptionOfferDetails()) {
                         boolean trial = isTrialOffer(offer);
                         if (BASE_MONTHLY.equals(offer.getBasePlanId())) {
                             if (monthlyPd == null || (trial && !monthlyIsTrial)) {
@@ -295,11 +296,11 @@ public class PaywallActivity extends Activity {
     private void queryExisting() {
         billingClient.queryPurchasesAsync(
                 QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build(),
-                subResult -> {
+                (subBillingResult, subPurchases) -> {
                     boolean subActive = false;
                     String pid = "";
-                    if (subResult.getBillingResult().getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                        for (Purchase p : subResult.getPurchasesList()) {
+                    if (subBillingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && subPurchases != null) {
+                        for (Purchase p : subPurchases) {
                             if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED
                                     && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
                                 subActive = true;
@@ -312,10 +313,10 @@ public class PaywallActivity extends Activity {
                     final String subPid = pid;
                     billingClient.queryPurchasesAsync(
                             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
-                            lifeResult -> {
+                            (lifeBillingResult, lifePurchases) -> {
                                 boolean lifeActive = false;
-                                if (lifeResult.getBillingResult().getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                                    for (Purchase p : lifeResult.getPurchasesList()) {
+                                if (lifeBillingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && lifePurchases != null) {
+                                    for (Purchase p : lifePurchases) {
                                         if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED
                                                 && p.getProducts().contains(GuardianCore.PRODUCT_LIFETIME)
                                                 && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
