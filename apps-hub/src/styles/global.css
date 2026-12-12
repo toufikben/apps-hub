@@ -292,9 +292,10 @@ html[dir="ltr"] .card:hover .card-cta .arr { transform: translateX(5px); }
 .sticky-soon { text-align: center; color: var(--muted); font-weight: 600; padding-block: 10px; }
 
 /* Real screenshots (from Google Play listings) — portrait shots shown whole, never cropped */
-.card-art { block-size: 214px; padding: 16px; }
+.card-art { block-size: 214px; padding: 16px; display: flex; align-items: center; justify-content: center; }
 .card-art img.card-img {
-  position: relative; z-index: 1; inline-size: auto; max-inline-size: 100%; block-size: 100%;
+  position: relative; z-index: 1; flex: none; inline-size: auto; max-inline-size: 100%;
+  block-size: 100%; max-block-size: 100%;
   object-fit: contain; border-radius: 10px; border: 1px solid rgba(255,255,255,0.28);
   box-shadow: 0 12px 28px rgba(0,0,0,0.45); background: #000;
 }
