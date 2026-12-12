@@ -247,7 +247,7 @@ html[dir="rtl"] .scroll-progress { transform-origin: right; }
 /* Featured bento: first card spans two columns on wide screens */
 @media (min-width: 920px) {
   .featured-grid .card:first-child { grid-column: span 2; }
-  .featured-grid .card:first-child .card-art { block-size: 150px; }
+  .featured-grid .card:first-child .card-art { block-size: 236px; }
 }
 
 /* Richer card hover using each app's accent */
@@ -291,9 +291,14 @@ html[dir="ltr"] .card:hover .card-cta .arr { transform: translateX(5px); }
 .sticky-cta .play-badge { inline-size: 100%; justify-content: center; min-block-size: 52px; }
 .sticky-soon { text-align: center; color: var(--muted); font-weight: 600; padding-block: 10px; }
 
-/* Real screenshots (from Google Play listings) */
-.card-art img.card-img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top; }
-.cc-shot { inline-size: 100%; block-size: 96px; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid var(--line); }
+/* Real screenshots (from Google Play listings) — portrait shots shown whole, never cropped */
+.card-art { block-size: 214px; padding: 16px; }
+.card-art img.card-img {
+  position: relative; z-index: 1; inline-size: auto; max-inline-size: 100%; block-size: 100%;
+  object-fit: contain; border-radius: 10px; border: 1px solid rgba(255,255,255,0.28);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.45); background: #000;
+}
+.cc-shot { inline-size: 100%; block-size: 154px; object-fit: contain; object-position: top; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); padding: 6px; }
 .ph-shot { inline-size: 100%; flex: 1; min-block-size: 0; object-fit: cover; object-position: top; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
 @media (max-width: 859px) {
   .sticky-cta { display: block; }
