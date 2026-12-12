@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
     private LinearLayout navBar;
     private LinearLayout pageHome;
     private LinearLayout pagePerms;
+    private LinearLayout pageTips;
     private LinearLayout pageSettings;
     private LinearLayout statusBox;
     private LinearLayout permsBox;
@@ -102,6 +103,7 @@ public class MainActivity extends Activity {
     };
     private int page = 0;
     private int shownCount = 0;
+    private boolean trialPromptShown = false;
     private Bitmap qrBitmap = null;
     private boolean qrTried = false;
 
@@ -392,9 +394,11 @@ public class MainActivity extends Activity {
         mainBox.setOrientation(LinearLayout.VERTICAL);
         pageHome = buildHomePage();
         pagePerms = buildPermsPage();
+        pageTips = buildTipsPage();
         pageSettings = buildSettingsPage();
         mainBox.addView(pageHome);
         mainBox.addView(pagePerms);
+        mainBox.addView(pageTips);
         mainBox.addView(pageSettings);
         scrollRoot.addView(mainBox);
 
@@ -442,13 +446,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56), 1f);
             lp.setMargins(dp(4), 0, dp(4), 0);
             b.setLayoutParams(lp);
-            b.setOnClickListener(v -> {
-                if (idx == 2) {
-                    startActivity(new Intent(this, TipsActivity.class));
-                } else {
-                    showPage(idx == 3 ? 2 : idx);
-                }
-            });
+            b.setOnClickListener(v -> showPage(idx == 2 ? 3 : (idx == 3 ? 2 : idx)));
             navBtns[i] = b;
             bar.addView(b);
         }
@@ -470,7 +468,8 @@ public class MainActivity extends Activity {
         pageHome.setVisibility(p == 0 ? View.VISIBLE : View.GONE);
         pagePerms.setVisibility(p == 1 ? View.VISIBLE : View.GONE);
         pageSettings.setVisibility(p == 2 ? View.VISIBLE : View.GONE);
-        LinearLayout shown = (p == 0 ? pageHome : (p == 1 ? pagePerms : pageSettings));
+        pageTips.setVisibility(p == 3 ? View.VISIBLE : View.GONE);
+        LinearLayout shown = (p == 0 ? pageHome : (p == 1 ? pagePerms : (p == 3 ? pageTips : pageSettings)));
         shown.setAlpha(0f);
         shown.setTranslationX(L.isFr(this) ? dp(24) : -dp(24));
         shown.animate().alpha(1f).translationX(0f).setDuration(220).start();
@@ -478,8 +477,8 @@ public class MainActivity extends Activity {
         for (int i = 0; i < navBtns.length; i++) {
             Button b = navBtns[i];
             if (b == null) continue;
-            int shownIdx = (i == 3) ? 2 : i;
-            boolean sel = (i != 2) && (shownIdx == p);
+            int shownIdx = (i == 2) ? 3 : (i == 3) ? 2 : i;
+            boolean sel = shownIdx == p;
             b.setBackground(rounded(sel ? ACCENT : Color.TRANSPARENT, 14));
             b.setTextColor(sel ? Color.WHITE : SUB);
             b.setTypeface(b.getTypeface(), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
@@ -516,7 +515,7 @@ public class MainActivity extends Activity {
         c.addView(scan);
 
         LinearLayout learn = card(L.t(this, "learn_title"));
-        learn.addView(bigBtn(L.t(this, "tips_btn"), true, v -> startActivity(new Intent(this, TipsActivity.class))));
+        learn.addView(bigBtn(L.t(this, "tips_btn"), true, v -> showPage(3)));
         learn.addView(bigBtn(L.t(this, "sub_btn"), false, v -> startActivity(new Intent(this, PaywallActivity.class))));
         c.addView(learn);
 
@@ -549,6 +548,88 @@ public class MainActivity extends Activity {
         sp.topMargin = dp(8);
         st.setLayoutParams(sp);
         c.addView(st);
+        return c;
+    }
+
+    private void tipsSection(LinearLayout root, String title, String text) {
+        LinearLayout c = card(title);
+        c.addView(txt(text, 14, TEXT, false));
+        root.addView(c);
+    }
+
+    private LinearLayout buildTipsPage() {
+        LinearLayout c = pageBox();
+        if (L.isFr(this)) {
+            tipsSection(c, "Comment volent-ils votre argent ?",
+                    "1) Usurpation + code OTP : un faux employé demande le code, change votre numéro enregistré et transfère vos fonds CCP. Cas algérien documenté : 740 victimes.\n\n"
+                            + "2) Phishing : SMS et pages imitant l'officiel, liens comme poste-dz-secure.\n\n"
+                            + "3) Faux applications : copie de BaridiMob hors Play avec une autre signature.\n\n"
+                            + "4) Logiciels d'accessibilité malveillants : ils voient l'écran, enregistrent la frappe et affichent une fausse fenêtre sur la banque.\n\n"
+                            + "5) Contrôle à distance : un faux « support » vous fait installer AnyDesk et voit le code arriver.\n\n"
+                            + "6) SIM swap : prise de contrôle de votre numéro chez l'opérateur.\n\n"
+                            + "7) SS7 et failles serveur : hors de portée de votre téléphone — corrections chez la banque et les opérateurs.\n\n"
+                            + "8) Paiements trompeurs : fausses récompenses qui vous font payer.");
+            tipsSection(c, "Carte de remplissage au-dessus de la banque",
+                    "L'e-mail enregistré s'affiche en suggestion : quiconque voit votre écran (proche, partage d'écran, contrôle à distance) connaît votre identifiant. Le mot de passe reste masqué, mais un clavier malveillant peut enregistrer chaque frappe. La carte légitime vient du système Android et du gestionnaire Google ; une carte similaire venant d'une autre application est un danger. Le Gardien distingue la carte système légitime et ne vous alerte pas dessus seule, mais vous avertit si elle apparaît dans un contexte risqué (appel en cours ou contrôle à distance récent).");
+            tipsSection(c, "Applications de streaming hors Play et fausses alertes (avertissements publiés)",
+                    "Des applications de films/TV installées hors Play Store (noms signalés : Nexo TV, Drama Spool, VeloxTV, Time Movies…) peuvent cacher un contrôle à distance et voler votre BaridiMob. Règle simple : une application vidéo qui demande SMS, accessibilité, lecture des notifications ou accès au téléphone est suspecte — supprimez-la définitivement, éteignez le téléphone, retirez la SIM, et reformatez-le si nécessaire.\n\n"
+                            + "Une fausse alerte imitant BaridiMob (« dépense inhabituelle… » avec un bouton « ouvrir ») est une tromperie : ne touchez jamais son bouton, fermez tout et ouvrez vous-même l'application officielle depuis le tiroir d'applications.\n\n"
+                            + "Le Gardien signale ces applications dans son audit (nom connu installé hors Play, ou nom de streaming avec permissions dangereuses), les lecteurs de notifications tiers, un VPN actif à l'ouverture de la banque, et l'absence de verrouillage d'écran. Évitez aussi le Wi-Fi public pour vos opérations, activez le verrouillage d'applications si disponible, et évitez les téléphones rootés.");
+            tipsSection(c, "Conseils d'or",
+                    "1) Ne partagez jamais OTP, PIN ou mot de passe — jamais par téléphone.\n"
+                            + "2) Installez BaridiMob/ECCP uniquement depuis Play Store.\n"
+                            + "3) En cas de doute : bloquez le service au distributeur, changez le numéro lié, prévenez la police, appelez le 1530.\n"
+                            + "4) Ne partagez jamais votre écran avec un « support ».\n"
+                            + "5) Supprimez les services d'accessibilité et claviers inconnus.\n"
+                            + "6) Masquez l'aperçu des messages sur l'écran de verrouillage.\n"
+                            + "7) Mot de passe unique par banque, ne le sauvegardez pas dans le navigateur.\n"
+                            + "8) Mettez à jour téléphone et applications.\n"
+                            + "9) Après un changement de SIM, surveillez votre compte immédiatement.\n"
+                            + "10) Vérifiez que vous payez avant tout paiement QR.");
+            return c;
+        }
+        tipsSection(c, "كيف يسرقون أموالك؟",
+                "1) الانتحال وسرقة الرمز: يتصل بك منتحل صفة موظف بريد أو درك ويطلب OTP أو PIN «لإصلاح» حسابك، ثم يغيّر رقم هاتفك المسجل ويحوّل أموال CCP. هذه هي الطريقة الأولى في الجزائر بأدلة رسمية (قضية 740 ضحية).\n\n"
+                        + "2) التصيد: رسائل SMS أو صفحات فيسبوك مزيفة تشبه الرسمي تطلب بياناتك، وروابط تقليد مثل poste-dz-secure.\n\n"
+                        + "3) تطبيقات مزيفة: نسخة BaridiMob من خارج Play بتوقيع مختلف.\n\n"
+                        + "4) حصينات خبيثة: تطلب صلاحية Accessibility فترى الشاشة وتسجل الكتابة وتسرق الرسائل وتعرض نافذة مزيفة فوق البنك.\n\n"
+                        + "5) التحكم عن بعد: «دعم» وهمي يقنعك بتثبيت AnyDesk فيرى شاشتك لحظة وصول الرمز.\n\n"
+                        + "6) تبديل الشريحة SIM swap: يستولي على رقمك عند المشغل فتصله رموزك.\n\n"
+                        + "7) اعتراض SS7 وثغرات الخوادم: خارج يد هاتفك وحارسك — إصلاحها عند البنك والمشغلين.\n\n"
+                        + "8) خداع الدفع: عروض ومسابقات وهمية تدفعك لتحويل تأمين أو ثمن وهمي.");
+        tipsSection(c, "بطاقة البريد وكلمة السر المحفوظتان فوق البنك — هل تُسرق؟",
+                "نعم، قد تُستعمل ضدك بهذه الطرق:\n"
+                        + "• البريد المحفوظ يظهر كنص مقترح فوق أي تطبيق — كل من يرى شاشتك (شخص بجانبك، مشاركة شاشة، RAT) يعرف اسم مستخدمك ويسهل عليه التصيد الموجه لك.\n"
+                        + "• كلمة السر تظهر كنقاط عند الكتابة لكن لوحة مفاتيح خبيثة أو حصين وصول قد يلتقط كل ضغطة.\n"
+                        + "• نافذة مقلدة تشبه بطاقة الملء التلقائي قد تخدعك لتدخل بياناتك فيها.\n\n"
+                        + "الحماية: لا تحفظ كلمة سر البنك في المتصفح، استعمل كلمة فريدة، وفعّل بصمة التطبيق إن وفرها البنك. بطاقة الملء الشرعية تأتي من نظام Android وإدارة كلمات Google؛ أي بطاقة من تطبيق غريب فوق بنكك هي خطر. الحارس يميّز بطاقة النظام الشرعية ولا ينبّه عليها وحدها، لكنه ينبّهك إن ظهرت مع سياق خطير (مكالمة جارية أو تحكم عن بعد).");
+        tipsSection(c, "تطبيقات بث جانبية وتنبيهات مزيفة (تحذير منشور 2026)",
+                "تطبيقات أفلام وبث محمّلة من خارج Play بأسماء مثل Nexo TV وDrama Spool وVeloxTV وTime Movies قد تخفي تحكماً عن بُعد لسرقة أموال بريدي موب — وردت في تحذيرات منشورة واسعة الانتشار.\n\n"
+                        + "القاعدة: أي تطبيق فيديو يطلب صلاحيات SMS أو إمكانية الوصول أو قراءة الإشعارات أو إذن الهاتف فهو مشبوه — احذفه نهائياً، أطفئ الهاتف وانزع الشريحة، وأعد تهيئة الهاتف إن لزم، ثم افهم كيف ثُبّت.\n\n"
+                        + "تنبيه مزيف متنكّر بشكل BaridiMob («تم اكتشاف مصروف غير عادي…» وزر «يفتح»): لا تضغط أبداً، أغلق كل شيء وافتح التطبيق الرسمي بنفسك من درج التطبيقات.\n\n"
+                        + "أيضاً: لا عمليات بنكية على Wi-Fi عام أو VPN غريب، فعّل قفل التطبيقات إن توفر، وتجنب الهواتف المخترقة (Root) — الحارس يفحص قفل الشاشة وقارئي الإشعارات والشبكة الحالية في صفحتَي الصحة والفحص.");
+        tipsSection(c, "ماذا يفعل الحارس لكل طريقة؟",
+                "• طلب رمز/PIN في رسالة: ينبّه فوراً (فحص إشعارات محلي).\n"
+                        + "• رابط مقلد: ينبّه قبل النقر إن قلّد نطاقاً رسمياً أو كان مختصراً مشبوهاً.\n"
+                        + "• نافذة فوق البنك: يرصدها وينسبها لصاحبها وينبّه بسببها.\n"
+                        + "• تحكم عن بعد قبل البنك: تنبيه تتابع خلال 5 دقائق.\n"
+                        + "• مكالمة + بنك مفتوح: تنبيه سياقي (بإذن الهاتف).\n"
+                        + "• لوحة مفاتيح غريبة: تنبيه عند فتح البنك بها.\n"
+                        + "• تطبيق مقلد: فحص توقيع الرسمي في صفحة الفحص.\n"
+                        + "• VPN أثناء فتح البنك: تنبيه سياقي، والشبكة الحالية وقفل الشاشة في الصحة.\n"
+                        + "• تطبيقات بث جانبية وقارئو إشعارات غرباء: سطور في صفحة الفحص.\n"
+                        + "• SIM swap / SS7 / خوادم: لا يدّعي كشفها — خارج قدرة أي تطبيق مستقل، مذكورة هنا للصدق.");
+        tipsSection(c, "نصائح ذهبية",
+                "1) لا تشارك OTP أو PIN أو كلمة سر مع أي كان، مهما بدا رسمياً — بريد الجزائر والقضاء لا يطلبانها بالهاتف أبداً.\n"
+                        + "2) حمّل BaridiMob وECCP من Play Store فقط، ولا «تحديث» عبر رابط رسالة.\n"
+                        + "3) عند الشك: أوقف الخدمة مؤقتاً من الشباك الآلي، غيّر الرقم المرتبط، بلّغ الأمن، واتصل بـ1530.\n"
+                        + "4) لا تشارك شاشتك أبداً مع «دعم» يطلب التحكم عن بعد.\n"
+                        + "5) احذف أي خدمة وصول ولوحة مفاتيح أو تطبيق لا تعرفه — راجع فحص الحارس دورياً.\n"
+                        + "6) أخفِ معاينة الرسائل على شاشة القفل من إعدادات الإشعارات.\n"
+                        + "7) كلمة فريدة لكل حساب مالي، ولا تحفظ كلمة سر البنك في المتصفح.\n"
+                        + "8) حدّث هاتفك وتطبيقاتك دائماً، وتجنب APK من خارج المتجر.\n"
+                        + "9) عند تبديل الشريحة أو فقدان الشبكة فجأة راقب حسابك فوراً وأبلغ مشغّلك.\n"
+                        + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف.");
         return c;
     }
 
@@ -845,6 +926,18 @@ public class MainActivity extends Activity {
         handler.postDelayed(ticker, 30000);
         handler.removeCallbacks(tick1s);
         handler.postDelayed(tick1s, 1000);
+        if (!trialPromptShown && mainBox != null && mainBox.getVisibility() == View.VISIBLE
+                && GuardianCore.isTrialExpired(this) && !GuardianCore.isStorePremium(this)) {
+            trialPromptShown = true;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(pick("انتهت التجربة المجانية", "Essai gratuit terminé"))
+                    .setMessage(pick("لاستعادة تنبيهات الحماية كاملة اشترك في GuardPay DZ. بدون اشتراك تبقى التنبيهات متوقفة، ويمكنك متابعة النصائح والإعدادات هنا.",
+                            "Pour restaurer toutes les alertes, abonnez-vous à GuardPay DZ. Sans abonnement, les alertes restent suspendues ; conseils et réglages restent accessibles ici."))
+                    .setPositiveButton(pick("الاشتراك الآن", "S'abonner"),
+                            (d, w) -> startActivity(new Intent(this, PaywallActivity.class)))
+                    .setNegativeButton(pick("لاحقاً", "Plus tard"), null)
+                    .show();
+        }
     }
 
     @Override

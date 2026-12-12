@@ -131,6 +131,10 @@ public class PaywallActivity extends Activity {
         lifetime.addView(lifetimeBtn);
         root.addView(lifetime);
 
+        monthlyBtn.setOnClickListener(v -> retryBilling());
+        yearlyBtn.setOnClickListener(v -> retryBilling());
+        lifetimeBtn.setOnClickListener(v -> retryBilling());
+
         Button retryBtn = new Button(this);
         retryBtn.setText(pick("إعادة التحقق من متجر Play", "Revérifier le Play Store"));
         retryBtn.setTextSize(15 * GuardianCore.fontScale(this));
@@ -141,16 +145,7 @@ public class PaywallActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(52));
         rlp.topMargin = dp(4);
         retryBtn.setLayoutParams(rlp);
-        retryBtn.setOnClickListener(v -> {
-            reconnectTries = 0;
-            if (billingClient == null || !billingClient.isReady()) {
-                connectBilling();
-            } else {
-                queryProducts();
-                queryExisting();
-            }
-            Toast.makeText(this, pick("جار التحقق من منتجات المتجر...", "Vérification des produits..."), Toast.LENGTH_SHORT).show();
-        });
+        retryBtn.setOnClickListener(v -> retryBilling());
         root.addView(retryBtn);
 
         TextView note = txt(pick("الدفع عبر Google Play Billing. الأزرار تُفعّل تلقائياً عندما تتوفر المنتجات في المتجر (شهري 300 دج، سنوي 2499 دج، دائم 9900 دج، مع تجربة مجانية 10 أيام للاشتراكات). الأسعار قابلة للتعديل من المالك قبل الإطلاق العام.",
@@ -184,7 +179,7 @@ public class PaywallActivity extends Activity {
         b.setText(s + pick(" — قريباً عبر Play", " — bientôt via Play"));
         b.setTextSize(16 * GuardianCore.fontScale(this));
         b.setAllCaps(false);
-        b.setEnabled(false);
+        b.setEnabled(true);
         b.setBackground(rounded(Color.rgb(165, 175, 185), 14));
         b.setTextColor(Color.WHITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -200,6 +195,17 @@ public class PaywallActivity extends Activity {
         if (tag != null) b.setText(String.valueOf(tag));
         b.setBackground(rounded(Color.rgb(14, 124, 102), 14));
         b.setEnabled(true);
+    }
+
+    private void retryBilling() {
+        reconnectTries = 0;
+        if (billingClient == null || !billingClient.isReady()) {
+            connectBilling();
+        } else {
+            queryProducts();
+            queryExisting();
+        }
+        Toast.makeText(this, pick("جار التحقق من منتجات المتجر...", "Vérification des produits..."), Toast.LENGTH_SHORT).show();
     }
 
     private void connectBilling() {
