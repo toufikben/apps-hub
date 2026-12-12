@@ -42,5 +42,5 @@ android {
 
 dependencies {
     implementation(files("libs/zxing.jar"))
-    implementation("com.android.billingclient:billing:8.0.0")
+    implementation("com.android.billingclient:billing:7.1.1")
 }
