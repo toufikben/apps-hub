@@ -87,6 +87,11 @@ public class GuardianA11yFull extends AccessibilityService {
                         "أنت في مكالمة والتطبيق المالي مفتوح. بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً.",
                         10 * 60 * 1000);
             }
+            if (GuardianCore.isVpnActive(this)) {
+                GuardianCore.alertCooldown(this, "vpn_bank", "تنبيه سياقي من الحارس",
+                        "شبكة VPN مفعّلة أثناء فتح التطبيق المالي. إن لم تكن أنت من فعّلها فقد تمرّ عملياتك عبر خادم غريب — عطّل VPN أو بدّل إلى بيانات الهاتف قبل أي تحويلة.",
+                        10 * 60 * 1000);
+            }
             // Enumeration ALWAYS off the callback thread (measured: ~5s stalls on secure bank windows).
             exec.execute(() -> checkOverlay(pkg));
         }

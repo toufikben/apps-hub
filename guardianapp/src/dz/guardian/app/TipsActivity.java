@@ -80,6 +80,10 @@ public class TipsActivity extends Activity {
                             + "8) Paiements trompeurs : fausses récompenses qui vous font payer.");
             section(root, "Carte de remplissage au-dessus de la banque",
                     "L'e-mail enregistré s'affiche en suggestion : quiconque voit votre écran (proche, partage d'écran, contrôle à distance) connaît votre identifiant. Le mot de passe reste masqué, mais un clavier malveillant peut enregistrer chaque frappe. La carte légitime vient du système Android et du gestionnaire Google ; une carte similaire venant d'une autre application est un danger. Le Gardien distingue la carte système légitime et ne vous alerte pas dessus seule, mais vous avertit si elle apparaît dans un contexte risqué (appel en cours ou contrôle à distance récent).");
+            section(root, "Applications de streaming hors Play et fausses alertes (avertissements publiés)",
+                    "Des applications de films/TV installées hors Play Store (noms signalés : Nexo TV, Drama Spool, VeloxTV, Time Movies…) peuvent cacher un contrôle à distance et voler votre BaridiMob. Règle simple : une application vidéo qui demande SMS, accessibilité, lecture des notifications ou accès au téléphone est suspecte — supprimez-la définitivement, éteignez le téléphone, retirez la SIM, et reformatez-le si nécessaire.\n\n"
+                            + "Une fausse alerte imitant BaridiMob (« dépense inhabituelle… » avec un bouton « ouvrir ») est une tromperie : ne touchez jamais son bouton, fermez tout et ouvrez vous-même l'application officielle depuis le tiroir d'applications.\n\n"
+                            + "Le Gardien signale ces applications dans son audit (nom connu installé hors Play, ou nom de streaming avec permissions dangereuses), les lecteurs de notifications tiers, un VPN actif à l'ouverture de la banque, et l'absence de verrouillage d'écran. Évitez aussi le Wi-Fi public pour vos opérations, activez le verrouillage d'applications si disponible, et évitez les téléphones rootés.");
             section(root, "Conseils d'or",
                     "1) Ne partagez jamais OTP, PIN ou mot de passe — jamais par téléphone.\n"
                             + "2) Installez BaridiMob/ECCP uniquement depuis Play Store.\n"
@@ -110,6 +114,11 @@ public class TipsActivity extends Activity {
                         + "• كلمة السر تظهر كنقاط عند الكتابة لكن لوحة مفاتيح خبيثة أو حصين وصول قد يلتقط كل ضغطة.\n"
                         + "• نافذة مقلدة تشبه بطاقة الملء التلقائي قد تخدعك لتدخل بياناتك فيها.\n\n"
                         + "الحماية: لا تحفظ كلمة سر البنك في المتصفح، استعمل كلمة فريدة، وفعّل بصمة التطبيق إن وفرها البنك. بطاقة الملء الشرعية تأتي من نظام Android وإدارة كلمات Google؛ أي بطاقة من تطبيق غريب فوق بنكك هي خطر. الحارس يميّز بطاقة النظام الشرعية ولا ينبّه عليها وحدها، لكنه ينبّهك إن ظهرت مع سياق خطير (مكالمة جارية أو تحكم عن بعد).");
+        section(root, "تطبيقات بث جانبية وتنبيهات مزيفة (تحذير منشور 2026)",
+                "تطبيقات أفلام وبث محمّلة من خارج Play بأسماء مثل Nexo TV وDrama Spool وVeloxTV وTime Movies قد تخفي تحكماً عن بُعد لسرقة أموال بريدي موب — وردت في تحذيرات منشورة واسعة الانتشار.\n\n"
+                        + "القاعدة: أي تطبيق فيديو يطلب صلاحيات SMS أو إمكانية الوصول أو قراءة الإشعارات أو إذن الهاتف فهو مشبوه — احذفه نهائياً، أطفئ الهاتف وانزع الشريحة، وأعد تهيئة الهاتف إن لزم، ثم افهم كيف ثُبّت.\n\n"
+                        + "تنبيه مزيف متنكّر بشكل BaridiMob («تم اكتشاف مصروف غير عادي…» وزر «يفتح»): لا تضغط أبداً، أغلق كل شيء وافتح التطبيق الرسمي بنفسك من درج التطبيقات.\n\n"
+                        + "أيضاً: لا عمليات بنكية على Wi-Fi عام أو VPN غريب، فعّل قفل التطبيقات إن توفر، وتجنب الهواتف المخترقة (Root) — الحارس يفحص قفل الشاشة وقارئي الإشعارات والشبكة الحالية في صفحتَي الصحة والفحص.");
         section(root, "ماذا يفعل الحارس لكل طريقة؟",
                 "• طلب رمز/PIN في رسالة: ينبّه فوراً (فحص إشعارات محلي).\n"
                         + "• رابط مقلد: ينبّه قبل النقر إن قلّد نطاقاً رسمياً أو كان مختصراً مشبوهاً.\n"
@@ -118,6 +127,8 @@ public class TipsActivity extends Activity {
                         + "• مكالمة + بنك مفتوح: تنبيه سياقي (بإذن الهاتف).\n"
                         + "• لوحة مفاتيح غريبة: تنبيه عند فتح البنك بها.\n"
                         + "• تطبيق مقلد: فحص توقيع الرسمي في صفحة الفحص.\n"
+                        + "• VPN أثناء فتح البنك: تنبيه سياقي، والشبكة الحالية وقفل الشاشة في الصحة.\n"
+                        + "• تطبيقات بث جانبية وقارئو إشعارات غرباء: سطور في صفحة الفحص.\n"
                         + "• SIM swap / SS7 / خوادم: لا يدّعي كشفها — خارج قدرة أي تطبيق مستقل، مذكورة هنا للصدق.");
         section(root, "نصائح ذهبية",
                 "1) لا تشارك OTP أو PIN أو كلمة سر مع أي كان، مهما بدا رسمياً — بريد الجزائر والقضاء لا يطلبانها بالهاتف أبداً.\n"

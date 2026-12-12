@@ -14,6 +14,9 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.provider.Settings;
 
@@ -188,6 +191,111 @@ public final class GuardianCore {
                 || pkg.startsWith("com.coloros.");
     }
 
+    public static boolean isVpnActive(Context c) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network n = cm.getActiveNetwork();
+            if (n == null) return false;
+            NetworkCapabilities cap = cm.getNetworkCapabilities(n);
+            return cap != null && cap.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static String networkKind(Context c) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return "تعذر قراءتها";
+            Network n = cm.getActiveNetwork();
+            if (n == null) return "غير متصل";
+            NetworkCapabilities cap = cm.getNetworkCapabilities(n);
+            if (cap == null) return "تعذر قراءتها";
+            if (cap.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return "VPN مفعّل";
+            if (cap.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return "Wi-Fi";
+            if (cap.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return "بيانات الهاتف";
+            if (cap.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) return "إيثرنت";
+            return "أخرى";
+        } catch (Exception e) {
+            return "تعذر قراءتها";
+        }
+    }
+
+    public static boolean isDeviceSecure(Context c) {
+        try {
+            android.app.KeyguardManager km = (android.app.KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE);
+            return km != null && km.isDeviceSecure();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static final String[] STREAM_KNOWN = {
+            "nexo", "drama spool", "veloxtv", "time movies", "watchpvr", "viber shoot", "vibershoot", "piex"
+    };
+
+    private static String installerOf(PackageManager pm, String pkg) {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                String s = pm.getInstallSourceInfo(pkg).getInstallingPackageName();
+                if (s != null) return s;
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            return pm.getInstallerPackageName(pkg);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static boolean hasDangerousRequest(PackageManager pm, String pkg) {
+        try {
+            PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS);
+            if (pi.requestedPermissions != null) {
+                for (String p : pi.requestedPermissions) {
+                    if (p.contains("READ_SMS") || p.contains("RECEIVE_SMS")
+                            || p.contains("SYSTEM_ALERT_WINDOW") || p.contains("READ_PHONE_STATE")) return true;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    public static List<String> streamSuspects(Context ctx) {
+        List<String> out = new ArrayList<>();
+        PackageManager pm = ctx.getPackageManager();
+        try {
+            List<ApplicationInfo> apps = pm.getInstalledApplications(0);
+            for (ApplicationInfo ai : apps) {
+                if (ai.packageName.equals(ctx.getPackageName())) continue;
+                String label;
+                try {
+                    label = String.valueOf(pm.getApplicationLabel(ai)).toLowerCase(java.util.Locale.ROOT);
+                } catch (Exception ignored) {
+                    continue;
+                }
+                boolean known = false;
+                for (String k : STREAM_KNOWN) {
+                    if (label.contains(k)) { known = true; break; }
+                }
+                boolean generic = label.contains("iptv") || label.contains("movies") || label.contains("stream");
+                if (!known && !generic) continue;
+                String inst = installerOf(pm, ai.packageName);
+                boolean fromPlay = "com.android.vending".equals(inst);
+                if (fromPlay) continue;
+                if (known || hasDangerousRequest(pm, ai.packageName)) {
+                    out.add(label + " (" + ai.packageName + ")");
+                    if (out.size() >= 6) break;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
     public static volatile boolean callActive = false;
 
     private static SharedPreferences prefs(Context c) {
@@ -308,6 +416,29 @@ public final class GuardianCore {
         } catch (Exception ignored) {
         }
         try {
+            String nls = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
+            if (nls != null) {
+                List<String> unkN = new ArrayList<>();
+                for (String ent : nls.split(":")) {
+                    String pkg = ent.contains("/") ? ent.substring(0, ent.indexOf('/')) : ent;
+                    pkg = pkg.trim();
+                    if (pkg.isEmpty() || pkg.equals(ctx.getPackageName())) continue;
+                    if (pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+                            || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
+                            || pkg.startsWith("com.coloros.")) continue;
+                    unkN.add(pkg);
+                }
+                out.add("تطبيقات تقرأ الإشعارات لأطراف أخرى (راجعها — قد تقرأ رموزاً): " + (unkN.isEmpty() ? "لا شيء غريب" : unkN.toString()));
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            List<String> sus = streamSuspects(ctx);
+            out.add("تطبيقات بث جانبية مشتبهة (من غير Play — وردت في تحذيرات منشورة، راجع واحذف): " + (sus.isEmpty() ? "لا شيء ظاهر" : sus.toString()));
+        } catch (Exception e) {
+            out.add("تعذر فحص تطبيقات البث الجانبية على هذا الإصدار");
+        }
+        try {
             List<ApplicationInfo> apps = pm.getInstalledApplications(0);
             int overlayCount = 0;
             for (ApplicationInfo ai : apps) {
@@ -371,6 +502,9 @@ public final class GuardianCore {
         } catch (Exception e) {
             lines.add("حالة البطارية: تعذر قراءتها على هذا الإصدار");
         }
+        lines.add("قفل شاشة الهاتف: " + (isDeviceSecure(ctx) ? "موجود (بصمة/رقم/نمط)" : "ضعيف أو غائب — فعّل قفلاً قوياً من إعدادات الأمان"));
+        String netKind = networkKind(ctx);
+        lines.add("الشبكة الحالية: " + netKind + ("VPN مفعّل".equals(netKind) ? " — لا تنفّذ عمليات بنكية عبر VPN غريب" : ""));
         lines.add("وضع فحص الروابط: قواعد محلية فقط (بلا مُزوّد قوائم تهديد خارجي) — لا يُقال «آمن» أبداً");
         lines.add("حالة مكالمة (اختياري): " + (ctx.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
                 ? "إذن الهاتف ممنوح" : "غير ممنوح — ميزة سياق المكالمة معطلة بهدوء"));
