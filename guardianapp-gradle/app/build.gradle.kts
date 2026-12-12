@@ -43,4 +43,10 @@ android {
 dependencies {
     implementation(files("libs/zxing.jar"))
     implementation("com.android.billingclient:billing:9.2.1")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.8.22")
+}
+
+configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk7")
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
 }
