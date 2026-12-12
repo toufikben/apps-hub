@@ -5,7 +5,7 @@ adb wait-for-device
 sleep 10
 adb shell input keyevent 82 || true
 adb shell settings put global window_animation_scale 0 || true
-adb install -g guardianapp/guardian-debug.apk
+adb install -g guardianapp-gradle/app/build/outputs/apk/release/app-release.apk
 adb shell settings put secure enabled_accessibility_services dz.guardian.app/dz.guardian.app.GuardianA11yFull:dz.guardian.app/dz.guardian.app.GuardianA11yEvents
 adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.guardian.app.NotifGuardService
 adb shell settings put secure accessibility_enabled 1

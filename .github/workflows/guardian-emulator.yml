@@ -27,11 +27,6 @@ jobs:
           packages: 'platform-tools'
       - name: Install SDK packages
         run: sdkmanager "platform-tools" "platforms;android-35" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "emulator" "system-images;android-${{ matrix.api-level }};google_apis;x86_64"
-      - name: Build guardian APK (Linux manual pipeline)
-        run: |
-          chmod +x guardianapp/build_guardian.sh
-          bash guardianapp/build_guardian.sh
-          ls -lh guardianapp/guardian-debug.apk
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
@@ -46,7 +41,8 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > guardianapp-gradle/upload.keystore
           wc -c guardianapp-gradle/upload.keystore
           test -s guardianapp-gradle/upload.keystore
-          gradle -p guardianapp-gradle :app:bundleRelease --no-daemon
+          gradle -p guardianapp-gradle :app:bundleRelease :app:assembleRelease --no-daemon
+          ls -lh guardianapp-gradle/app/build/outputs/apk/release/
           ls -lh guardianapp-gradle/app/build/outputs/bundle/release/
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
@@ -85,7 +81,7 @@ jobs:
         with:
           name: guardian-api${{ matrix.api-level }}
           path: |
-            guardianapp/guardian-debug.apk
+            guardianapp-gradle/app/build/outputs/apk/release/app-release.apk
             ui.xml
             ui2.xml
           if-no-files-found: ignore
