@@ -35,7 +35,12 @@ public final class GuardianCore {
     public static final Set<String> RAT_PACKAGES = new HashSet<>();
     static {
         RAT_PACKAGES.add("com.anydesk.anydesk");
+        RAT_PACKAGES.add("com.teamviewer.teamviewer.market.mobile");
+        RAT_PACKAGES.add("com.microsoft.rdp");
+        RAT_PACKAGES.add("com.google.chromeremotedesktop");
+        RAT_PACKAGES.add("com.airdroid.cast");
     }
+    public static final String LIST_VERSION = "2026-12-12";
     public static final Set<String> OFFICIAL_DOMAINS = new HashSet<>();
     static {
         OFFICIAL_DOMAINS.add("poste.dz");
@@ -264,6 +269,81 @@ public final class GuardianCore {
         return false;
     }
 
+    private static boolean isStreamSuspectApp(Context ctx, ApplicationInfo ai) {
+        PackageManager pm = ctx.getPackageManager();
+        String label;
+        try {
+            label = String.valueOf(pm.getApplicationLabel(ai)).toLowerCase(java.util.Locale.ROOT);
+        } catch (Exception ignored) {
+            return false;
+        }
+        boolean known = false;
+        for (String k : STREAM_KNOWN) {
+            if (label.contains(k)) { known = true; break; }
+        }
+        boolean generic = label.contains("iptv") || label.contains("movies") || label.contains("stream");
+        if (!known && !generic) return false;
+        if ("com.android.vending".equals(installerOf(pm, ai.packageName))) return false;
+        return known || hasDangerousRequest(pm, ai.packageName);
+    }
+
+    public static void onPackageInstalled(Context ctx, String pkg) {
+        if (pkg == null || pkg.equals(ctx.getPackageName())) return;
+        try {
+            if (isBank(pkg)) {
+                String pin = PKG_BARIDIMOB.equals(pkg) ? PIN_BARIDIMOB : PIN_ECCP;
+                String res = checkPin(ctx.getPackageManager(), pkg, pin);
+                if (res.contains("تحذير")) {
+                    alertCooldown(ctx, "bankclone_" + pkg, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
+                            "ثُبّت للتو تطبيق بحزمة البنك الرسمية (" + pkg + ") لكن توقيعه لا يطابق الرسمي. لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
+                            10 * 60 * 1000);
+                }
+                return;
+            }
+            if (RAT_PACKAGES.contains(pkg)) {
+                stampRat(ctx);
+                alertCooldown(ctx, "ratinstall_" + pkg, "تنبيه: ثُبّت تطبيق تحكم عن بُعد",
+                        "ثُبّت للتو تطبيق تحكم/مشاركة شاشة (" + pkg + "). إن لم تثبّته بنفسك لغرضك الخاص فاحذفه فوراً، ولا تفتح التطبيق المالي أثناء أي جلسة فيه.",
+                        10 * 60 * 1000);
+                return;
+            }
+            PackageManager pm = ctx.getPackageManager();
+            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            if (isStreamSuspectApp(ctx, ai)) {
+                String label = String.valueOf(pm.getApplicationLabel(ai));
+                alertCooldown(ctx, "stream_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
+                        "ثُبّت للتو تطبيق بثّ (" + label + ") من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه.",
+                        10 * 60 * 1000);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static List<String> deviceRiskIndicators(Context c) {
+        List<String> out = new ArrayList<>();
+        try {
+            if (Build.TAGS != null && Build.TAGS.contains("test-keys")) out.add("نظام test-keys");
+        } catch (Exception ignored) {
+        }
+        try {
+            int adb = Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0);
+            if (adb != 0) out.add("تصحيح USB (ADB) مفعّل");
+        } catch (Exception ignored) {
+        }
+        String[] paths = {"/system/bin/su", "/system/xbin/su", "/sbin/su",
+                "/system/app/Superuser.apk", "/data/local/tmp/magisk", "/system/bin/magisk"};
+        for (String p : paths) {
+            try {
+                if (new java.io.File(p).exists()) {
+                    out.add("أثر Root محتمل (" + p + ")");
+                    break;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return out;
+    }
+
     public static List<String> streamSuspects(Context ctx) {
         List<String> out = new ArrayList<>();
         PackageManager pm = ctx.getPackageManager();
@@ -277,19 +357,9 @@ public final class GuardianCore {
                 } catch (Exception ignored) {
                     continue;
                 }
-                boolean known = false;
-                for (String k : STREAM_KNOWN) {
-                    if (label.contains(k)) { known = true; break; }
-                }
-                boolean generic = label.contains("iptv") || label.contains("movies") || label.contains("stream");
-                if (!known && !generic) continue;
-                String inst = installerOf(pm, ai.packageName);
-                boolean fromPlay = "com.android.vending".equals(inst);
-                if (fromPlay) continue;
-                if (known || hasDangerousRequest(pm, ai.packageName)) {
-                    out.add(label + " (" + ai.packageName + ")");
-                    if (out.size() >= 6) break;
-                }
+                if (!isStreamSuspectApp(ctx, ai)) continue;
+                out.add(label + " (" + ai.packageName + ")");
+                if (out.size() >= 6) break;
             }
         } catch (Exception ignored) {
         }
@@ -505,6 +575,11 @@ public final class GuardianCore {
         lines.add("قفل شاشة الهاتف: " + (isDeviceSecure(ctx) ? "موجود (بصمة/رقم/نمط)" : "ضعيف أو غائب — فعّل قفلاً قوياً من إعدادات الأمان"));
         String netKind = networkKind(ctx);
         lines.add("الشبكة الحالية: " + netKind + ("VPN مفعّل".equals(netKind) ? " — لا تنفّذ عمليات بنكية عبر VPN غريب" : ""));
+        List<String> devRisks = deviceRiskIndicators(ctx);
+        lines.add("مؤشرات متقدمة (Root/USB): " + (devRisks.isEmpty()
+                ? "لا شيء ظاهر — كشف Root الكامل مستحيل لتطبيق عادي"
+                : devRisks.toString() + " — راجع جهازك ولا تنفّذ عمليات حساسة حتى يزول السبب"));
+        lines.add("قوائم الحزم/النطاقات/التواقيع: نسخة محلية " + LIST_VERSION + " (تحديث موقّع عن بُعد في مرحلة لاحقة)");
         lines.add("وضع فحص الروابط: قواعد محلية فقط (بلا مُزوّد قوائم تهديد خارجي) — لا يُقال «آمن» أبداً");
         lines.add("حالة مكالمة (اختياري): " + (ctx.checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
                 ? "إذن الهاتف ممنوح" : "غير ممنوح — ميزة سياق المكالمة معطلة بهدوء"));
