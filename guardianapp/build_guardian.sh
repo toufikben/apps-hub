@@ -12,7 +12,7 @@ OUT=build
 rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/gen" "$OUT/deps"
 if [ ! -s "$OUT/deps/zxing.jar" ]; then
-  curl -fsSL -o "$OUT/deps/zxing.jar" https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
+  curl -fsSL -o "$OUT/deps/zxing.jar" https://maven-central.storage-download.googleapis.com/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
 fi
 
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"

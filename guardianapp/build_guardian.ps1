@@ -10,7 +10,7 @@ if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $Out 'classes'), (Join-Path $Out 'dex'), (Join-Path $Out 'gen'), (Join-Path $Out 'deps') | Out-Null
 $ZxingJar = Join-Path $Out 'deps\zxing.jar'
 if (-not (Test-Path $ZxingJar)) {
-    Invoke-WebRequest -Uri 'https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar' -OutFile $ZxingJar
+    Invoke-WebRequest -Uri 'https://maven-central.storage-download.googleapis.com/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar' -OutFile $ZxingJar
 }
 
 & (Join-Path $Bt 'aapt2.exe') compile --dir (Join-Path $Root 'res') -o (Join-Path $Out 'res.zip')
