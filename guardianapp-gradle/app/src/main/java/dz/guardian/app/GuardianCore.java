@@ -15,6 +15,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.net.ConnectivityManager;
+import android.net.Uri;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Build;
@@ -274,6 +275,24 @@ public final class GuardianCore {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public static boolean isColorOsLike() {
+        try {
+            String s = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+            return s.contains("realme") || s.contains("oppo") || s.contains("oneplus");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static Intent batteryExemptionIntent(Context c) {
+        if (isColorOsLike()) {
+            return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + c.getPackageName()));
+        }
+        return new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:" + c.getPackageName()));
     }
 
     public static boolean isKnownSmsHolder(String pkg) {

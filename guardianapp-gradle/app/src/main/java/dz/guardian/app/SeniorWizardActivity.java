@@ -110,8 +110,7 @@ public class SeniorWizardActivity extends Activity {
 
     private void openBatteryDirect() {
         try {
-            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:" + getPackageName())));
+            startActivity(GuardianCore.batteryExemptionIntent(this));
         } catch (Exception e) {
             try {
                 startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
@@ -184,7 +183,10 @@ public class SeniorWizardActivity extends Activity {
             case 4:
                 title = pick("العمل في الخلفية", "Arrière-plan (batterie)");
                 why = pick("بعض الهواتف تقتل الحارس في الخلفية فلا تصلك التنبيهات.", "Certains téléphones tuent le Gardien en arrière-plan.");
-                doText = pick("اضغط الزر ووافق على استثناء التطبيق من تقييد البطارية.", "Appuyez sur le bouton et acceptez l'exception de batterie.");
+                doText = GuardianCore.isColorOsLike()
+                        ? pick("اضغط الزر. في صفحة التطبيق اضغط «البطارية» ثم اختر «عدم التقييد».",
+                                "Appuyez sur le bouton. Sur la page de l'application, ouvrez « Batterie » puis choisissez « Sans restriction ».")
+                        : pick("اضغط الزر ووافق على استثناء التطبيق من تقييد البطارية.", "Appuyez sur le bouton et acceptez l'exception de batterie.");
                 actionLabel = pick("استثناء من البطارية", "Exclure de la batterie");
                 action = v -> openBatteryDirect();
                 break;

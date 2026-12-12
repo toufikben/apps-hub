@@ -619,13 +619,15 @@ public class MainActivity extends Activity {
                 pick("العمل في الخلفية (البطارية)", "Fonctionnement en arrière-plan (batterie)"),
                 pick("بعض الأجهزة تقتل الخدمات في الخلفية. الاستثناء يجعل التنبيهات تصل في وقتها.",
                         "Certains appareils tuent les services en arrière-plan. L'exception garantit les alertes à temps."),
-                pick("يظهر حوار مباشر من النظام — وافق على استثناء التطبيق من تقييد البطارية.",
-                        "Une boîte de dialogue système s'ouvre : acceptez l'exception de batterie."),
+                GuardianCore.isColorOsLike()
+                        ? pick("في صفحة التطبيق اضغط «البطارية» ثم اختر «عدم التقييد».",
+                                "Sur la page de l'application, ouvrez « Batterie » puis choisissez « Sans restriction ».")
+                        : pick("يظهر حوار مباشر من النظام — وافق على استثناء التطبيق من تقييد البطارية.",
+                                "Une boîte de dialogue système s'ouvre : acceptez l'exception de batterie."),
                 battOk ? L.t(this, "granted") : L.t(this, "not_granted"), battOk, L.t(this, "open_settings"),
                 v -> {
                     try {
-                        startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                Uri.parse("package:" + getPackageName())));
+                        startActivity(GuardianCore.batteryExemptionIntent(this));
                     } catch (Exception e) {
                         try {
                             startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
