@@ -95,8 +95,9 @@ post_and_assert() {
   local marker="$1" text="$2" expect="$3"
   local before after
   adb shell pm clear dz.guardian.app >/dev/null 2>&1 || true
+  adb shell pm grant dz.guardian.app android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
   adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
-  sleep 3
+  sleep 5
   before=$(guardian_alerts)
   adb shell cmd notification post -t "$marker" "guardian_$marker" "$text" || true
   sleep 4
