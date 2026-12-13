@@ -85,4 +85,5 @@ jobs:
             ui.xml
             ui2.xml
             screenshots/*.png
+            screenshots/*.mp4
           if-no-files-found: ignore

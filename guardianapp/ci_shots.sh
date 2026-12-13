@@ -34,6 +34,8 @@ shot() {
 }
 
 adb shell am start -n dz.guardian.app/.MainActivity || true
+# Record the whole UI tour as the Play prominent-disclosure video (accessibility declaration).
+adb shell screenrecord --time-limit 170 /sdcard/disclosure.mp4 >/dev/null 2>&1 &
 sleep 3
 # Skip onboarding if present.
 tap_text "تخطي الشرح" || true
@@ -49,6 +51,13 @@ shot "06_audit"
 tap_frac 37 96
 sleep 3
 shot "02_permissions"
+# Slow scroll so the prominent-disclosure text is readable in the recording.
+adb shell input swipe 540 1700 540 700 900 || true
+sleep 3
+adb shell input swipe 540 1700 540 700 900 || true
+sleep 3
+adb shell input swipe 540 700 540 1700 700 || true
+sleep 2
 
 # Senior wizard via its button on the permissions page.
 tap_text "دليل التفعيل" || true
@@ -72,6 +81,11 @@ sleep 2
 tap_text "الاشتراك" || true
 sleep 5
 shot "05_paywall"
+
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || adb shell killall -INT screenrecord >/dev/null 2>&1 || true
+sleep 3
+adb pull /sdcard/disclosure.mp4 screenshots/disclosure.mp4 >/dev/null 2>&1 || true
+ls -lh screenshots/disclosure.mp4 || true
 
 echo "SHOTS_DONE"
 ls -lh screenshots/ || true
