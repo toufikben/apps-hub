@@ -643,6 +643,18 @@ public final class GuardianCore {
                 } catch (Exception ignored) {
                 }
             }
+            try {
+                for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                    if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+                    if (ai.packageName.equals(ctx.getPackageName())) continue;
+                    try {
+                        PackageInfo pi2 = pm.getPackageInfo(ai.packageName, PackageManager.GET_PERMISSIONS);
+                        if (requestsRebootPermission(pi2.requestedPermissions)) cur.add("B:" + ai.packageName);
+                    } catch (Exception ignored) {
+                    }
+                }
+            } catch (Exception ignored) {
+            }
             SharedPreferences p = prefs(ctx);
             if (!p.contains("install_risks_prev")) {
                 p.edit().putStringSet("install_risks_prev", cur).apply();
@@ -655,6 +667,10 @@ public final class GuardianCore {
                 if (id.startsWith("R:")) {
                     alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
                             "وُجد تطبيق تحكم/مشاركة شاشة مثبتاً: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فراجعه واحذفه، ولا تفتح البنك أثناء جلسات فيه." + FIND_APP_HINT,
+                            10 * 60 * 1000);
+                } else if (id.startsWith("B:")) {
+                    alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق يطلب إعادة تشغيل الهاتف",
+                            "وُجد تطبيق يطلب إذن إعادة تشغيل الهاتف (REBOOT): " + displayName(ctx, pkg) + ". تطبيق عادي لا يستطيع استعمال هذا الإذن وحده (محمي للنظام)، فوجوده علامة مشبوهة جداً — احذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000);
                 } else {
                     alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
@@ -798,6 +814,26 @@ public final class GuardianCore {
 
     public static void stampRat(Context ctx) {
         prefs(ctx).edit().putLong("last_rat_fg", System.currentTimeMillis()).apply();
+    }
+
+    public static boolean requestsRebootPermission(String[] perms) {
+        if (perms == null) return false;
+        for (String p : perms) {
+            if ("android.permission.REBOOT".equals(p)) return true;
+        }
+        return false;
+    }
+
+    public static void stampBoot(Context ctx) {
+        try {
+            int bc = -1;
+            try {
+                bc = Settings.Global.getInt(ctx.getContentResolver(), "boot_count", -1);
+            } catch (Exception ignored) {
+            }
+            prefs(ctx).edit().putLong("last_boot_at", System.currentTimeMillis()).putInt("last_boot_count", bc).apply();
+        } catch (Exception ignored) {
+        }
     }
 
     public static long lastRat(Context ctx) {
@@ -1053,6 +1089,39 @@ public final class GuardianCore {
         } catch (Exception e) {
             out.add("تعذر عدّ صلاحيات التراكب المعلنة");
         }
+        try {
+            List<String> bootUnknown = new ArrayList<>();
+            List<String> rebootReq = new ArrayList<>();
+            int bootCount = 0;
+            for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+                boolean isSys = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+                        || (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+                try {
+                    PackageInfo pi3 = pm.getPackageInfo(ai.packageName, PackageManager.GET_PERMISSIONS);
+                    String[] rp = pi3.requestedPermissions;
+                    boolean boot = false;
+                    if (rp != null) {
+                        for (String p : rp) {
+                            if ("android.permission.RECEIVE_BOOT_COMPLETED".equals(p)) { boot = true; break; }
+                        }
+                    }
+                    if (boot) {
+                        bootCount++;
+                        if (!isSys && !ai.packageName.equals(ctx.getPackageName())
+                                && !isTrustedKnownPackage(ctx, ai.packageName) && bootUnknown.size() < 6) {
+                            bootUnknown.add(displayName(ctx, ai.packageName));
+                        }
+                    }
+                    if (!isSys && requestsRebootPermission(rp)) rebootReq.add(displayName(ctx, ai.packageName));
+                } catch (Exception ignored) {
+                }
+            }
+            out.add("تطبيقات تبدأ تلقائياً عند تشغيل الهاتف: " + bootCount + " تطبيقاً أعلن ذلك (كثير منها طبيعي) — غير المعروف منها راجعه: " + (bootUnknown.isEmpty() ? "لا شيء غريب ظاهر" : bootUnknown.toString()));
+            if (!rebootReq.isEmpty()) {
+                risks.add("تطبيقات تطلب إذن إعادة تشغيل الهاتف (REBOOT): " + rebootReq.toString() + " — تطبيق عادي لا يستطيع استعماله، فوجوده علامة مشبوهة تستحق الحذف إن لم تعرفه");
+            }
+        } catch (Exception ignored) {
+        }
         out.addAll(risks);
         return out;
     }
@@ -1106,6 +1175,10 @@ public final class GuardianCore {
         } catch (Exception e) {
             lines.add("حالة البطارية: تعذر قراءتها على هذا الإصدار");
         }
+        long lastBoot = prefs(ctx).getLong("last_boot_at", 0);
+        lines.add("آخر إعادة تشغيل للهاتف: " + (lastBoot > 0
+                ? java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(new java.util.Date(lastBoot))
+                : "غير مسجلة بعد — تُسجَّل تلقائياً عند كل إقلاع قادم"));
         lines.add("قفل شاشة الهاتف: " + (isDeviceSecure(ctx) ? "موجود (بصمة/رقم/نمط)" : "ضعيف أو غائب — فعّل قفلاً قوياً من إعدادات الأمان"));
         String netKind = networkKind(ctx);
         lines.add("الشبكة الحالية: " + netKind + ("VPN مفعّل".equals(netKind) ? " — لا تنفّذ عمليات بنكية عبر VPN غريب" : ""));

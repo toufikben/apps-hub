@@ -83,6 +83,9 @@ public class LogicTest {
         check("display-label-eq-pkg", "com.example.nexotv".equals(GuardianCore.displayNameForAlert("com.example.nexotv", "com.example.nexotv")));
         check("display-label-empty", "com.example.nexotv".equals(GuardianCore.displayNameForAlert("", "com.example.nexotv")));
         check("display-label-null", "com.example.nexotv".equals(GuardianCore.displayNameForAlert(null, "com.example.nexotv")));
+        check("reboot-perm-yes", GuardianCore.requestsRebootPermission(new String[]{"android.permission.INTERNET", "android.permission.REBOOT"}));
+        check("reboot-perm-no", !GuardianCore.requestsRebootPermission(new String[]{"android.permission.INTERNET"}));
+        check("reboot-perm-null", !GuardianCore.requestsRebootPermission(null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
