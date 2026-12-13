@@ -41,6 +41,12 @@ public class GuardianA11yEvents extends AccessibilityService {
     }
 
     @Override
+    public void onServiceConnected() {
+        super.onServiceConnected();
+        GuardianCore.registerClipboardWatch(this);
+    }
+
+    @Override
     public void onInterrupt() {
     }
 }

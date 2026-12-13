@@ -925,10 +925,20 @@ public class MainActivity extends Activity {
     }
 
     private void showAudit() {
-        List<String> lines = GuardianCore.auditPackages(this);
-        StringBuilder sb = new StringBuilder();
-        for (String l : lines) sb.append(l).append("\n");
-        bodyView.setText(sb.toString().trim());
+        if (bodyView == null) return;
+        bodyView.setText(pick("جارٍ فحص الجهاز والتوقيع... قد يستغرق ثوانٍ على جهاز ممتلئ بالتطبيقات.",
+                "Analyse de l'appareil en cours... quelques secondes possibles."));
+        final android.content.Context appCtx = getApplicationContext();
+        new Thread(() -> {
+            // Fresh detection on demand, not only on the next periodic health job.
+            try { GuardianCore.checkBankSignaturesAlert(appCtx); } catch (Exception ignored) { }
+            try { GuardianCore.checkInstalledRisksAlert(appCtx); } catch (Exception ignored) { }
+            List<String> lines = GuardianCore.auditPackages(appCtx);
+            StringBuilder sb = new StringBuilder();
+            for (String l : lines) sb.append(l).append("\n");
+            final String text = sb.toString().trim();
+            runOnUiThread(() -> { if (bodyView != null) bodyView.setText(text); });
+        }).start();
     }
 
     @Override

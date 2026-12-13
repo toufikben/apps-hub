@@ -1097,6 +1097,19 @@ public final class GuardianCore {
         } catch (Exception ignored) {
         }
         try {
+            List<String> rats = new ArrayList<>();
+            for (String rat : RAT_PACKAGES) {
+                try {
+                    pm.getPackageInfo(rat, 0);
+                    rats.add(displayName(ctx, rat));
+                } catch (Exception ignored) {
+                }
+            }
+            out.add("تطبيقات تحكم عن بعد/مشاركة شاشة مثبتة (راجعها — إن لم تثبّتها بنفسك احذفها): " + (rats.isEmpty() ? "لا شيء" : rats.toString()));
+            if (!rats.isEmpty()) risks.add("تطبيق تحكم عن بعد مثبت: " + rats.toString());
+        } catch (Exception ignored) {
+        }
+        try {
             List<String> sus = streamSuspects(ctx);
             out.add("تطبيقات بث جانبية مشتبهة (من غير Play — وردت في تحذيرات منشورة، راجع واحذف): " + (sus.isEmpty() ? "لا شيء ظاهر" : sus.toString()));
         } catch (Exception e) {
