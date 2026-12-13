@@ -17,12 +17,12 @@ public class GuardianA11yEvents extends AccessibilityService {
         if (GuardianCore.isBank(pkg) && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             long rat = GuardianCore.lastRat(this);
             if (rat > 0 && System.currentTimeMillis() - rat < 5 * 60 * 1000) {
-                GuardianCore.alertCooldown(this, "rat", "تنبيه سياقي من الحارس",
+                GuardianCore.alertCooldown(this, "rat", "تنبيه حماية من الحارس",
                         "تطبيق تحكم عن بعد كان في المقدمة قبل فتح التطبيق المالي مباشرة. إن كنت تتحدث مع «دعم» يطلب منك شيئاً فأغلق المكالمة وافصل الجلسة الآن ولا تشارك أي رمز.",
                         10 * 60 * 1000);
             }
             if (GuardianCore.callActive) {
-                GuardianCore.alertCooldown(this, "call", "تنبيه سياقي من الحارس",
+                GuardianCore.alertCooldown(this, "call", "تنبيه حماية من الحارس",
                         "أنت في مكالمة والتطبيق المالي مفتوح. بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً — أغلق المكالمة إن طلب منك أحدهم سرّاً.",
                         10 * 60 * 1000);
             }
@@ -32,8 +32,8 @@ public class GuardianA11yEvents extends AccessibilityService {
             if (voipRecent || audioVoip) {
                 String detail = audioVoip
                         ? "صوت مكالمة إنترنت نشط الآن على الجهاز"
-                        : "تطبيق مكالمات إنترنت (" + GuardianCore.lastVoipPkg(this) + ") كان مفتوحاً قبل قليل";
-                GuardianCore.alertCooldown(this, "voip", "تنبيه سياقي من الحارس",
+                        : "تطبيق مكالمات إنترنت (" + GuardianCore.displayName(this, GuardianCore.lastVoipPkg(this)) + ") كان مفتوحاً قبل قليل";
+                GuardianCore.alertCooldown(this, "voip", "تنبيه حماية من الحارس",
                         detail + " أثناء فتح التطبيق المالي. المحتالون يستعملون مكالمات واتساب/تليغرام للضغط عليك لتنفيذ تحويلة — بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً، ولا تنفّذ شيئاً تحت الضغط.",
                         10 * 60 * 1000);
             }

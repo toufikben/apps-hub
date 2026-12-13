@@ -79,6 +79,10 @@ public class LogicTest {
         check("clip-card-invalid", GuardianCore.clipboardRiskKind("رقم الطلب 4242 4242 4242 4241") == null);
         check("clip-benign", GuardianCore.clipboardRiskKind("اجتماع العائلة غداً الساعة الثامنة") == null);
         check("clip-null", GuardianCore.clipboardRiskKind(null) == null);
+        check("display-label-pkg", "Nexo TV (com.example.nexotv)".equals(GuardianCore.displayNameForAlert("Nexo TV", "com.example.nexotv")));
+        check("display-label-eq-pkg", "com.example.nexotv".equals(GuardianCore.displayNameForAlert("com.example.nexotv", "com.example.nexotv")));
+        check("display-label-empty", "com.example.nexotv".equals(GuardianCore.displayNameForAlert("", "com.example.nexotv")));
+        check("display-label-null", "com.example.nexotv".equals(GuardianCore.displayNameForAlert(null, "com.example.nexotv")));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

@@ -59,7 +59,7 @@ public class GuardianA11yFull extends AccessibilityService {
             String imePkg = GuardianCore.currentImePackage(this);
             if (!GuardianCore.isKnownImePackage(this, imePkg)) {
                 GuardianCore.alertCooldown(this, "ime_unknown", "تنبيه: لوحة مفاتيح غير معروفة",
-                        "لوحة المفاتيح الافتراضية الحالية (" + imePkg + ") ليست من اللوحات المعروفة. لوحة خبيثة قد تسجّل ما تكتبه — غيّرها من إعدادات النظام إلى لوحة معروفة قبل إدخال أي سرّ.",
+                        "لوحة المفاتيح الافتراضية الحالية: " + GuardianCore.displayName(this, imePkg) + "، ليست من اللوحات المعروفة. لوحة خبيثة قد تسجّل ما تكتبه — غيّرها من إعدادات النظام إلى لوحة معروفة قبل إدخال أي سرّ.",
                         10 * 60 * 1000);
             }
             try {
@@ -72,7 +72,7 @@ public class GuardianA11yFull extends AccessibilityService {
                         && !GuardianCore.isKnownSmsHolder(holder)) {
                     sp2.edit().putString("sms_holder_pkg", holder).apply();
                     GuardianCore.alertCooldown(this, "smsholder", "تنبيه: تغيّر تطبيق الرسائل الافتراضي",
-                            "تغيّر تطبيق الرسائل الافتراضي إلى (" + holder + ") أثناء فتح البنك. إن لم تفعل ذلك بنفسك فهذا خطر — راجع إعدادات التطبيقات الافتراضية فوراً.",
+                            "تغيّر تطبيق الرسائل الافتراضي إلى: " + GuardianCore.displayName(this, holder) + "، أثناء فتح البنك. إن لم تفعل ذلك بنفسك فهذا خطر — راجع إعدادات التطبيقات الافتراضية فوراً.",
                             10 * 60 * 1000);
                 }
             } catch (Exception ignored) {
@@ -85,7 +85,7 @@ public class GuardianA11yFull extends AccessibilityService {
                         String apkg = cn.getPackageName();
                         if (!apkg.equals(getPackageName()) && !GuardianCore.isKnownAdminPackage(apkg)) {
                             GuardianCore.alertCooldown(this, "admin_" + apkg, "تنبيه: تطبيق بصلاحية مسؤول جهاز غريب",
-                                    "التطبيق " + apkg + " يملك صلاحية مسؤول الجهاز أثناء فتح البنك. راجعه في إعدادات الأمان — تطبيقات المسؤول قد تمنع إزالتها وتتجسس.",
+                                    "التطبيق " + GuardianCore.displayName(this, apkg) + " يملك صلاحية مسؤول الجهاز أثناء فتح البنك. راجعه في إعدادات الأمان — تطبيقات المسؤول قد تمنع إزالتها وتتجسس." + GuardianCore.FIND_APP_HINT,
                                     10 * 60 * 1000);
                         }
                     }
@@ -94,30 +94,30 @@ public class GuardianA11yFull extends AccessibilityService {
             }
             long rat = GuardianCore.lastRat(this);
             if (rat > 0 && System.currentTimeMillis() - rat < 5 * 60 * 1000) {
-                GuardianCore.alertCooldown(this, "rat2", "تنبيه سياقي من الحارس",
+                GuardianCore.alertCooldown(this, "rat2", "تنبيه حماية من الحارس",
                         "تطبيق تحكم عن بعد كان في المقدمة قبل فتح التطبيق المالي مباشرة. أغلق المكالمة وافصل الجلسة ولا تشارك أي رمز.",
                         10 * 60 * 1000);
             }
             if (GuardianCore.callActive) {
-                GuardianCore.alertCooldown(this, "call2", "تنبيه سياقي من الحارس",
+                GuardianCore.alertCooldown(this, "call2", "تنبيه حماية من الحارس",
                         "أنت في مكالمة والتطبيق المالي مفتوح. بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً.",
                         10 * 60 * 1000);
             }
             if (GuardianCore.isVpnActive(this)) {
-                GuardianCore.alertCooldown(this, "vpn_bank", "تنبيه سياقي من الحارس",
+                GuardianCore.alertCooldown(this, "vpn_bank", "تنبيه حماية من الحارس",
                         "شبكة VPN مفعّلة أثناء فتح التطبيق المالي. إن لم تكن أنت من فعّلها فقد تمرّ عملياتك عبر خادم غريب — عطّل VPN أو بدّل إلى بيانات الهاتف قبل أي تحويلة.",
                         10 * 60 * 1000);
             }
             String proxyNow = GuardianCore.globalProxyHostPort(this);
             if (!proxyNow.isEmpty()) {
-                GuardianCore.alertCooldown(this, "proxy_bank", "تنبيه سياقي من الحارس",
+                GuardianCore.alertCooldown(this, "proxy_bank", "تنبيه حماية من الحارس",
                         "بروكسي نظام عام مفعّل (" + proxyNow + ") أثناء فتح التطبيق المالي. بروكسي غريب قد يمرّر أو يفكّ حركة البنك — ألغِ البروكسي من إعدادات الشبكة أو بدّل إلى بيانات الهاتف قبل أي تحويلة.",
                         10 * 60 * 1000);
             }
             String afNow = GuardianCore.autofillServicePackage(this);
             if (afNow != null && !GuardianCore.isKnownAutofillPackage(this, afNow)) {
                 GuardianCore.alertCooldown(this, "autofill_svc", "تنبيه: خدمة ملء تلقائي غريبة",
-                        "خدمة الملء التلقائي الافتراضية الحالية (" + afNow + ") ليست من خدمات النظام المعروفة. خدمة ملء خبيثة قد تقرأ كل الحقول بما فيها البطاقة والرمز — بدّلها من إعدادات النظام إلى خدمة النظام قبل إدخال أي سرّ.",
+                        "خدمة الملء التلقائي الافتراضية الحالية: " + GuardianCore.displayName(this, afNow) + "، ليست من خدمات النظام المعروفة. خدمة ملء خبيثة قد تقرأ كل الحقول بما فيها البطاقة والرمز — بدّلها من إعدادات النظام إلى خدمة النظام قبل إدخال أي سرّ.",
                         10 * 60 * 1000);
             }
             long voipT = GuardianCore.lastVoip(this);
@@ -126,8 +126,8 @@ public class GuardianA11yFull extends AccessibilityService {
             if (voipRecent || audioVoip) {
                 String detail = audioVoip
                         ? "صوت مكالمة إنترنت نشط الآن على الجهاز"
-                        : "تطبيق مكالمات إنترنت (" + GuardianCore.lastVoipPkg(this) + ") كان مفتوحاً قبل قليل";
-                GuardianCore.alertCooldown(this, "voip2", "تنبيه سياقي من الحارس",
+                        : "تطبيق مكالمات إنترنت (" + GuardianCore.displayName(this, GuardianCore.lastVoipPkg(this)) + ") كان مفتوحاً قبل قليل";
+                GuardianCore.alertCooldown(this, "voip2", "تنبيه حماية من الحارس",
                         detail + " أثناء فتح التطبيق المالي. المحتالون يستعملون مكالمات واتساب/تليغرام للضغط عليك لتنفيذ تحويلة — بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً. أغلق المكالمة إن طلب منك أحدهم سرّاً، ولا تنفّذ شيئاً تحت الضغط.",
                         10 * 60 * 1000);
             }
@@ -167,7 +167,7 @@ public class GuardianA11yFull extends AccessibilityService {
                     Rect r = new Rect();
                     wi.getBoundsInScreen(r);
                     GuardianCore.alertCooldown(this, "overlay_" + rootPkg, "تنبيه: نافذة غريبة فوق البنك",
-                            "تطبيق " + rootPkg + " يعرض نافذة فوق التطبيق المالي. النوافذ المتراكبة فوق البنوك وسيلة احتيال شائعة — لا تدخل أي بيانات، أغلق البنك وراجع إعدادات «الظهور فوق التطبيقات» لذلك التطبيق.",
+                            "تطبيق " + GuardianCore.displayName(this, rootPkg) + " يعرض نافذة فوق التطبيق المالي. النوافذ فوق البنوك وسيلة احتيال شائعة — لا تدخل أي بيانات، أغلق البنك وراجع إعدادات «الظهور فوق التطبيقات» لذلك التطبيق." + GuardianCore.FIND_APP_HINT,
                             10 * 60 * 1000);
                 }
             }
@@ -181,7 +181,7 @@ public class GuardianA11yFull extends AccessibilityService {
                         || (ratT > 0 && nowMs - ratT < 5 * 60 * 1000);
                 if (riskyCtx) {
                     GuardianCore.alertCooldown(this, "autofill_ctx", "تنبيه: لا تملأ الحقول الآن",
-                            "تظهر بطاقة ملء تلقائي من النظام لكن سياقك الحالي خطير (مكالمة أو تطبيق تحكم عن بعد قريب). لا تدخل كلمة سر ولا رمز OTP الآن — أغلق المكالمة/الجلسة أولاً.",
+                            "تظهر بطاقة ملء تلقائي من النظام لكن وضعك الحالي خطير (مكالمة أو تطبيق تحكم عن بعد قريب). لا تدخل كلمة سر ولا رمز OTP الآن — أغلق المكالمة/الجلسة أولاً.",
                             10 * 60 * 1000);
                 }
             }

@@ -611,7 +611,7 @@ public final class GuardianCore {
         String key = "bankwarn_" + pkg;
         if (!hash.isEmpty() && hash.equals(p.getString(key, ""))) return;
         alertCooldown(ctx, "bankclone_" + pkg, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
-                resLine + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط.",
+                resLine + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط." + FIND_APP_HINT,
                 10 * 60 * 1000);
         if (!hash.isEmpty()) p.edit().putString(key, hash).apply();
     }
@@ -654,11 +654,11 @@ public final class GuardianCore {
                 String pkg = id.substring(2);
                 if (id.startsWith("R:")) {
                     alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
-                            "وُجد تطبيق تحكم/مشاركة شاشة مثبتاً (" + pkg + "). إن لم تثبّته بنفسك لغرضك الخاص فراجعه واحذفه، ولا تفتح البنك أثناء جلسات فيه.",
+                            "وُجد تطبيق تحكم/مشاركة شاشة مثبتاً: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فراجعه واحذفه، ولا تفتح البنك أثناء جلسات فيه." + FIND_APP_HINT,
                             10 * 60 * 1000);
                 } else {
                     alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
-                            "وُجد تطبيق بث مثبت (" + pkg + ") من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه.",
+                            "وُجد تطبيق بث مثبت: " + displayName(ctx, pkg) + "، من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000);
                 }
             }
@@ -675,14 +675,14 @@ public final class GuardianCore {
                 String res = checkPin(ctx.getPackageManager(), pkg, pin);
                 if (res.contains("تحذير")) {
                     maybeAlertBankMismatch(ctx, pkg,
-                            "ثُبّت للتو تطبيق بحزمة البنك الرسمية (" + pkg + ") لكن توقيعه لا يطابق الرسمي (" + signerHash(ctx, pkg) + ").");
+                            "ثُبّت للتو تطبيق يحمل اسم حزمة البنك الرسمية: " + displayName(ctx, pkg) + "، لكنه ليس التطبيق الرسمي (توقيعه مختلف).");
                 }
                 return;
             }
             if (RAT_PACKAGES.contains(pkg)) {
                 stampRat(ctx);
                 alertCooldown(ctx, "ratinstall_" + pkg, "تنبيه: ثُبّت تطبيق تحكم عن بُعد",
-                        "ثُبّت للتو تطبيق تحكم/مشاركة شاشة (" + pkg + "). إن لم تثبّته بنفسك لغرضك الخاص فاحذفه فوراً، ولا تفتح التطبيق المالي أثناء أي جلسة فيه.",
+                        "ثُبّت للتو تطبيق تحكم/مشاركة شاشة: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فاحذفه فوراً، ولا تفتح التطبيق المالي أثناء أي جلسة فيه." + FIND_APP_HINT,
                         10 * 60 * 1000);
                 return;
             }
@@ -691,7 +691,7 @@ public final class GuardianCore {
             if (isStreamSuspectApp(ctx, ai)) {
                 String label = String.valueOf(pm.getApplicationLabel(ai));
                 alertCooldown(ctx, "stream_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
-                        "ثُبّت للتو تطبيق بثّ (" + label + ") من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه.",
+                        "ثُبّت للتو تطبيق بثّ: " + displayNameForAlert(label, pkg) + "، من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                         10 * 60 * 1000);
             }
         } catch (Exception ignored) {
@@ -701,12 +701,12 @@ public final class GuardianCore {
     public static List<String> deviceRiskIndicators(Context c) {
         List<String> out = new ArrayList<>();
         try {
-            if (Build.TAGS != null && Build.TAGS.contains("test-keys")) out.add("نظام test-keys");
+            if (Build.TAGS != null && Build.TAGS.contains("test-keys")) out.add("نظام تجريبي مفتوح (test-keys)");
         } catch (Exception ignored) {
         }
         try {
             int adb = Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0);
-            if (adb != 0) out.add("تصحيح USB (ADB) مفعّل");
+            if (adb != 0) out.add("تصحيح USB للمطورين (ADB) مفعّل — أطفئه إن لم تحتجه");
         } catch (Exception ignored) {
         }
         String[] paths = {"/system/bin/su", "/system/xbin/su", "/sbin/su",
@@ -889,17 +889,17 @@ public final class GuardianCore {
             }
             String label;
             if ("LINK".equals(kind)) label = "رابط يقلّد جهة رسمية أو رابط مختصر مشبوه";
-            else if ("IBAN".equals(kind)) label = "رقم حساب كامل بصيغة IBAN صحيحة التحقق";
-            else label = "رقم بطاقة محتمل (13–19 رقماً ببصمة Luhn صحيحة)";
+            else if ("IBAN".equals(kind)) label = "رقم حساب بنكي كامل (IBAN)";
+            else label = "رقم بطاقة يبدو صحيحاً (13–19 رقماً)";
             long ratT = lastRat(ctx);
             long voipT = lastVoip(ctx);
             boolean risky = callActive || isVoipAudioActive(ctx)
                     || withinWindow(ratT, now, CTX_WINDOW_MS) || withinWindow(voipT, now, CTX_WINDOW_MS);
             String body = "نسختَ للتو " + label + ". الحافظة تُقرأ من تطبيقات أخرى وتُسرَّق بصمت — "
                     + "لا تلصقها في أي صفحة أو محادثة، وامسح الحافظة بعد الاستعمال المشروع. "
-                    + "لم يُخزَّن محتوى الحافظة (بصمتها فقط لكبت التكرار).";
+                    + "لم يُحفظ النص المنسوخ نفسه — حُفظ فقط أثر رقمي لا يُقرأ منه النص، لمنع تكرار التنبيه ذاته.";
             if (risky) {
-                body += " سياقك الحالي أخطر: مكالمة أو تطبيق تحكم/مكالمات قريب — أغلق المكالمة ولا تنفّذ أي تحويلة الآن.";
+                body += " وضعك الحالي أخطر: مكالمة أو تطبيق تحكم/مكالمات قريب — أغلق المكالمة ولا تنفّذ أي تحويلة الآن.";
             }
             alertCooldown(ctx, "clip_" + kind, "تنبيه: محتوى حساس في الحافظة", body, ALERT_COOLDOWN_MS);
         } catch (Exception ignored) {
@@ -909,6 +909,32 @@ public final class GuardianCore {
     public static boolean isBank(String pkg) {
         return PKG_BARIDIMOB.equals(pkg) || PKG_ECCP.equals(pkg);
     }
+
+    // Ordinary users know an app by its on-screen name/icon, not its package id.
+    // Alerts show "Label (package.id)": label for recognition, id in brackets only to disambiguate
+    // (a clone can fake the label, never the signing certificate).
+    public static String displayNameForAlert(String label, String pkg) {
+        if (pkg == null) return label == null ? "" : label.trim();
+        if (label == null || label.trim().isEmpty() || label.trim().equals(pkg)) return pkg;
+        return label.trim() + " (" + pkg + ")";
+    }
+
+    public static String appLabel(Context ctx, String pkg) {
+        if (ctx == null || pkg == null) return pkg == null ? "" : pkg;
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            CharSequence l = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
+            return l == null ? pkg : l.toString();
+        } catch (Exception e) {
+            return pkg;
+        }
+    }
+
+    public static String displayName(Context ctx, String pkg) {
+        return displayNameForAlert(appLabel(ctx, pkg), pkg);
+    }
+
+    public static final String FIND_APP_HINT = " كيف تجد هذا التطبيق في هاتفك؟ الاسم الأول هو اسم التطبيق كما تراه على الشاشة. ابحث عنه في: الإعدادات ← التطبيقات ← ابحث بالاسم، أو اضغط مطولاً على أيقونته في درج التطبيقات ثم اختر «معلومات التطبيق» أو «إلغاء التثبيت».";
 
     static String sha256Hex(Signature s) {
         try {
@@ -933,15 +959,19 @@ public final class GuardianCore {
         try {
             try {
                 String holder = android.provider.Telephony.Sms.getDefaultSmsPackage(ctx);
-                out.add("حامل SMS الافتراضي: " + (holder == null ? "(لا شيء)" : holder) + (ctx.getPackageName().equals(holder) ? "" : " (ليس الحارس)"));
+                out.add("تطبيق الرسائل الافتراضي: " + (holder == null ? "(لا شيء)" : displayName(ctx, holder)) + (ctx.getPackageName().equals(holder) ? "" : " (ليس الحارس)"));
             } catch (Throwable t) {
                 out.add("تعذر قراءة حامل SMS الافتراضي على هذا الإصدار");
             }
             String ime = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-            out.add("لوحة المفاتيح الافتراضية: " + ime);
+            out.add("لوحة المفاتيح الافتراضية: " + (ime == null ? "(لا شيء)" : displayName(ctx, currentImePackage(ctx))));
             DevicePolicyManager dpm = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
             List<ComponentName> admins = dpm.getActiveAdmins();
-            out.add("تطبيقات مسؤول الجهاز: " + (admins == null || admins.isEmpty() ? "(لا شيء)" : admins.toString()));
+            List<String> adminNames = new ArrayList<>();
+            if (admins != null) {
+                for (ComponentName cn : admins) adminNames.add(displayName(ctx, cn.getPackageName()));
+            }
+            out.add("تطبيقات مسؤول الجهاز: " + (adminNames.isEmpty() ? "(لا شيء)" : adminNames.toString()));
         } catch (Exception e) {
             out.add("تعذر جزء من الفحص: " + e.getClass().getSimpleName());
         }
@@ -958,7 +988,7 @@ public final class GuardianCore {
                     pkg = pkg.trim();
                     if (pkg.isEmpty() || pkg.equals(ctx.getPackageName())) continue;
                     if (isTrustedKnownPackage(ctx, pkg)) continue;
-                    unknown.add(pkg);
+                    unknown.add(displayName(ctx, pkg));
                 }
                 out.add("خدمات وصول لأطراف أخرى (راجعها): " + (unknown.isEmpty() ? "لا شيء غريب" : unknown.toString()));
             }
@@ -973,7 +1003,7 @@ public final class GuardianCore {
                     pkg = pkg.trim();
                     if (pkg.isEmpty() || pkg.equals(ctx.getPackageName())) continue;
                     if (isTrustedKnownPackage(ctx, pkg)) continue;
-                    unkN.add(pkg);
+                    unkN.add(displayName(ctx, pkg));
                 }
                 out.add("تطبيقات تقرأ الإشعارات لأطراف أخرى (راجعها — قد تقرأ رموزاً): " + (unkN.isEmpty() ? "لا شيء غريب" : unkN.toString()));
             }
@@ -984,10 +1014,10 @@ public final class GuardianCore {
             if (autofillPkg == null) {
                 out.add("خدمة الملء التلقائي الافتراضية: (غير مضبوطة)");
             } else if (isKnownAutofillPackage(ctx, autofillPkg)) {
-                out.add("خدمة الملء التلقائي الافتراضية: " + autofillPkg + " (معروفة/نظام)");
+                out.add("خدمة الملء التلقائي الافتراضية: " + displayName(ctx, autofillPkg) + " (معروفة/نظام)");
             } else {
-                out.add("خدمة الملء التلقائي الافتراضية: " + autofillPkg + " — راجعها: خدمة ملء غريبة قد تقرأ حقول البنك والبطاقات");
-                risks.add("خدمة ملء تلقائي غير معروفة: " + autofillPkg + " — بدّلها من إعدادات الملء التلقائي إلى خدمة النظام إن لم تعرفها");
+                out.add("خدمة الملء التلقائي الافتراضية: " + displayName(ctx, autofillPkg) + " — راجعها: خدمة ملء غريبة قد تقرأ حقول البنك والبطاقات");
+                risks.add("خدمة ملء تلقائي غير معروفة: " + displayName(ctx, autofillPkg) + " — بدّلها من إعدادات الملء التلقائي إلى خدمة النظام إن لم تعرفها");
             }
         } catch (Exception ignored) {
         }
@@ -1028,6 +1058,11 @@ public final class GuardianCore {
     }
 
     private static String checkPin(PackageManager pm, String pkg, String pin) {
+        String dn = pkg;
+        try {
+            dn = displayNameForAlert(String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))), pkg);
+        } catch (Exception ignored) {
+        }
         try {
             PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES);
             if (Build.VERSION.SDK_INT >= 28 && pi.signingInfo != null) {
@@ -1035,12 +1070,12 @@ public final class GuardianCore {
                 if (cur != null && cur.length > 0) {
                     String first = sha256Hex(cur[0]);
                     for (Signature s : cur) {
-                        if (pin.equalsIgnoreCase(sha256Hex(s))) return pkg + ": التوقيع يطابق الرسمي";
+                        if (pin.equalsIgnoreCase(sha256Hex(s))) return dn + ": التوقيع يطابق الرسمي";
                     }
-                    return pkg + ": تحذير — التوقيع لا يطابق الرسمي (" + first + ")";
+                    return dn + ": تحذير — ليس التطبيق الرسمي (توقيعه مختلف: " + first + ")";
                 }
             }
-            return pkg + ": تعذر قراءة التوقيع على هذا الإصدار";
+            return dn + ": تعذر قراءة التوقيع على هذا الإصدار";
         } catch (Exception e) {
             return pkg + ": غير مثبت أو خطأ قراءة (" + e.getClass().getSimpleName() + ")";
         }
@@ -1080,11 +1115,11 @@ public final class GuardianCore {
                 : "مفعّل (" + proxy + ") — راجعه ولا تنفّذ تحويلة عبر بروكسي غريب"));
         String afPkg = autofillServicePackage(ctx);
         lines.add("خدمة الملء الافتراضية: " + (afPkg == null ? "(غير مضبوطة)"
-                : afPkg + (isKnownAutofillPackage(ctx, afPkg) ? " (معروفة)" : " — راجعها، خدمة ملء غريبة قد تقرأ الحقول")));
-        lines.add("مراقبة الحافظة: مسجلة ما دامت خدمة الوصول تعمل (أندرويد قد يقيّد قراءة الخلفية) — المحتوى لا يُخزَّن، بصمته Hash فقط");
-        lines.add("سياق المكالمة: هاتفية " + (callActive ? "نشطة الآن" : "غير نشطة")
+                : displayName(ctx, afPkg) + (isKnownAutofillPackage(ctx, afPkg) ? " (معروفة)" : " — راجعها، خدمة ملء غريبة قد تقرأ الحقول")));
+        lines.add("مراقبة الحافظة: مسجلة ما دامت خدمة الوصول تعمل (أندرويد قد يقيّد قراءة الخلفية) — النص المنسوخ لا يُحفظ، فقط أثر رقمي لمنع التكرار");
+        lines.add("حالة المكالمة: هاتفية " + (callActive ? "نشطة الآن" : "غير نشطة")
                 + " | إنترنت: " + (withinWindow(lastVoip(ctx), System.currentTimeMillis(), CTX_WINDOW_MS)
-                        ? "تطبيق مكالمات (" + lastVoipPkg(ctx) + ") قريب" : "لا شيء قريب")
+                        ? "تطبيق مكالمات (" + displayName(ctx, lastVoipPkg(ctx)) + ") قريب" : "لا شيء قريب")
                 + " | صوت مكالمة: " + (isVoipAudioActive(ctx) ? "نشط" : "لا")
                 + " | طلب مشاركة شاشة قريب: " + (withinWindow(lastCapturePrompt(ctx), System.currentTimeMillis(), CTX_WINDOW_MS) ? "نعم — تحقق" : "لا")); 
         List<String> devRisks = deviceRiskIndicators(ctx);
