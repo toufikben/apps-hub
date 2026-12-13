@@ -84,9 +84,9 @@ public class GuardianA11yFull extends AccessibilityService {
                     for (android.content.ComponentName cn : admins2) {
                         String apkg = cn.getPackageName();
                         if (!apkg.equals(getPackageName()) && !GuardianCore.isKnownAdminPackage(apkg)) {
-                            GuardianCore.alertCooldown(this, "admin_" + apkg, "تنبيه: تطبيق بصلاحية مسؤول جهاز غريب",
+                            GuardianCore.alertCooldownApp(this, "admin_" + apkg, "تنبيه: تطبيق بصلاحية مسؤول جهاز غريب",
                                     "التطبيق " + GuardianCore.displayName(this, apkg) + " يملك صلاحية مسؤول الجهاز أثناء فتح البنك. راجعه في إعدادات الأمان — تطبيقات المسؤول قد تمنع إزالتها وتتجسس." + GuardianCore.FIND_APP_HINT,
-                                    10 * 60 * 1000);
+                                    10 * 60 * 1000, apkg);
                         }
                     }
                 }
@@ -166,9 +166,9 @@ public class GuardianA11yFull extends AccessibilityService {
                         && wi.getLayer() > 0) {
                     Rect r = new Rect();
                     wi.getBoundsInScreen(r);
-                    GuardianCore.alertCooldown(this, "overlay_" + rootPkg, "تنبيه: نافذة غريبة فوق البنك",
+                    GuardianCore.alertCooldownApp(this, "overlay_" + rootPkg, "تنبيه: نافذة غريبة فوق البنك",
                             "تطبيق " + GuardianCore.displayName(this, rootPkg) + " يعرض نافذة فوق التطبيق المالي. النوافذ فوق البنوك وسيلة احتيال شائعة — لا تدخل أي بيانات، أغلق البنك وراجع إعدادات «الظهور فوق التطبيقات» لذلك التطبيق." + GuardianCore.FIND_APP_HINT,
-                            10 * 60 * 1000);
+                            10 * 60 * 1000, rootPkg);
                 }
             }
             if (sawAutofill) {

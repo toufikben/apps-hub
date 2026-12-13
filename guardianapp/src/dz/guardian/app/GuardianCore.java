@@ -16,6 +16,9 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.net.Network;
@@ -610,9 +613,9 @@ public final class GuardianCore {
         SharedPreferences p = prefs(ctx);
         String key = "bankwarn_" + pkg;
         if (!hash.isEmpty() && hash.equals(p.getString(key, ""))) return;
-        alertCooldown(ctx, "bankclone_" + pkg, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
+        alertCooldownApp(ctx, "bankclone_" + pkg, "تنبيه خطير: تطبيق بنك بتوقيع مختلف",
                 resLine + " لا تدخل فيه أبداً ولا تكتب فيه أي سرّ — احذفه واعتمد نسخة Play Store فقط." + FIND_APP_HINT,
-                10 * 60 * 1000);
+                10 * 60 * 1000, pkg);
         if (!hash.isEmpty()) p.edit().putString(key, hash).apply();
     }
 
@@ -665,17 +668,17 @@ public final class GuardianCore {
                 if (prev.contains(id)) continue;
                 String pkg = id.substring(2);
                 if (id.startsWith("R:")) {
-                    alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
+                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
                             "وُجد تطبيق تحكم/مشاركة شاشة مثبتاً: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فراجعه واحذفه، ولا تفتح البنك أثناء جلسات فيه." + FIND_APP_HINT,
-                            10 * 60 * 1000);
+                            10 * 60 * 1000, pkg);
                 } else if (id.startsWith("B:")) {
-                    alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق يطلب إعادة تشغيل الهاتف",
+                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق يطلب إعادة تشغيل الهاتف",
                             "وُجد تطبيق يطلب إذن إعادة تشغيل الهاتف (REBOOT): " + displayName(ctx, pkg) + ". تطبيق عادي لا يستطيع استعمال هذا الإذن وحده (محمي للنظام)، فوجوده علامة مشبوهة جداً — احذفه إن لم تعرفه." + FIND_APP_HINT,
-                            10 * 60 * 1000);
+                            10 * 60 * 1000, pkg);
                 } else {
-                    alertCooldown(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
+                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
                             "وُجد تطبيق بث مثبت: " + displayName(ctx, pkg) + "، من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
-                            10 * 60 * 1000);
+                            10 * 60 * 1000, pkg);
                 }
             }
             p.edit().putStringSet("install_risks_prev", cur).apply();
@@ -697,18 +700,18 @@ public final class GuardianCore {
             }
             if (RAT_PACKAGES.contains(pkg)) {
                 stampRat(ctx);
-                alertCooldown(ctx, "ratinstall_" + pkg, "تنبيه: ثُبّت تطبيق تحكم عن بُعد",
+                alertCooldownApp(ctx, "ratinstall_" + pkg, "تنبيه: ثُبّت تطبيق تحكم عن بُعد",
                         "ثُبّت للتو تطبيق تحكم/مشاركة شاشة: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فاحذفه فوراً، ولا تفتح التطبيق المالي أثناء أي جلسة فيه." + FIND_APP_HINT,
-                        10 * 60 * 1000);
+                        10 * 60 * 1000, pkg);
                 return;
             }
             PackageManager pm = ctx.getPackageManager();
             ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
             if (isStreamSuspectApp(ctx, ai)) {
                 String label = String.valueOf(pm.getApplicationLabel(ai));
-                alertCooldown(ctx, "stream_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
+                alertCooldownApp(ctx, "stream_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
                         "ثُبّت للتو تطبيق بثّ: " + displayNameForAlert(label, pkg) + "، من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
-                        10 * 60 * 1000);
+                        10 * 60 * 1000, pkg);
             }
         } catch (Exception ignored) {
         }
@@ -767,7 +770,25 @@ public final class GuardianCore {
         return c.getSharedPreferences("guardian", Context.MODE_PRIVATE);
     }
 
+    private static Bitmap appIconBitmap(Context ctx, String pkg) {
+        try {
+            Drawable d = ctx.getPackageManager().getApplicationIcon(pkg);
+            if (d == null) return null;
+            Bitmap b = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            d.setBounds(0, 0, 192, 192);
+            d.draw(c);
+            return b;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static synchronized void alert(Context ctx, String title, String body) {
+        alertInternal(ctx, title, body, null);
+    }
+
+    private static synchronized void alertInternal(Context ctx, String title, String body, String iconPkg) {
         try {
             if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {
                 SharedPreferences p = prefs(ctx);
@@ -789,27 +810,35 @@ public final class GuardianCore {
             if (open == null) open = new Intent();
             PendingIntent pi = PendingIntent.getActivity(ctx, 1, open,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Notification n = new Notification.Builder(ctx, ch)
+            Notification.Builder nb = new Notification.Builder(ctx, ch)
                     .setSmallIcon(android.R.drawable.stat_sys_warning)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(new Notification.BigTextStyle().bigText(body))
                     .setCategory(Notification.CATEGORY_ALARM)
                     .setContentIntent(pi)
-                    .setAutoCancel(true)
-                    .build();
+                    .setAutoCancel(true);
+            if (iconPkg != null) {
+                Bitmap ib = appIconBitmap(ctx, iconPkg);
+                if (ib != null) nb.setLargeIcon(ib);
+            }
+            Notification n = nb.build();
             nm.notify((int) (System.currentTimeMillis() % 100000), n);
         } catch (Exception ignored) {
         }
     }
 
     public static synchronized void alertCooldown(Context ctx, String key, String title, String body, long cooldownMs) {
+        alertCooldownApp(ctx, key, title, body, cooldownMs, null);
+    }
+
+    public static synchronized void alertCooldownApp(Context ctx, String key, String title, String body, long cooldownMs, String iconPkg) {
         SharedPreferences p = prefs(ctx);
         long now = System.currentTimeMillis();
         long last = p.getLong("cd_" + key, 0);
         if (now - last < cooldownMs) return;
         p.edit().putLong("cd_" + key, now).apply();
-        alert(ctx, title, body);
+        alertInternal(ctx, title, body, iconPkg);
     }
 
     public static void stampRat(Context ctx) {
