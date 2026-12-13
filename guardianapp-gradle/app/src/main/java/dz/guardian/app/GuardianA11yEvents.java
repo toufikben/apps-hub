@@ -11,6 +11,9 @@ public class GuardianA11yEvents extends AccessibilityService {
         if (GuardianCore.RAT_PACKAGES.contains(pkg)) {
             GuardianCore.stampRat(this);
         }
+        if (GuardianCore.isVoipPackage(pkg)) {
+            GuardianCore.stampVoip(this, pkg);
+        }
         if (GuardianCore.isBank(pkg) && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             long rat = GuardianCore.lastRat(this);
             if (rat > 0 && System.currentTimeMillis() - rat < 5 * 60 * 1000) {
@@ -21,6 +24,17 @@ public class GuardianA11yEvents extends AccessibilityService {
             if (GuardianCore.callActive) {
                 GuardianCore.alertCooldown(this, "call", "تنبيه سياقي من الحارس",
                         "أنت في مكالمة والتطبيق المالي مفتوح. بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً — أغلق المكالمة إن طلب منك أحدهم سرّاً.",
+                        10 * 60 * 1000);
+            }
+            long voipT = GuardianCore.lastVoip(this);
+            boolean voipRecent = GuardianCore.withinWindow(voipT, System.currentTimeMillis(), GuardianCore.CTX_WINDOW_MS);
+            boolean audioVoip = GuardianCore.isVoipAudioActive(this);
+            if (voipRecent || audioVoip) {
+                String detail = audioVoip
+                        ? "صوت مكالمة إنترنت نشط الآن على الجهاز"
+                        : "تطبيق مكالمات إنترنت (" + GuardianCore.lastVoipPkg(this) + ") كان مفتوحاً قبل قليل";
+                GuardianCore.alertCooldown(this, "voip", "تنبيه سياقي من الحارس",
+                        detail + " أثناء فتح التطبيق المالي. المحتالون يستعملون مكالمات واتساب/تليغرام للضغط عليك لتنفيذ تحويلة — بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً، ولا تنفّذ شيئاً تحت الضغط.",
                         10 * 60 * 1000);
             }
         }

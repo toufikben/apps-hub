@@ -6,6 +6,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.role.RoleManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -18,6 +20,7 @@ import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.media.AudioManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.Base64;
@@ -48,7 +51,20 @@ public final class GuardianCore {
         RAT_PACKAGES.add("com.google.chromeremotedesktop");
         RAT_PACKAGES.add("com.airdroid.cast");
     }
-    public static final String LIST_VERSION = "2026-12-12";
+    public static final Set<String> VOIP_PACKAGES = new HashSet<>();
+    static {
+        VOIP_PACKAGES.add("com.whatsapp");
+        VOIP_PACKAGES.add("com.whatsapp.w4b");
+        VOIP_PACKAGES.add("org.telegram.messenger");
+        VOIP_PACKAGES.add("org.thoughtcrime.securesms");
+        VOIP_PACKAGES.add("com.viber.voip");
+        VOIP_PACKAGES.add("com.facebook.orca");
+        VOIP_PACKAGES.add("com.skype.raider");
+        VOIP_PACKAGES.add("imo.android.imoim");
+    }
+    public static final long CTX_WINDOW_MS = 5 * 60 * 1000L;
+    public static final long ALERT_COOLDOWN_MS = 10 * 60 * 1000L;
+    public static final String LIST_VERSION = "2026-12-13";
     public static final String PRODUCT_SUBS = "guardpay_premium";
     public static final String PRODUCT_LIFETIME = "guardpay_lifetime";
     public static final String LICENSE_PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj8pTP8B12u2ltPWH/Epdxpdwf7sfQEhBZF9geJjOQzlPRZNOMq7qjvJehFoHAg40dqmbeMv58yo2SodiEmZNcLuC0TQgW6CZ/eXacv1KIibH5FdGxiUnhslzFRmh96zGpNxpB7HtErRR3+svzkPhxBCtnij6jv/7k2DB7VPlfDC6QditlC54jkQKlrYmknrsOLA8bp0tkeDTQzKmyv04GnGl++w0Ho8vVx33UGCoEhIyX+N4OvrE9IeLnjbzed+wfWYcWcWXDg/dFgSb3FJbxww7RYTNs4YZuaHYSIgB3PR3cQRl9S9yh3O33r8hp0ZtWidXudBSz5qHDiL9k6ROrwIDAQAB";
@@ -180,6 +196,172 @@ public final class GuardianCore {
 
     public static boolean isAutofillWindowPackage(String pkg) {
         return "android".equals(pkg) || "com.google.android.gms".equals(pkg);
+    }
+
+    public static boolean isVoipPackage(String pkg) {
+        return pkg != null && VOIP_PACKAGES.contains(pkg);
+    }
+
+    public static boolean withinWindow(long lastMs, long nowMs, long windowMs) {
+        return lastMs > 0 && nowMs - lastMs >= 0 && nowMs - lastMs < windowMs;
+    }
+
+    private static final String[] KNOWN_AUTOFILL_PREFIX = {
+            "com.google.android.", "com.samsung.", "com.oplus.", "com.coloros.", "com.huawei.", "com.hihonor."
+    };
+
+    public static boolean isKnownAutofillPackage(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        String p = pkg;
+        int s = p.indexOf('/');
+        if (s > 0) p = p.substring(0, s);
+        if ("android".equals(p) || "com.google.android.gms".equals(p)) return true;
+        for (String pre : KNOWN_AUTOFILL_PREFIX) {
+            if (p.startsWith(pre)) return true;
+        }
+        return false;
+    }
+
+    public static boolean isKnownAutofillPackage(Context c, String pkg) {
+        return isKnownAutofillPackage(pkg) || isSystemApp(c, pkg);
+    }
+
+    public static String autofillServicePackage(Context c) {
+        try {
+            String s = Settings.Secure.getString(c.getContentResolver(), "autofill_service");
+            if (s == null || s.trim().isEmpty()) return null;
+            int slash = s.indexOf('/');
+            return slash > 0 ? s.substring(0, slash) : s.trim();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static boolean luhnValid(String digits) {
+        if (digits == null || digits.length() < 13 || digits.length() > 19) return false;
+        int sum = 0;
+        boolean alt = false;
+        for (int i = digits.length() - 1; i >= 0; i--) {
+            char ch = digits.charAt(i);
+            if (ch < '0' || ch > '9') return false;
+            int d = ch - '0';
+            if (alt) {
+                d *= 2;
+                if (d > 9) d -= 9;
+            }
+            sum += d;
+            alt = !alt;
+        }
+        return sum % 10 == 0;
+    }
+
+    public static boolean ibanMod97Valid(String ibanNoSpacesUpper) {
+        if (ibanNoSpacesUpper == null) return false;
+        String s = ibanNoSpacesUpper.replace(" ", "").toUpperCase(java.util.Locale.ROOT);
+        if (s.length() < 15 || s.length() > 34) return false;
+        if (!s.matches("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}")) return false;
+        String rearranged = s.substring(4) + s.substring(0, 4);
+        StringBuilder digits = new StringBuilder();
+        for (int i = 0; i < rearranged.length(); i++) {
+            char ch = rearranged.charAt(i);
+            if (ch >= '0' && ch <= '9') digits.append(ch);
+            else digits.append(ch - 'A' + 10);
+        }
+        try {
+            java.math.BigInteger n = new java.math.BigInteger(digits.toString());
+            return n.mod(java.math.BigInteger.valueOf(97)).intValue() == 1;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static final java.util.regex.Pattern URL_RE =
+            java.util.regex.Pattern.compile("https?://([^\\s/\"'<>]+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern IBAN_RE =
+            java.util.regex.Pattern.compile("(?<![A-Z0-9])[A-Z]{2}[0-9]{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?(?![A-Z0-9])");
+    private static final java.util.regex.Pattern CARD_RE =
+            java.util.regex.Pattern.compile("(?<![0-9])(?:[0-9][ -]?){12,18}[0-9](?![0-9])");
+
+    // Returns LINK / IBAN / CARD or null. Pure: input is read transiently, never stored by callers.
+    public static String clipboardRiskKind(String text) {
+        if (text == null || text.trim().isEmpty()) return null;
+        String t = text.trim();
+        java.util.regex.Matcher um = URL_RE.matcher(t);
+        while (um.find()) {
+            String host = um.group(1).toLowerCase(java.util.Locale.ROOT);
+            int colon = host.indexOf(':');
+            if (colon > 0) host = host.substring(0, colon);
+            if (isImitationHost(host)) return "LINK";
+        }
+        String upperNoSpaces = t.toUpperCase(java.util.Locale.ROOT).replace(" ", "").replace("-", "");
+        java.util.regex.Matcher im = IBAN_RE.matcher(t.toUpperCase(java.util.Locale.ROOT));
+        while (im.find()) {
+            String cand = im.group().replace(" ", "").replace("-", "");
+            if (ibanMod97Valid(cand)) return "IBAN";
+        }
+        if (ibanMod97Valid(upperNoSpaces.length() <= 34 ? upperNoSpaces : "")) return "IBAN";
+        java.util.regex.Matcher cm = CARD_RE.matcher(t);
+        while (cm.find()) {
+            String digits = cm.group().replace(" ", "").replace("-", "");
+            if (luhnValid(digits)) return "CARD";
+        }
+        return null;
+    }
+
+    private static final String[] CAPTURE_PROMPT_WORDS = {
+            "مشاركة الشاشة", "بث الشاشة", "عرض الشاشة", "screen cast", "screen sharing",
+            "cast your screen", "start casting", "هل تريد البث", "partager votre écran",
+            "diffuser votre écran", "partage d'écran", "commencer la diffusion"
+    };
+
+    public static boolean looksLikeCapturePrompt(String text) {
+        if (text == null || text.isEmpty()) return false;
+        String low = text.toLowerCase(java.util.Locale.ROOT);
+        for (String w : CAPTURE_PROMPT_WORDS) {
+            if (low.contains(w)) return true;
+        }
+        return false;
+    }
+
+    public static boolean isProxyConfigured(String host, String portStr) {
+        if (host == null || portStr == null) return false;
+        String h = host.trim().toLowerCase(java.util.Locale.ROOT);
+        String p = portStr.trim();
+        if (h.isEmpty() || p.isEmpty() || "null".equals(h)) return false;
+        if ("127.0.0.1".equals(h) || "localhost".equals(h) || "::1".equals(h) || "10.0.2.2".equals(h)) return false;
+        try {
+            int port = Integer.parseInt(p);
+            return port >= 1 && port <= 65535;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static String globalProxyHostPort(Context c) {
+        try {
+            String combined = Settings.Global.getString(c.getContentResolver(), "http_proxy");
+            if (combined != null && !combined.trim().isEmpty() && !"null".equals(combined.trim())) {
+                int colon = combined.trim().lastIndexOf(':');
+                if (colon > 0 && isProxyConfigured(combined.trim().substring(0, colon), combined.trim().substring(colon + 1))) {
+                    return combined.trim();
+                }
+            }
+            String host = Settings.Global.getString(c.getContentResolver(), "global_http_proxy_host");
+            String port = Settings.Global.getString(c.getContentResolver(), "global_http_proxy_port");
+            if (isProxyConfigured(host, port)) return host.trim() + ":" + port.trim();
+            return "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    public static boolean isVoipAudioActive(Context c) {
+        try {
+            AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            return am != null && am.getMode() == AudioManager.MODE_IN_COMMUNICATION;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static final Set<String> KNOWN_IME = new HashSet<>();
@@ -622,6 +804,108 @@ public final class GuardianCore {
         return prefs(ctx).getLong("last_rat_fg", 0);
     }
 
+    public static void stampVoip(Context ctx, String pkg) {
+        prefs(ctx).edit().putLong("last_voip_fg", System.currentTimeMillis())
+                .putString("last_voip_pkg", pkg == null ? "" : pkg).apply();
+    }
+
+    public static long lastVoip(Context ctx) {
+        return prefs(ctx).getLong("last_voip_fg", 0);
+    }
+
+    public static String lastVoipPkg(Context ctx) {
+        return prefs(ctx).getString("last_voip_pkg", "");
+    }
+
+    public static void stampCapturePrompt(Context ctx) {
+        prefs(ctx).edit().putLong("last_capture_prompt", System.currentTimeMillis()).apply();
+    }
+
+    public static long lastCapturePrompt(Context ctx) {
+        return prefs(ctx).getLong("last_capture_prompt", 0);
+    }
+
+    // --- Clipboard watch (transient read only; content is never stored, only its SHA-256 for dedup) ---
+    private static volatile ClipboardManager clipManagerRef = null;
+    private static volatile ClipboardManager.OnPrimaryClipChangedListener clipListenerRef = null;
+
+    public static synchronized void registerClipboardWatch(Context ctx) {
+        try {
+            if (clipListenerRef != null) return;
+            final Context app = ctx.getApplicationContext();
+            ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) return;
+            ClipboardManager.OnPrimaryClipChangedListener listener = () -> handleClipboard(app);
+            cm.addPrimaryClipChangedListener(listener);
+            clipManagerRef = cm;
+            clipListenerRef = listener;
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static synchronized void unregisterClipboardWatch(Context ctx) {
+        try {
+            if (clipManagerRef != null && clipListenerRef != null) {
+                clipManagerRef.removePrimaryClipChangedListener(clipListenerRef);
+            }
+        } catch (Exception ignored) {
+        }
+        clipManagerRef = null;
+        clipListenerRef = null;
+    }
+
+    private static String sha256HexOfText(String text) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02X", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static void handleClipboard(Context ctx) {
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return;
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return;
+            CharSequence cs = clip.getItemAt(0).coerceToText(ctx);
+            if (cs == null) return;
+            String text = cs.toString();
+            String kind = clipboardRiskKind(text);
+            if (kind == null) return;
+            String hash = sha256HexOfText(text.trim());
+            SharedPreferences p = prefs(ctx);
+            long now = System.currentTimeMillis();
+            if (!hash.isEmpty() && hash.equals(p.getString("last_clip_hash", ""))
+                    && now - p.getLong("last_clip_hash_at", 0) < ALERT_COOLDOWN_MS) {
+                return;
+            }
+            if (!hash.isEmpty()) {
+                p.edit().putString("last_clip_hash", hash).putLong("last_clip_hash_at", now).apply();
+            }
+            String label;
+            if ("LINK".equals(kind)) label = "رابط يقلّد جهة رسمية أو رابط مختصر مشبوه";
+            else if ("IBAN".equals(kind)) label = "رقم حساب كامل بصيغة IBAN صحيحة التحقق";
+            else label = "رقم بطاقة محتمل (13–19 رقماً ببصمة Luhn صحيحة)";
+            long ratT = lastRat(ctx);
+            long voipT = lastVoip(ctx);
+            boolean risky = callActive || isVoipAudioActive(ctx)
+                    || withinWindow(ratT, now, CTX_WINDOW_MS) || withinWindow(voipT, now, CTX_WINDOW_MS);
+            String body = "نسختَ للتو " + label + ". الحافظة تُقرأ من تطبيقات أخرى وتُسرَّق بصمت — "
+                    + "لا تلصقها في أي صفحة أو محادثة، وامسح الحافظة بعد الاستعمال المشروع. "
+                    + "لم يُخزَّن محتوى الحافظة (بصمتها فقط لكبت التكرار).";
+            if (risky) {
+                body += " سياقك الحالي أخطر: مكالمة أو تطبيق تحكم/مكالمات قريب — أغلق المكالمة ولا تنفّذ أي تحويلة الآن.";
+            }
+            alertCooldown(ctx, "clip_" + kind, "تنبيه: محتوى حساس في الحافظة", body, ALERT_COOLDOWN_MS);
+        } catch (Exception ignored) {
+        }
+    }
+
     public static boolean isBank(String pkg) {
         return PKG_BARIDIMOB.equals(pkg) || PKG_ECCP.equals(pkg);
     }
@@ -692,6 +976,28 @@ public final class GuardianCore {
                     unkN.add(pkg);
                 }
                 out.add("تطبيقات تقرأ الإشعارات لأطراف أخرى (راجعها — قد تقرأ رموزاً): " + (unkN.isEmpty() ? "لا شيء غريب" : unkN.toString()));
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            String autofillPkg = autofillServicePackage(ctx);
+            if (autofillPkg == null) {
+                out.add("خدمة الملء التلقائي الافتراضية: (غير مضبوطة)");
+            } else if (isKnownAutofillPackage(ctx, autofillPkg)) {
+                out.add("خدمة الملء التلقائي الافتراضية: " + autofillPkg + " (معروفة/نظام)");
+            } else {
+                out.add("خدمة الملء التلقائي الافتراضية: " + autofillPkg + " — راجعها: خدمة ملء غريبة قد تقرأ حقول البنك والبطاقات");
+                risks.add("خدمة ملء تلقائي غير معروفة: " + autofillPkg + " — بدّلها من إعدادات الملء التلقائي إلى خدمة النظام إن لم تعرفها");
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            String proxy = globalProxyHostPort(ctx);
+            out.add("بروكسي النظام العام: " + (proxy.isEmpty()
+                    ? "غير مضبوط ظاهراً"
+                    : "مفعّل (" + proxy + ") — بروكسي غريب قد يمرّر أو يفكّ حركة البنك، راجعه ولا تنفّذ تحويلة حتى يزول"));
+            if (!proxy.isEmpty()) {
+                risks.add("بروكسي نظام عام مفعّل (" + proxy + ") — إن لم تضبطه أنت فاعتبر الجهاز مخترقاً وراجعه فوراً");
             }
         } catch (Exception ignored) {
         }
@@ -768,6 +1074,19 @@ public final class GuardianCore {
         lines.add("قفل شاشة الهاتف: " + (isDeviceSecure(ctx) ? "موجود (بصمة/رقم/نمط)" : "ضعيف أو غائب — فعّل قفلاً قوياً من إعدادات الأمان"));
         String netKind = networkKind(ctx);
         lines.add("الشبكة الحالية: " + netKind + ("VPN مفعّل".equals(netKind) ? " — لا تنفّذ عمليات بنكية عبر VPN غريب" : ""));
+        String proxy = globalProxyHostPort(ctx);
+        lines.add("بروكسي النظام العام: " + (proxy.isEmpty()
+                ? "غير مضبوط ظاهراً"
+                : "مفعّل (" + proxy + ") — راجعه ولا تنفّذ تحويلة عبر بروكسي غريب"));
+        String afPkg = autofillServicePackage(ctx);
+        lines.add("خدمة الملء الافتراضية: " + (afPkg == null ? "(غير مضبوطة)"
+                : afPkg + (isKnownAutofillPackage(ctx, afPkg) ? " (معروفة)" : " — راجعها، خدمة ملء غريبة قد تقرأ الحقول")));
+        lines.add("مراقبة الحافظة: مسجلة ما دامت خدمة الوصول تعمل (أندرويد قد يقيّد قراءة الخلفية) — المحتوى لا يُخزَّن، بصمته Hash فقط");
+        lines.add("سياق المكالمة: هاتفية " + (callActive ? "نشطة الآن" : "غير نشطة")
+                + " | إنترنت: " + (withinWindow(lastVoip(ctx), System.currentTimeMillis(), CTX_WINDOW_MS)
+                        ? "تطبيق مكالمات (" + lastVoipPkg(ctx) + ") قريب" : "لا شيء قريب")
+                + " | صوت مكالمة: " + (isVoipAudioActive(ctx) ? "نشط" : "لا")
+                + " | طلب مشاركة شاشة قريب: " + (withinWindow(lastCapturePrompt(ctx), System.currentTimeMillis(), CTX_WINDOW_MS) ? "نعم — تحقق" : "لا")); 
         List<String> devRisks = deviceRiskIndicators(ctx);
         lines.add("مؤشرات متقدمة (Root/USB): " + (devRisks.isEmpty()
                 ? "لا شيء ظاهر — كشف Root الكامل مستحيل لتطبيق عادي"

@@ -27,6 +27,22 @@ public class GuardianA11yFull extends AccessibilityService {
         if (GuardianCore.RAT_PACKAGES.contains(pkg)) {
             GuardianCore.stampRat(this);
         }
+        if (GuardianCore.isVoipPackage(pkg)) {
+            GuardianCore.stampVoip(this, pkg);
+        }
+        if (pkg.startsWith("com.android.systemui")
+                && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                    || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
+            String et = eventText(e);
+            if (GuardianCore.looksLikeCapturePrompt(et)) {
+                GuardianCore.stampCapturePrompt(this);
+                if (lastBankPkg != null && System.currentTimeMillis() - lastBankSeenMs < GuardianCore.CTX_WINDOW_MS) {
+                    GuardianCore.alertCooldown(this, "captureprompt", "تنبيه: طلب مشاركة/بث شاشة من النظام",
+                            "ظهر طلب بثّ أو مشاركة شاشة من النظام أثناء فتح البنك (كشف تجريبي من نص الحوار). إن لم تطلبه بنفسك فألغِه فوراً ولا تشارك الشاشة مع أي «دعم» — مشاركة الشاشة تعني رؤية أرقامك ورموزك.",
+                            GuardianCore.ALERT_COOLDOWN_MS);
+                }
+            }
+        }
         if (bank) {
             lastBankSeenMs = System.currentTimeMillis();
             lastBankPkg = pkg;
@@ -92,6 +108,34 @@ public class GuardianA11yFull extends AccessibilityService {
                         "شبكة VPN مفعّلة أثناء فتح التطبيق المالي. إن لم تكن أنت من فعّلها فقد تمرّ عملياتك عبر خادم غريب — عطّل VPN أو بدّل إلى بيانات الهاتف قبل أي تحويلة.",
                         10 * 60 * 1000);
             }
+            String proxyNow = GuardianCore.globalProxyHostPort(this);
+            if (!proxyNow.isEmpty()) {
+                GuardianCore.alertCooldown(this, "proxy_bank", "تنبيه سياقي من الحارس",
+                        "بروكسي نظام عام مفعّل (" + proxyNow + ") أثناء فتح التطبيق المالي. بروكسي غريب قد يمرّر أو يفكّ حركة البنك — ألغِ البروكسي من إعدادات الشبكة أو بدّل إلى بيانات الهاتف قبل أي تحويلة.",
+                        10 * 60 * 1000);
+            }
+            String afNow = GuardianCore.autofillServicePackage(this);
+            if (afNow != null && !GuardianCore.isKnownAutofillPackage(this, afNow)) {
+                GuardianCore.alertCooldown(this, "autofill_svc", "تنبيه: خدمة ملء تلقائي غريبة",
+                        "خدمة الملء التلقائي الافتراضية الحالية (" + afNow + ") ليست من خدمات النظام المعروفة. خدمة ملء خبيثة قد تقرأ كل الحقول بما فيها البطاقة والرمز — بدّلها من إعدادات النظام إلى خدمة النظام قبل إدخال أي سرّ.",
+                        10 * 60 * 1000);
+            }
+            long voipT = GuardianCore.lastVoip(this);
+            boolean voipRecent = GuardianCore.withinWindow(voipT, System.currentTimeMillis(), GuardianCore.CTX_WINDOW_MS);
+            boolean audioVoip = GuardianCore.isVoipAudioActive(this);
+            if (voipRecent || audioVoip) {
+                String detail = audioVoip
+                        ? "صوت مكالمة إنترنت نشط الآن على الجهاز"
+                        : "تطبيق مكالمات إنترنت (" + GuardianCore.lastVoipPkg(this) + ") كان مفتوحاً قبل قليل";
+                GuardianCore.alertCooldown(this, "voip2", "تنبيه سياقي من الحارس",
+                        detail + " أثناء فتح التطبيق المالي. المحتالون يستعملون مكالمات واتساب/تليغرام للضغط عليك لتنفيذ تحويلة — بريد الجزائر لا يطلب أبداً رمز OTP أو PIN هاتفياً. أغلق المكالمة إن طلب منك أحدهم سرّاً، ولا تنفّذ شيئاً تحت الضغط.",
+                        10 * 60 * 1000);
+            }
+            if (GuardianCore.withinWindow(GuardianCore.lastCapturePrompt(this), System.currentTimeMillis(), GuardianCore.CTX_WINDOW_MS)) {
+                GuardianCore.alertCooldown(this, "capturebank", "تنبيه: طلب مشاركة شاشة قريب",
+                        "ظهر طلب مشاركة/بث شاشة من النظام قبل فتح البنك مباشرة (كشف تجريبي). إن لم تطلبه بنفسك فلا تشارك الشاشة أبداً مع «دعم» — شارك الشاشة تُسرق أرقامك ورموزك أمام عينيك.",
+                        10 * 60 * 1000);
+            }
             // Enumeration ALWAYS off the callback thread (measured: ~5s stalls on secure bank windows).
             exec.execute(() -> checkOverlay(pkg));
         }
@@ -129,8 +173,12 @@ public class GuardianA11yFull extends AccessibilityService {
             }
             if (sawAutofill) {
                 long ratT = GuardianCore.lastRat(this);
+                long nowMs = System.currentTimeMillis();
                 boolean riskyCtx = GuardianCore.callActive
-                        || (ratT > 0 && System.currentTimeMillis() - ratT < 5 * 60 * 1000);
+                        || GuardianCore.isVoipAudioActive(this)
+                        || GuardianCore.withinWindow(GuardianCore.lastVoip(this), nowMs, GuardianCore.CTX_WINDOW_MS)
+                        || GuardianCore.withinWindow(GuardianCore.lastCapturePrompt(this), nowMs, GuardianCore.CTX_WINDOW_MS)
+                        || (ratT > 0 && nowMs - ratT < 5 * 60 * 1000);
                 if (riskyCtx) {
                     GuardianCore.alertCooldown(this, "autofill_ctx", "تنبيه: لا تملأ الحقول الآن",
                             "تظهر بطاقة ملء تلقائي من النظام لكن سياقك الحالي خطير (مكالمة أو تطبيق تحكم عن بعد قريب). لا تدخل كلمة سر ولا رمز OTP الآن — أغلق المكالمة/الجلسة أولاً.",
@@ -141,10 +189,25 @@ public class GuardianA11yFull extends AccessibilityService {
         }
     }
 
+    private static String eventText(AccessibilityEvent e) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            if (e.getText() != null) {
+                for (CharSequence cs : e.getText()) {
+                    if (cs != null) sb.append(cs).append(' ');
+                }
+            }
+            if (e.getContentDescription() != null) sb.append(e.getContentDescription());
+        } catch (Exception ignored) {
+        }
+        return sb.toString();
+    }
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
         appCtx = getApplicationContext();
+        GuardianCore.registerClipboardWatch(this);
         try {
             if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     && android.os.Build.VERSION.SDK_INT >= 31) {
@@ -184,6 +247,7 @@ public class GuardianA11yFull extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        GuardianCore.unregisterClipboardWatch(this);
         exec.shutdown();
         super.onDestroy();
     }

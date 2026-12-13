@@ -345,6 +345,7 @@ public class MainActivity extends Activity {
         boolean fr = L.isFr(this);
         getWindow().getDecorView().setLayoutDirection(fr ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         GuardianCore.trialFirstSeen(this);
+        GuardianCore.registerClipboardWatch(this);
 
         LinearLayout rootCol = new LinearLayout(this);
         rootCol.setOrientation(LinearLayout.VERTICAL);
