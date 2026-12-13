@@ -34,10 +34,10 @@ import java.util.Set;
 public final class GuardianCore {
     public static final String PKG_BARIDIMOB = "ru.bpc.mobilebank.bpc";
     public static final String PKG_ECCP = "dz.poste.eccp";
-    public static final String PIN_BARIDIMOB = "1BB7D37D8E38A69CBAAB9D265681FB31AB882FFF FF875A47421B7EAB47F1B2".replace(" ", "");
-    // Stored BaridiMob pin is 62 hex chars (2 dropped in original capture): mismatch alerts for
-    // this package stay audit-only until the full 64-char hash is confirmed from a Play-installed copy.
-    public static final boolean PIN_BARIDIMOB_SUSPECT = true;
+    public static final String PIN_BARIDIMOB = "1BB7D37D8E38A69CBACAAB9D265681FB31AB882FFFFF875A47421B7EAB47F1B2";
+    // Full 64-char hash confirmed 2026-12-13 from owner's Play-installed copy (audit screenshot):
+    // the earlier 62-char stored pin had dropped "CA" after position 18 during phase-0 capture.
+    public static final boolean PIN_BARIDIMOB_SUSPECT = false;
     public static final String PIN_ECCP = "43EA3BD12975F389B7B743A3712C06ECE4465263D9AE08E0140FE1C129717280".replace(" ", "");
 
     public static final Set<String> RAT_PACKAGES = new HashSet<>();
