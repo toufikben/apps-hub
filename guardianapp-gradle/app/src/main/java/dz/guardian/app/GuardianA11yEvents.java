@@ -12,6 +12,8 @@ public class GuardianA11yEvents extends AccessibilityService {
             GuardianCore.stampRat(this);
         } else if (GuardianCore.isScreenCapableCached(this, pkg)) {
             GuardianCore.stampRat(this);
+        } else if (GuardianCore.isRecentInstallCached(this, pkg)) {
+            GuardianCore.stampRat(this);
         }
         if (GuardianCore.isVoipPackage(pkg)) {
             GuardianCore.stampVoip(this, pkg);

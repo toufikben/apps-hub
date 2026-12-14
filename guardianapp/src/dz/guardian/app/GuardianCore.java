@@ -402,7 +402,13 @@ public final class GuardianCore {
         for (String w : CAPTURE_PROMPT_WORDS) {
             if (low.contains(w)) return true;
         }
-        return false;
+        // Proximity rule (wording-proof): a screen word near a sharing/casting word.
+        String[] screenWords = {"شاشة", "شاشةك", "screen", "écran", "ecran"};
+        String[] shareWords = {"مشاركة", "بث", "عرض", "cast", "share", "sharing", "partager", "diffuser", "partage", "diffusion", "projection", "mirror"};
+        boolean sw = false, sh = false;
+        for (String w : screenWords) if (low.contains(w)) { sw = true; break; }
+        for (String w : shareWords) if (low.contains(w)) { sh = true; break; }
+        return sw && sh;
     }
 
     public static boolean isProxyConfigured(String host, String portStr) {
@@ -482,8 +488,36 @@ public final class GuardianCore {
         }
     }
 
+    // A keyboard installed from Play Store with no SMS/overlay/boot requests is
+    // behaviorally clean whatever its brand — trust the profile, not a name list.
+    public static boolean imeInstallerTrusted(String installerPkg, String[] perms) {
+        if (!"com.android.vending".equals(installerPkg)) return false;
+        if (perms != null) {
+            for (String p : perms) {
+                if (p != null && (p.contains("READ_SMS") || p.contains("RECEIVE_SMS")
+                        || p.contains("SYSTEM_ALERT_WINDOW") || p.contains("RECEIVE_BOOT_COMPLETED"))) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     public static boolean isKnownImePackage(Context c, String pkg) {
-        return isKnownImePackage(pkg) || isSystemApp(c, pkg);
+        if (isKnownImePackage(pkg) || isSystemApp(c, pkg)) return true;
+        if (c == null || pkg == null) return false;
+        String p = pkg;
+        int s = p.indexOf('/');
+        if (s > 0) p = p.substring(0, s);
+        try {
+            PackageManager pm = c.getPackageManager();
+            String installer = installerOf(pm, p);
+            if (!"com.android.vending".equals(installer)) return false;
+            PackageInfo pi = pm.getPackageInfo(p, PackageManager.GET_PERMISSIONS);
+            return imeInstallerTrusted(installer, pi == null ? null : pi.requestedPermissions);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public static boolean isTrustedKnownPackage(Context c, String pkg) {
@@ -732,6 +766,7 @@ public final class GuardianCore {
                     try {
                         PackageInfo pi2 = pm.getPackageInfo(ai.packageName, PackageManager.GET_PERMISSIONS);
                         if (requestsRebootPermission(pi2.requestedPermissions)) cur.add("B:" + ai.packageName);
+                        if (hasDangerousCombo(pi2.requestedPermissions)) cur.add("D:" + ai.packageName);
                         if (pi2.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
                             String lab = String.valueOf(pm.getApplicationLabel(ai));
                             if (isBankLabelMimic(lab, ai.packageName)) cur.add("L:" + ai.packageName);
@@ -781,6 +816,10 @@ public final class GuardianCore {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
                             "وُجد تطبيق مثبت يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
+                } else if (id.startsWith("D:")) {
+                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
+                            "وُجد تطبيق مثبت حديثاً يجمع صلاحيات خطرة (رسائل/سجل مكالمات + ظهور فوق التطبيقات أو بدء تلقائي): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
+                            10 * 60 * 1000, pkg);
                 } else {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
                             "وُجد تطبيق بث مثبت: " + displayName(ctx, pkg) + "، من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
@@ -828,6 +867,18 @@ public final class GuardianCore {
                         "ثُبّت للتو تطبيق يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayNameForAlert(labNow, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                         10 * 60 * 1000, pkg);
                 return;
+            }
+            try {
+                PackageInfo piNow = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS);
+                if (piNow != null && hasDangerousCombo(piNow.requestedPermissions)
+                        && !isTrustedKnownPackage(ctx, pkg)) {
+                    alertCooldownApp(ctx, "dangerinstall_" + pkg, "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
+                            "ثُبّت للتو تطبيق يجمع صلاحيات خطرة (رسائل/سجل مكالمات + ظهور فوق التطبيقات أو بدء تلقائي): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
+                            10 * 60 * 1000, pkg);
+                    stampRat(ctx);
+                    return;
+                }
+            } catch (Exception ignored) {
             }
             if (isStreamSuspectApp(ctx, ai)) {
                 String label = String.valueOf(pm.getApplicationLabel(ai));
@@ -1113,9 +1164,48 @@ public final class GuardianCore {
 
     public static boolean isBankLabelMimic(String labelLower, String pkg) {
         if (pkg == null || labelLower == null || isBank(pkg)) return false;
-        String l = labelLower.toLowerCase(java.util.Locale.ROOT);
-        return l.contains("baridimob") || l.contains("بريدي")
-                || l.contains("eccp") || l.contains("الذهبية") || l.contains("edahabia");
+        String l = normalizeConfusables(labelLower.toLowerCase(java.util.Locale.ROOT));
+        if (l.contains("baridimob") || l.contains("بريدي")
+                || l.contains("eccp") || l.contains("الذهبية") || l.contains("edahabia")) return true;
+        // Fuzzy: spacing tricks ("Baridi Mob") and one-letter variants ("Baridim0b" normalized above).
+        String slug = l.replaceAll("[^a-z0-9\u0600-\u06FF]+", " ");
+        String joined = slug.replace(" ", "");
+        if (joined.contains("baridimob") || joined.contains("edahabia")) return true;
+        for (String part : slug.split(" ")) {
+            if (part.length() < 5) continue;
+            if (editDistance(part, "baridimob") <= 1 || editDistance(part, "edahabia") <= 1) return true;
+        }
+        return false;
+    }
+
+    public static boolean hasDangerousCombo(String[] perms) {
+        if (perms == null) return false;
+        boolean sms = false, persist = false;
+        for (String p : perms) {
+            if (p == null) continue;
+            if (p.contains("READ_SMS") || p.contains("RECEIVE_SMS") || p.contains("READ_CALL_LOG")) sms = true;
+            if (p.contains("SYSTEM_ALERT_WINDOW") || p.contains("RECEIVE_BOOT_COMPLETED")) persist = true;
+        }
+        return sms && persist;
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> recentCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static boolean isRecentInstallCached(Context ctx, String pkg) {
+        if (pkg == null || pkg.equals(ctx.getPackageName()) || isBank(pkg)) return false;
+        Boolean hit = recentCache.get(pkg);
+        if (hit != null) return hit;
+        boolean recent = false;
+        try {
+            if (!isSystemApp(ctx, pkg) && !isTrustedKnownPackage(ctx, pkg)) {
+                PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, 0);
+                recent = pi != null && pi.firstInstallTime > System.currentTimeMillis() - 7L * 24 * 3600 * 1000;
+            }
+        } catch (Exception ignored) {
+        }
+        recentCache.put(pkg, recent);
+        return recent;
     }
 
     private static final String[] FAKE_BANK_URGENCY = {

@@ -106,6 +106,16 @@ public class LogicTest {
         check("linkscore-official", !GuardianCore.isSuspiciousLinkText("https://www.poste.dz/login"));
         check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
         check("clip-suspicious-link2", "LINK".equals(GuardianCore.clipboardRiskKind("رابطي https://secure-login.dzpost.xyz/verify")));
+        check("ime-play-clean", GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.INTERNET"}));
+        check("ime-play-sms", !GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.READ_SMS"}));
+        check("ime-other-clean", !GuardianCore.imeInstallerTrusted("com.example.store", new String[]{"android.permission.INTERNET"}));
+        check("capture-proximity-ar", GuardianCore.looksLikeCapturePrompt("هل تريد عرض شاشتك على هذا الجهاز؟"));
+        check("capture-benign-screen", !GuardianCore.looksLikeCapturePrompt("شاشة الهاتف كبيرة ومريحة"));
+        check("mimic-spaced", GuardianCore.isBankLabelMimic("Baridi Mob", "com.example.x"));
+        check("mimic-zero", GuardianCore.isBankLabelMimic("Baridim0b", "com.example.x"));
+        check("combo-sms-overlay", GuardianCore.hasDangerousCombo(new String[]{"android.permission.READ_SMS", "android.permission.SYSTEM_ALERT_WINDOW"}));
+        check("combo-sms-only", !GuardianCore.hasDangerousCombo(new String[]{"android.permission.READ_SMS"}));
+        check("combo-null", !GuardianCore.hasDangerousCombo(null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
