@@ -108,6 +108,7 @@ public class MainActivity extends Activity {
     private int page = 0;
     private int shownCount = 0;
     private boolean trialPromptShown = false;
+    private boolean pageShownOnce = false;
     private Bitmap qrBitmap = null;
     private boolean qrTried = false;
 
@@ -349,7 +350,10 @@ public class MainActivity extends Activity {
         boolean fr = L.isFr(this);
         getWindow().getDecorView().setLayoutDirection(fr ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         GuardianCore.trialFirstSeen(this);
-        GuardianCore.registerClipboardWatch(this);
+        handler.postDelayed(() -> {
+            GuardianCore.registerClipboardWatch(this);
+            HealthJobService.schedule(this);
+        }, 1500);
 
         LinearLayout rootCol = new LinearLayout(this);
         rootCol.setOrientation(LinearLayout.VERTICAL);
@@ -429,7 +433,6 @@ public class MainActivity extends Activity {
         showPage(0);
 
         setContentView(rootCol);
-        HealthJobService.schedule(this);
     }
 
     private LinearLayout buildNavBar() {
@@ -504,10 +507,17 @@ public class MainActivity extends Activity {
         pageSettings.setVisibility(p == 2 ? View.VISIBLE : View.GONE);
         pageTips.setVisibility(p == 3 ? View.VISIBLE : View.GONE);
         LinearLayout shown = (p == 0 ? pageHome : (p == 1 ? pagePerms : (p == 3 ? pageTips : pageSettings)));
-        shown.setAlpha(0f);
-        shown.setTranslationX(L.isFr(this) ? dp(24) : -dp(24));
-        shown.animate().alpha(1f).translationX(0f).setDuration(220).start();
-        staggerIn(shown);
+        if (!pageShownOnce) {
+            // First frame: no entrance animations (they read as freeze on slower devices).
+            pageShownOnce = true;
+            shown.setAlpha(1f);
+            shown.setTranslationX(0f);
+        } else {
+            shown.setAlpha(0f);
+            shown.setTranslationX(L.isFr(this) ? dp(24) : -dp(24));
+            shown.animate().alpha(1f).translationX(0f).setDuration(220).start();
+            staggerIn(shown);
+        }
         for (int i = 0; i < navBtns.length; i++) {
             Button b = navBtns[i];
             if (b == null) continue;
