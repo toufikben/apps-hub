@@ -49,5 +49,6 @@ adb shell cmd notification post -t "Test2" guardian_sim2 "https://baridimob-upda
 sleep 3
 adb shell dumpsys notification | grep -i "dz.guardian" | tail -5
 bash guardianapp/ci_fakes.sh || exit 1
+bash guardianapp/ci_checks.sh || exit 1
 bash guardianapp/ci_shots.sh || true
 echo "SMOKE_DONE"
