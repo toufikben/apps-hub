@@ -770,6 +770,7 @@ public final class GuardianCore {
                         if (pi2.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
                             String lab = String.valueOf(pm.getApplicationLabel(ai));
                             if (isBankLabelMimic(lab, ai.packageName)) cur.add("L:" + ai.packageName);
+                            if (iconMatchesOfficialBank(ctx, ai.packageName)) cur.add("I:" + ai.packageName);
                         }
                     } catch (Exception ignored) {
                     }
@@ -815,6 +816,10 @@ public final class GuardianCore {
                 } else if (id.startsWith("L:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
                             "وُجد تطبيق مثبت يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
+                            10 * 60 * 1000, pkg);
+                } else if (id.startsWith("I:")) {
+                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: أيقونة تطابق أيقونة البنك الرسمي",
+                            "وُجد تطبيق مثبت حديثاً أيقونته مطابقة تقريباً لأيقونة البنك الرسمي لكنه ليس هو: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("D:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
@@ -865,6 +870,12 @@ public final class GuardianCore {
             if (isBankLabelMimic(labNow, pkg)) {
                 alertCooldownApp(ctx, "mimicinstall_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
                         "ثُبّت للتو تطبيق يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayNameForAlert(labNow, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
+                        10 * 60 * 1000, pkg);
+                return;
+            }
+            if (iconMatchesOfficialBank(ctx, pkg)) {
+                alertCooldownApp(ctx, "iconinstall_" + pkg, "تنبيه خطير: أيقونة تطابق أيقونة البنك الرسمي",
+                        "ثُبّت للتو تطبيق أيقونته مطابقة تقريباً لأيقونة البنك الرسمي لكنه ليس هو: " + displayNameForAlert(labNow, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                         10 * 60 * 1000, pkg);
                 return;
             }
@@ -1224,6 +1235,65 @@ public final class GuardianCore {
         return false;
     }
 
+    // Perceptual icon fingerprint (average hash): catches bank clones that copied the
+    // official icon even when they changed their display name completely.
+    public static long averageHashFromGray(int[] gray64) {
+        if (gray64 == null || gray64.length != 64) return 0L;
+        int sum = 0;
+        for (int v : gray64) sum += v;
+        int avg = sum / 64;
+        long bits = 0;
+        for (int i = 0; i < 64; i++) {
+            if (gray64[i] >= avg) bits |= (1L << i);
+        }
+        return bits;
+    }
+
+    public static int hammingDistance(long a, long b) {
+        return Long.bitCount(a ^ b);
+    }
+
+    public static boolean iconNearlyIdentical(long a, long b) {
+        return hammingDistance(a, b) <= 6;
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> officialIconHashes =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Long iconAverageHash(Context ctx, String pkg) {
+        try {
+            Bitmap b = appIconBitmap(ctx, pkg);
+            if (b == null) return null;
+            Bitmap small = Bitmap.createScaledBitmap(b, 8, 8, true);
+            int[] px = new int[64];
+            small.getPixels(px, 0, 8, 0, 0, 8, 8);
+            int[] gray = new int[64];
+            for (int i = 0; i < 64; i++) {
+                int c = px[i];
+                int r = (c >> 16) & 255, g = (c >> 8) & 255, bl = c & 255;
+                gray[i] = (r * 299 + g * 587 + bl * 114) / 1000;
+            }
+            return averageHashFromGray(gray);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static boolean iconMatchesOfficialBank(Context ctx, String pkg) {
+        if (ctx == null || pkg == null || isBank(pkg)) return false;
+        Long cand = iconAverageHash(ctx, pkg);
+        if (cand == null) return false;
+        for (String official : new String[]{PKG_BARIDIMOB, PKG_ECCP}) {
+            Long off = officialIconHashes.get(official);
+            if (off == null) {
+                off = iconAverageHash(ctx, official);
+                if (off != null) officialIconHashes.put(official, off);
+            }
+            if (off != null && iconNearlyIdentical(off, cand)) return true;
+        }
+        return false;
+    }
+
     public static boolean requestsRebootPermission(String[] perms) {
         if (perms == null) return false;
         for (String p : perms) {
@@ -1568,6 +1638,7 @@ public final class GuardianCore {
             List<String> bootUnknown = new ArrayList<>();
             List<String> rebootReq = new ArrayList<>();
             List<String> mimics = new ArrayList<>();
+            List<String> iconMimics = new ArrayList<>();
             List<String> owners = new ArrayList<>();
             int bootCount = 0;
             for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
@@ -1597,6 +1668,12 @@ public final class GuardianCore {
                             if (isBankLabelMimic(lab, ai.packageName)) mimics.add(displayName(ctx, ai.packageName));
                         } catch (Exception ignored) {
                         }
+                        try {
+                            if (iconMimics.size() < 6 && iconMatchesOfficialBank(ctx, ai.packageName)) {
+                                iconMimics.add(displayName(ctx, ai.packageName));
+                            }
+                        } catch (Exception ignored) {
+                        }
                     }
                     if (!isSys && owners.size() < 6) {
                         try {
@@ -1614,6 +1691,10 @@ public final class GuardianCore {
             if (!mimics.isEmpty()) {
                 out.add("تطبيقات تحمل اسم بنك لكنها ليست البنك الرسمي (احذفها): " + mimics.toString());
                 risks.add("تطبيق يقلّد اسم البنك: " + mimics.toString());
+            }
+            if (!iconMimics.isEmpty()) {
+                out.add("تطبيقات أيقونتها مطابقة تقريباً لأيقونة البنك الرسمي لكنها ليست هو (احذفها): " + iconMimics.toString());
+                risks.add("تطبيق بأيقونة بنك رسمي مقلدة: " + iconMimics.toString());
             }
             if (!owners.isEmpty()) {
                 out.add("تطبيقات بصلاحية مالك الجهاز/الملف (تحكم كامل بالهاتف — راجعها): " + owners.toString());

@@ -116,6 +116,17 @@ public class LogicTest {
         check("combo-sms-overlay", GuardianCore.hasDangerousCombo(new String[]{"android.permission.READ_SMS", "android.permission.SYSTEM_ALERT_WINDOW"}));
         check("combo-sms-only", !GuardianCore.hasDangerousCombo(new String[]{"android.permission.READ_SMS"}));
         check("combo-null", !GuardianCore.hasDangerousCombo(null));
+        int[] all128 = new int[64];
+        java.util.Arrays.fill(all128, 128);
+        int[] half = new int[64];
+        for (int i = 0; i < 32; i++) half[i] = 255;
+        int[] halfInv = new int[64];
+        for (int i = 32; i < 64; i++) halfInv[i] = 255;
+        check("ahash-uniform", GuardianCore.averageHashFromGray(all128) == -1L);
+        check("ahash-distance64", GuardianCore.hammingDistance(GuardianCore.averageHashFromGray(half), GuardianCore.averageHashFromGray(halfInv)) == 64);
+        check("ahash-near-self", GuardianCore.iconNearlyIdentical(GuardianCore.averageHashFromGray(half), GuardianCore.averageHashFromGray(half)));
+        check("ahash-far", !GuardianCore.iconNearlyIdentical(GuardianCore.averageHashFromGray(half), GuardianCore.averageHashFromGray(halfInv)));
+        check("ahash-null", GuardianCore.averageHashFromGray(null) == 0L);
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
