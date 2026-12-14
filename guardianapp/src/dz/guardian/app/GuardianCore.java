@@ -27,6 +27,7 @@ import android.net.NetworkCapabilities;
 import android.media.AudioManager;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
 import android.util.Base64;
 
 import java.security.KeyFactory;
@@ -658,8 +659,10 @@ public final class GuardianCore {
                     } catch (Exception ignored) {
                     }
                     try {
-                        String lab = String.valueOf(pm.getApplicationLabel(ai));
-                        if (isBankLabelMimic(lab, ai.packageName)) cur.add("L:" + ai.packageName);
+                        if (ai.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
+                            String lab = String.valueOf(pm.getApplicationLabel(ai));
+                            if (isBankLabelMimic(lab, ai.packageName)) cur.add("L:" + ai.packageName);
+                        }
                     } catch (Exception ignored) {
                     }
                 }
@@ -1147,13 +1150,29 @@ public final class GuardianCore {
     private static void handleClipboard(Context ctx) {
         try {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm == null || !cm.hasPrimaryClip()) return;
+            if (cm == null) return;
+            boolean has = false;
+            try {
+                has = cm.hasPrimaryClip();
+            } catch (Exception e) {
+                Log.i("GuardianClip", "hasPrimaryClip blocked: " + e.getClass().getSimpleName());
+                return;
+            }
+            Log.i("GuardianClip", "event fired has=" + has);
+            if (!has) return;
             ClipData clip = cm.getPrimaryClip();
-            if (clip == null || clip.getItemCount() == 0) return;
+            if (clip == null || clip.getItemCount() == 0) {
+                Log.i("GuardianClip", "clip null/empty (platform background restriction?)");
+                return;
+            }
             CharSequence cs = clip.getItemAt(0).coerceToText(ctx);
-            if (cs == null) return;
+            if (cs == null) {
+                Log.i("GuardianClip", "item not readable as text");
+                return;
+            }
             String text = cs.toString();
             String kind = clipboardRiskKind(text);
+            Log.i("GuardianClip", "read kind=" + kind);
             if (kind == null) return;
             String hash = sha256HexOfText(text.trim());
             SharedPreferences p = prefs(ctx);
@@ -1180,7 +1199,8 @@ public final class GuardianCore {
                 body += " وضعك الحالي أخطر: مكالمة أو تطبيق تحكم/مكالمات قريب — أغلق المكالمة ولا تنفّذ أي تحويلة الآن.";
             }
             alertCooldown(ctx, "clip_" + kind, "تنبيه: محتوى حساس في الحافظة", body, ALERT_COOLDOWN_MS);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.i("GuardianClip", "handler exception: " + e.getClass().getSimpleName());
         }
     }
 
@@ -1382,7 +1402,8 @@ public final class GuardianCore {
                         }
                     }
                     if (!isSys && requestsRebootPermission(rp)) rebootReq.add(displayName(ctx, ai.packageName));
-                    if (!isSys && mimics.size() < 6) {
+                    if (!isSys && mimics.size() < 6
+                            && ai.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
                         try {
                             String lab = String.valueOf(pm.getApplicationLabel(ai));
                             if (isBankLabelMimic(lab, ai.packageName)) mimics.add(displayName(ctx, ai.packageName));

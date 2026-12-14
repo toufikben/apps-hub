@@ -36,6 +36,7 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -62,11 +63,13 @@ public class MainActivity extends Activity {
     private LinearLayout pagePerms;
     private LinearLayout pageTips;
     private boolean tipsBuilt = false;
+    private boolean permsBuilt = false;
+    private boolean settingsBuilt = false;
     private LinearLayout pageSettings;
     private LinearLayout statusBox;
     private LinearLayout permsBox;
     private TextView trialView;
-    private TextView bodyView;
+    private LinearLayout auditBox;
     private TextView pageText;
     private TextView pageDots;
     private TextView countView;
@@ -395,9 +398,9 @@ public class MainActivity extends Activity {
         mainBox = new LinearLayout(this);
         mainBox.setOrientation(LinearLayout.VERTICAL);
         pageHome = buildHomePage();
-        pagePerms = buildPermsPage();
-        pageTips = pageBox(); // built lazily on first open: startup stays fast on full devices
-        pageSettings = buildSettingsPage();
+        pagePerms = pageBox(); // built lazily on first open: startup stays fast on full devices
+        pageTips = pageBox();
+        pageSettings = pageBox();
         mainBox.addView(pageHome);
         mainBox.addView(pagePerms);
         mainBox.addView(pageTips);
@@ -465,20 +468,37 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void moveChildren(LinearLayout from, LinearLayout to) {
+        for (int i = from.getChildCount() - 1; i >= 0; i--) {
+            View ch = from.getChildAt(i);
+            from.removeView(ch);
+            to.addView(ch, 0);
+        }
+    }
+
     private void ensureTipsBuilt() {
         if (tipsBuilt || pageTips == null) return;
         tipsBuilt = true;
-        LinearLayout built = buildTipsPage();
-        for (int i = built.getChildCount() - 1; i >= 0; i--) {
-            View ch = built.getChildAt(i);
-            built.removeView(ch);
-            pageTips.addView(ch, 0);
-        }
+        moveChildren(buildTipsPage(), pageTips);
+    }
+
+    private void ensurePermsBuilt() {
+        if (permsBuilt || pagePerms == null) return;
+        permsBuilt = true;
+        moveChildren(buildPermsPage(), pagePerms);
+    }
+
+    private void ensureSettingsBuilt() {
+        if (settingsBuilt || pageSettings == null) return;
+        settingsBuilt = true;
+        moveChildren(buildSettingsPage(), pageSettings);
     }
 
     private void showPage(int p) {
         if (pageHome == null) return;
         if (p == 3) ensureTipsBuilt();
+        if (p == 1) ensurePermsBuilt();
+        if (p == 2) ensureSettingsBuilt();
         pageHome.setVisibility(p == 0 ? View.VISIBLE : View.GONE);
         pagePerms.setVisibility(p == 1 ? View.VISIBLE : View.GONE);
         pageSettings.setVisibility(p == 2 ? View.VISIBLE : View.GONE);
@@ -523,9 +543,13 @@ public class MainActivity extends Activity {
 
         LinearLayout scan = card(L.t(this, "scan_title"));
         scan.addView(bigBtn(L.t(this, "audit_btn"), true, v -> showAudit()));
-        bodyView = txt(pick("نتائج الفحص ستظهر هنا.", "Les résultats s'afficheront ici."), 13, SUB, false);
-        bodyView.setPadding(0, dp(12), 0, 0);
-        scan.addView(bodyView);
+        auditBox = new LinearLayout(this);
+        auditBox.setOrientation(LinearLayout.VERTICAL);
+        TextView auditHint = txt(pick("نتائج الفحص ستظهر هنا منظمة: التوقيع أولاً، ثم ما يحتاج انتباهك، ثم التفاصيل.",
+                "Les résultats apparaîtront organisés : signatures d'abord, puis points d'attention, puis détails."), 13, SUB, false);
+        auditHint.setPadding(0, dp(12), 0, 0);
+        auditBox.addView(auditHint);
+        scan.addView(auditBox);
         c.addView(scan);
 
         LinearLayout learn = card(L.t(this, "learn_title"));
@@ -937,10 +961,62 @@ public class MainActivity extends Activity {
         }
     }
 
+    private TextView auditChip(String s, int bg) {
+        TextView t = txt(s, 14, TEXT, false);
+        t.setBackground(rounded(bg, 12));
+        t.setPadding(dp(10), dp(8), dp(10), dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(6);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void auditSectionTitle(String s, int color) {
+        TextView t = txt(s, 15, color, true);
+        t.setPadding(0, dp(12), 0, dp(6));
+        auditBox.addView(t);
+    }
+
+    private boolean isDangerLine(String l) {
+        if (l.contains("لا شيء")) return false;
+        return l.contains("تحذير") || l.contains("يقلّد") || l.contains("غير معروفة")
+                || l.contains("غير معروف") || l.contains("احذفها") || l.contains("REBOOT")
+                || l.contains("مشبوه") || l.contains("راجعها") || l.contains("احذفه");
+    }
+
+    private void renderAudit(List<String> lines) {
+        if (auditBox == null) return;
+        auditBox.removeAllViews();
+        List<String> sig = new ArrayList<>();
+        List<String> danger = new ArrayList<>();
+        List<String> rest = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String l = lines.get(i).trim();
+            if (l.isEmpty()) continue;
+            if (i <= 2) sig.add(l);
+            else if (isDangerLine(l)) danger.add(l);
+            else rest.add(l);
+        }
+        auditSectionTitle(pick("توقيع البنكين الرسميين", "Signatures officielles des banques"), ACCENT_DARK);
+        for (String l : sig) {
+            if (l.contains("فحص توقيع")) continue;
+            boolean ok = l.contains("يطابق الرسمي") && !l.contains("تحذير");
+            auditBox.addView(auditChip(l, ok ? Color.rgb(232, 245, 240) : Color.rgb(253, 235, 233)));
+        }
+        if (!danger.isEmpty()) {
+            auditSectionTitle(pick("تحتاج انتباهك", "Points d'attention"), Color.rgb(192, 57, 43));
+            for (String l : danger) auditBox.addView(auditChip(l, Color.rgb(253, 235, 233)));
+        }
+        auditSectionTitle(pick("تفاصيل الجهاز الأخرى", "Autres détails de l'appareil"), ACCENT_DARK);
+        for (String l : rest) auditBox.addView(auditChip(l, Color.rgb(238, 244, 241)));
+    }
+
     private void showAudit() {
-        if (bodyView == null) return;
-        bodyView.setText(pick("جارٍ فحص الجهاز والتوقيع... قد يستغرق ثوانٍ على جهاز ممتلئ بالتطبيقات.",
-                "Analyse de l'appareil en cours... quelques secondes possibles."));
+        if (auditBox == null) return;
+        auditBox.removeAllViews();
+        auditBox.addView(auditChip(pick("جارٍ فحص الجهاز والتوقيع... قد يستغرق ثوانٍ على جهاز ممتلئ بالتطبيقات.",
+                "Analyse de l'appareil en cours... quelques secondes possibles."), Color.rgb(238, 244, 241)));
         final android.content.Context appCtx = getApplicationContext();
         new Thread(() -> {
             // Fresh detection on demand, not only on the next periodic health job.
@@ -948,10 +1024,7 @@ public class MainActivity extends Activity {
             try { GuardianCore.checkInstalledRisksAlert(appCtx); } catch (Exception ignored) { }
             try { GuardianCore.checkCapabilityChangesAlert(appCtx); } catch (Exception ignored) { }
             List<String> lines = GuardianCore.auditPackages(appCtx);
-            StringBuilder sb = new StringBuilder();
-            for (String l : lines) sb.append(l).append("\n");
-            final String text = sb.toString().trim();
-            runOnUiThread(() -> { if (bodyView != null) bodyView.setText(text); });
+            runOnUiThread(() -> renderAudit(lines));
         }).start();
     }
 
