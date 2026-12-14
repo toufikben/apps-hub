@@ -14,6 +14,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.ResolveInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.graphics.Bitmap;
@@ -659,6 +660,21 @@ public final class GuardianCore {
                 }
             } catch (Exception ignored) {
             }
+            try {
+                a11yDeclarersCache = null;
+                capCache.clear();
+                for (String cpkg : accessibilityServicePackages(ctx)) {
+                    if (cpkg.equals(ctx.getPackageName()) || isSystemApp(ctx, cpkg)) continue;
+                    try {
+                        PackageInfo pi4 = pm.getPackageInfo(cpkg, PackageManager.GET_PERMISSIONS);
+                        if (isScreenCapableProfile(true, pi4 == null ? null : pi4.requestedPermissions)) {
+                            cur.add("C:" + cpkg);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            } catch (Exception ignored) {
+            }
             SharedPreferences p = prefs(ctx);
             if (!p.contains("install_risks_prev")) {
                 p.edit().putStringSet("install_risks_prev", cur).apply();
@@ -675,6 +691,10 @@ public final class GuardianCore {
                 } else if (id.startsWith("B:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق يطلب إعادة تشغيل الهاتف",
                             "وُجد تطبيق يطلب إذن إعادة تشغيل الهاتف (REBOOT): " + displayName(ctx, pkg) + ". تطبيق عادي لا يستطيع استعمال هذا الإذن وحده (محمي للنظام)، فوجوده علامة مشبوهة جداً — احذفه إن لم تعرفه." + FIND_APP_HINT,
+                            10 * 60 * 1000, pkg);
+                } else if (id.startsWith("C:")) {
+                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق قادر على رؤية شاشتك والتحكم بها",
+                            "وُجد تطبيق مثبت حديثاً يملك قدرة رؤية الشاشة والتحكم بها (خدمة وصول + ظهور فوق التطبيقات/بدء تلقائي): " + displayName(ctx, pkg) + ". هكذا تعمل تطبيقات مشاركة الشاشة والتحكم عن بعد مهما اختلف اسمها. إن لم تثبّته بنفسك لغرض تعرفه فراجعه واحذفه، ولا تفتح البنك أثناء استخدامه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
@@ -704,6 +724,15 @@ public final class GuardianCore {
                 alertCooldownApp(ctx, "ratinstall_" + pkg, "تنبيه: ثُبّت تطبيق تحكم عن بُعد",
                         "ثُبّت للتو تطبيق تحكم/مشاركة شاشة: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فاحذفه فوراً، ولا تفتح التطبيق المالي أثناء أي جلسة فيه." + FIND_APP_HINT,
                         10 * 60 * 1000, pkg);
+                return;
+            }
+            a11yDeclarersCache = null;
+            capCache.remove(pkg);
+            if (isScreenCapableCached(ctx, pkg) && !isTrustedKnownPackage(ctx, pkg)) {
+                alertCooldownApp(ctx, "capinstall_" + pkg, "تنبيه: تطبيق قادر على رؤية شاشتك والتحكم بها",
+                        "ثُبّت للتو تطبيق يملك قدرة رؤية الشاشة والتحكم بها (خدمة وصول + ظهور فوق التطبيقات/بدء تلقائي): " + displayName(ctx, pkg) + ". هكذا تعمل تطبيقات مشاركة الشاشة والتحكم عن بعد مهما اختلف اسمها. إن لم تثبّته بنفسك لغرض تعرفه فاحذفه، ولا تفتح البنك أثناء استخدامه." + FIND_APP_HINT,
+                        10 * 60 * 1000, pkg);
+                stampRat(ctx);
                 return;
             }
             PackageManager pm = ctx.getPackageManager();
@@ -844,6 +873,58 @@ public final class GuardianCore {
 
     public static void stampRat(Context ctx) {
         prefs(ctx).edit().putLong("last_rat_fg", System.currentTimeMillis()).apply();
+    }
+
+    // Behavior profile (name-independent): an app that DECLARES an accessibility service and
+    // also wants overlay/boot persistence can see and control the screen — the capability
+    // every screen-sharing RAT needs, whatever its package name. Pure rule for JVM tests:
+    public static boolean isScreenCapableProfile(boolean declaresA11y, String[] perms) {
+        if (!declaresA11y || perms == null) return false;
+        for (String p : perms) {
+            if ("android.permission.SYSTEM_ALERT_WINDOW".equals(p)
+                    || "android.permission.RECEIVE_BOOT_COMPLETED".equals(p)) return true;
+        }
+        return false;
+    }
+
+    private static volatile Set<String> a11yDeclarersCache = null;
+
+    public static Set<String> accessibilityServicePackages(Context ctx) {
+        if (a11yDeclarersCache != null) return a11yDeclarersCache;
+        Set<String> out = new HashSet<>();
+        try {
+            List<ResolveInfo> list = ctx.getPackageManager().queryIntentServices(
+                    new Intent(Settings.ACTION_ACCESSIBILITY_SERVICE), PackageManager.MATCH_ALL);
+            if (list != null) {
+                for (ResolveInfo ri : list) {
+                    if (ri != null && ri.serviceInfo != null && ri.serviceInfo.packageName != null) {
+                        out.add(ri.serviceInfo.packageName);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        a11yDeclarersCache = out;
+        return out;
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> capCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static boolean isScreenCapableCached(Context ctx, String pkg) {
+        if (pkg == null || pkg.equals(ctx.getPackageName()) || isBank(pkg)) return false;
+        Boolean hit = capCache.get(pkg);
+        if (hit != null) return hit;
+        boolean cap = false;
+        try {
+            if (accessibilityServicePackages(ctx).contains(pkg) && !isSystemApp(ctx, pkg)) {
+                PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, PackageManager.GET_PERMISSIONS);
+                cap = isScreenCapableProfile(true, pi == null ? null : pi.requestedPermissions);
+            }
+        } catch (Exception ignored) {
+        }
+        capCache.put(pkg, cap);
+        return cap;
     }
 
     public static boolean requestsRebootPermission(String[] perms) {
@@ -1108,6 +1189,18 @@ public final class GuardianCore {
             }
             out.add("تطبيقات تحكم عن بعد/مشاركة شاشة مثبتة (راجعها — إن لم تثبّتها بنفسك احذفها): " + (rats.isEmpty() ? "لا شيء" : rats.toString()));
             if (!rats.isEmpty()) risks.add("تطبيق تحكم عن بعد مثبت: " + rats.toString());
+            List<String> caps = new ArrayList<>();
+            for (String cpkg : accessibilityServicePackages(ctx)) {
+                if (cpkg.equals(ctx.getPackageName()) || isSystemApp(ctx, cpkg) || isTrustedKnownPackage(ctx, cpkg)) continue;
+                try {
+                    PackageInfo pi5 = pm.getPackageInfo(cpkg, PackageManager.GET_PERMISSIONS);
+                    if (isScreenCapableProfile(true, pi5 == null ? null : pi5.requestedPermissions) && caps.size() < 6) {
+                        caps.add(displayName(ctx, cpkg));
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            out.add("تطبيقات قادرة على رؤية الشاشة والتحكم بها (خدمة وصول + بقاء حيّ — راجعها، بعضها شرعي كمديري كلمات المرور): " + (caps.isEmpty() ? "لا شيء ظاهر" : caps.toString()));
         } catch (Exception ignored) {
         }
         try {

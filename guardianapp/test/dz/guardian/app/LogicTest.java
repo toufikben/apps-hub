@@ -86,6 +86,11 @@ public class LogicTest {
         check("reboot-perm-yes", GuardianCore.requestsRebootPermission(new String[]{"android.permission.INTERNET", "android.permission.REBOOT"}));
         check("reboot-perm-no", !GuardianCore.requestsRebootPermission(new String[]{"android.permission.INTERNET"}));
         check("reboot-perm-null", !GuardianCore.requestsRebootPermission(null));
+        check("cap-profile-overlay", GuardianCore.isScreenCapableProfile(true, new String[]{"android.permission.SYSTEM_ALERT_WINDOW"}));
+        check("cap-profile-boot", GuardianCore.isScreenCapableProfile(true, new String[]{"android.permission.RECEIVE_BOOT_COMPLETED"}));
+        check("cap-profile-noa11y", !GuardianCore.isScreenCapableProfile(false, new String[]{"android.permission.SYSTEM_ALERT_WINDOW"}));
+        check("cap-profile-plain", !GuardianCore.isScreenCapableProfile(true, new String[]{"android.permission.INTERNET"}));
+        check("cap-profile-null", !GuardianCore.isScreenCapableProfile(true, null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

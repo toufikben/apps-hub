@@ -26,6 +26,8 @@ public class GuardianA11yFull extends AccessibilityService {
         boolean bank = GuardianCore.isBank(pkg);
         if (GuardianCore.RAT_PACKAGES.contains(pkg)) {
             GuardianCore.stampRat(this);
+        } else if (GuardianCore.isScreenCapableCached(this, pkg)) {
+            GuardianCore.stampRat(this);
         }
         if (GuardianCore.isVoipPackage(pkg)) {
             GuardianCore.stampVoip(this, pkg);
@@ -95,7 +97,7 @@ public class GuardianA11yFull extends AccessibilityService {
             long rat = GuardianCore.lastRat(this);
             if (rat > 0 && System.currentTimeMillis() - rat < 5 * 60 * 1000) {
                 GuardianCore.alertCooldown(this, "rat2", "تنبيه حماية من الحارس",
-                        "تطبيق تحكم عن بعد كان في المقدمة قبل فتح التطبيق المالي مباشرة. أغلق المكالمة وافصل الجلسة ولا تشارك أي رمز.",
+                        "تطبيق قادر على رؤية شاشتك والتحكم بها (تحكم عن بعد أو مشاركة شاشة) كان مفتوحاً قبل فتح التطبيق المالي مباشرة. أغلق المكالمة وافصل الجلسة ولا تشارك أي رمز.",
                         10 * 60 * 1000);
             }
             if (GuardianCore.callActive) {
