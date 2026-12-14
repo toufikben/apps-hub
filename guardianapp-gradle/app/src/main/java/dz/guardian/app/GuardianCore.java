@@ -403,7 +403,7 @@ public final class GuardianCore {
             if (low.contains(w)) return true;
         }
         // Proximity rule (wording-proof): a screen word near a sharing/casting word.
-        String[] screenWords = {"شاشة", "شاشةك", "screen", "écran", "ecran"};
+        String[] screenWords = {"شاشة", "شاشت", "screen", "écran", "ecran"};
         String[] shareWords = {"مشاركة", "بث", "عرض", "cast", "share", "sharing", "partager", "diffuser", "partage", "diffusion", "projection", "mirror"};
         boolean sw = false, sh = false;
         for (String w : screenWords) if (low.contains(w)) { sw = true; break; }
