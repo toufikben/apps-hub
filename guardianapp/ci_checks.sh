@@ -152,7 +152,7 @@ elif [ "$VOIP_AFTER" -gt "$VOIP_BEFORE" ]; then echo "VOIP_CONTEXT OK_COUNT";
 else echo "VOIP_CONTEXT WARN emulator-a11y-unreliable"; fi
 
 # --- S5: paywall must not crash (split Billing query regression) ---
-adb shell am force-stop dz.guardian.app || true
+adb shell am kill dz.guardian.app || true
 sleep 1
 adb logcat -c >/dev/null 2>&1 || true
 adb shell am start -n dz.guardian.app/.PaywallActivity >/dev/null 2>&1 || true
@@ -168,6 +168,8 @@ if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
 fi
 echo "PAYWALL_NO_CRASH OK"
 adb shell input keyevent 4 || true
+adb shell am start -n dz.guardian.app/.MainActivity >/dev/null 2>&1 || true
+sleep 3
 sleep 1
 
 # --- S9: bank-label mimic fake (unknown package, bank name) ---
