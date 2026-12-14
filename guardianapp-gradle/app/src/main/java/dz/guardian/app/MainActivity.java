@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private LinearLayout pageHome;
     private LinearLayout pagePerms;
     private LinearLayout pageTips;
+    private boolean tipsBuilt = false;
     private LinearLayout pageSettings;
     private LinearLayout statusBox;
     private LinearLayout permsBox;
@@ -395,7 +396,7 @@ public class MainActivity extends Activity {
         mainBox.setOrientation(LinearLayout.VERTICAL);
         pageHome = buildHomePage();
         pagePerms = buildPermsPage();
-        pageTips = buildTipsPage();
+        pageTips = pageBox(); // built lazily on first open: startup stays fast on full devices
         pageSettings = buildSettingsPage();
         mainBox.addView(pageHome);
         mainBox.addView(pagePerms);
@@ -464,8 +465,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void ensureTipsBuilt() {
+        if (tipsBuilt || pageTips == null) return;
+        tipsBuilt = true;
+        LinearLayout built = buildTipsPage();
+        for (int i = built.getChildCount() - 1; i >= 0; i--) {
+            View ch = built.getChildAt(i);
+            built.removeView(ch);
+            pageTips.addView(ch, 0);
+        }
+    }
+
     private void showPage(int p) {
         if (pageHome == null) return;
+        if (p == 3) ensureTipsBuilt();
         pageHome.setVisibility(p == 0 ? View.VISIBLE : View.GONE);
         pagePerms.setVisibility(p == 1 ? View.VISIBLE : View.GONE);
         pageSettings.setVisibility(p == 2 ? View.VISIBLE : View.GONE);

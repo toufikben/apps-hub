@@ -10,6 +10,7 @@
     <queries>
         <package android:name="ru.bpc.mobilebank.bpc" />
         <package android:name="dz.poste.eccp" />
+        <package android:name="com.anydesk.anydeskandroid" />
         <package android:name="com.anydesk.anydesk" />
         <package android:name="com.teamviewer.teamviewer.market.mobile" />
         <package android:name="com.microsoft.rdp" />

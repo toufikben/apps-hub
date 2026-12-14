@@ -48,7 +48,8 @@ public final class GuardianCore {
 
     public static final Set<String> RAT_PACKAGES = new HashSet<>();
     static {
-        RAT_PACKAGES.add("com.anydesk.anydesk");
+        RAT_PACKAGES.add("com.anydesk.anydeskandroid"); // real Play package (verified on device 2026-12-14)
+        RAT_PACKAGES.add("com.anydesk.anydesk"); // legacy/sideloaded variant
         RAT_PACKAGES.add("com.teamviewer.teamviewer.market.mobile");
         RAT_PACKAGES.add("com.microsoft.rdp");
         RAT_PACKAGES.add("com.google.chromeremotedesktop");

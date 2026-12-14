@@ -284,49 +284,78 @@ public class PaywallActivity extends Activity {
     }
 
     private void queryProducts() {
-        List<QueryProductDetailsParams.Product> products = new ArrayList<>();
-        products.add(QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(GuardianCore.PRODUCT_SUBS).setProductType(BillingClient.ProductType.SUBS).build());
-        products.add(QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(GuardianCore.PRODUCT_LIFETIME).setProductType(BillingClient.ProductType.INAPP).build());
-        QueryProductDetailsParams params = QueryProductDetailsParams.newBuilder().setProductList(products).build();
-        billingClient.queryProductDetailsAsync(params, (billingResult, result) -> {
-            if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
-                String msg = pick("تعذر جلب منتجات المتجر (رمز " + billingResult.getResponseCode()
-                                + "). أعد فتح الصفحة أو اضغط إعادة التحقق.",
-                        "Produits indisponibles (code " + billingResult.getResponseCode()
-                                + "). Rouvrez la page ou réessayez.");
-                setStatus(msg);
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
-                return;
-            }
-            for (ProductDetails pd : result.getProductDetailsList()) {
-                if (GuardianCore.PRODUCT_SUBS.equals(pd.getProductId())
-                        && pd.getSubscriptionOfferDetails() != null) {
-                    for (ProductDetails.SubscriptionOfferDetails offer : pd.getSubscriptionOfferDetails()) {
-                        boolean trial = isTrialOffer(offer);
-                        if (BASE_MONTHLY.equals(offer.getBasePlanId())) {
-                            if (monthlyPd == null || (trial && !monthlyIsTrial)) {
-                                monthlyPd = pd; monthlyToken = offer.getOfferToken(); monthlyIsTrial = trial;
-                            }
-                        } else if (BASE_YEARLY.equals(offer.getBasePlanId())) {
-                            if (yearlyPd == null || (trial && !yearlyIsTrial)) {
-                                yearlyPd = pd; yearlyToken = offer.getOfferToken(); yearlyIsTrial = trial;
+        if (billingClient == null) return;
+        // Billing Library requires SINGLE-TYPE product lists per query (mixed SUBS+INAPP
+        // throws IllegalArgumentException and crashes — reproduced on device logcat 2026-12-14).
+        try {
+            List<QueryProductDetailsParams.Product> subs = new ArrayList<>();
+            subs.add(QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(GuardianCore.PRODUCT_SUBS).setProductType(BillingClient.ProductType.SUBS).build());
+            billingClient.queryProductDetailsAsync(
+                    QueryProductDetailsParams.newBuilder().setProductList(subs).build(),
+                    (billingResult, result) -> {
+                        if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
+                            String msg = pick("تعذر جلب اشتراكات المتجر (رمز " + billingResult.getResponseCode()
+                                            + "). أعد فتح الصفحة أو اضغط إعادة التحقق.",
+                                    "Abonnements indisponibles (code " + billingResult.getResponseCode()
+                                            + "). Rouvrez la page ou réessayez.");
+                            setStatus(msg);
+                            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        if (result != null) {
+                            for (ProductDetails pd : result.getProductDetailsList()) {
+                                if (GuardianCore.PRODUCT_SUBS.equals(pd.getProductId())
+                                        && pd.getSubscriptionOfferDetails() != null) {
+                                    for (ProductDetails.SubscriptionOfferDetails offer : pd.getSubscriptionOfferDetails()) {
+                                        boolean trial = isTrialOffer(offer);
+                                        if (BASE_MONTHLY.equals(offer.getBasePlanId())) {
+                                            if (monthlyPd == null || (trial && !monthlyIsTrial)) {
+                                                monthlyPd = pd; monthlyToken = offer.getOfferToken(); monthlyIsTrial = trial;
+                                            }
+                                        } else if (BASE_YEARLY.equals(offer.getBasePlanId())) {
+                                            if (yearlyPd == null || (trial && !yearlyIsTrial)) {
+                                                yearlyPd = pd; yearlyToken = offer.getOfferToken(); yearlyIsTrial = trial;
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
-                } else if (GuardianCore.PRODUCT_LIFETIME.equals(pd.getProductId())) {
-                    lifetimePd = pd;
-                }
-            }
-            if (monthlyPd != null) enableButton(monthlyBtn);
-            if (yearlyPd != null) enableButton(yearlyBtn);
-            if (lifetimePd != null) enableButton(lifetimeBtn);
-            if (monthlyPd == null && yearlyPd == null && lifetimePd == null) {
-                setStatus(pick("منتجات المتجر غير متاحة بعد لهذا الحساب. تأكد من تحديث التطبيق وأن حساب Play Store هو حساب المختبِر نفسه، ثم أعد فتح الصفحة.",
-                        "Produits Play indisponibles pour ce compte. Mettez à jour l'application, vérifiez que le compte Play Store est celui du testeur, puis rouvrez la page."));
-            }
-        });
+                        refreshPlanButtons();
+                    });
+        } catch (Exception e) {
+            setStatus(pick("تعذر جلب اشتراكات المتجر مؤقتاً — أعد الضغط على إعادة التحقق.",
+                    "Abonnements momentanément indisponibles — réessayez la vérification."));
+        }
+        try {
+            List<QueryProductDetailsParams.Product> inapp = new ArrayList<>();
+            inapp.add(QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(GuardianCore.PRODUCT_LIFETIME).setProductType(BillingClient.ProductType.INAPP).build());
+            billingClient.queryProductDetailsAsync(
+                    QueryProductDetailsParams.newBuilder().setProductList(inapp).build(),
+                    (billingResult, result) -> {
+                        if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && result != null) {
+                            for (ProductDetails pd : result.getProductDetailsList()) {
+                                if (GuardianCore.PRODUCT_LIFETIME.equals(pd.getProductId())) lifetimePd = pd;
+                            }
+                        }
+                        refreshPlanButtons();
+                    });
+        } catch (Exception e) {
+            setStatus(pick("تعذر جلب المنتج الدائم مؤقتاً — أعد الضغط على إعادة التحقق.",
+                    "Produit permanent momentanément indisponible — réessayez."));
+        }
+    }
+
+    private void refreshPlanButtons() {
+        if (monthlyPd != null) enableButton(monthlyBtn);
+        if (yearlyPd != null) enableButton(yearlyBtn);
+        if (lifetimePd != null) enableButton(lifetimeBtn);
+        if (monthlyPd == null && yearlyPd == null && lifetimePd == null) {
+            setStatus(pick("منتجات المتجر غير متاحة بعد لهذا الحساب. تأكد من تحديث التطبيق وأن حساب Play Store هو حساب المختبِر نفسه، ثم أعد فتح الصفحة.",
+                    "Produits Play indisponibles pour ce compte. Mettez à jour l'application, vérifiez que le compte Play Store est celui du testeur, puis rouvrez la page."));
+        }
     }
 
     private void launchPurchase(ProductDetails pd, String offerToken) {
