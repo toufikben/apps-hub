@@ -75,6 +75,7 @@ export const ui = {
       ai: 'ذكاء اصطناعي على الجهاز',
       services: 'خدمات ومنصات',
       records: 'سجلات وتنظيم',
+      business: 'الأعمال والمشاريع',
     } as Record<string, string>,
     categoryDesc: {
       security: 'حماية هاتف المالك من الفتح الخاطئ والسرقة، بتشفير محلي وبلا خوادم.',
@@ -83,6 +84,7 @@ export const ui = {
       ai: 'أدوات ذكاء اصطناعي تعمل على هاتفك نفسه: صورك ومحادثاتك لا تغادر الجهاز.',
       services: 'منصات تربط الناس بالخدمات والحرفيين، بشفافية كاملة عن الخادم والبيانات.',
       records: 'دفاتر سجلات محلية للتربية والمواشي: كل شيء على جهازك.',
+      business: 'أدوات حساب ودراسة جدوى لمشاريعك الصغيرة بأرقامك أنت، على جهازك دون إنترنت.',
     } as Record<string, string>,
     categoryIntent: {
       security: { title: 'أفضل تطبيقات حماية الهاتف ضد السرقة والعبث', intro: ['هل تبحث عن تطبيق يحمي هاتفك من محاولات الفتح الخاطئة؟ هذه أفضل تطبيقات الحماية ضد السرقة هنا: توثيق محاولات الفتح، التقاط صورة المخالف، وتنبيه يصلك إلى بريدك.', 'كلها تعمل على جهازك بلا حسابات وبلا خوادم تجمع بياناتك. اقرأ حقائق الخصوصية في صفحة كل تطبيق قبل التثبيت.'] },
@@ -91,6 +93,7 @@ export const ui = {
       ai: { title: 'أفضل تطبيقات الذكاء الاصطناعي على الجهاز دون سحابة', intro: ['أفضل تطبيقات الذكاء الاصطناعي على الجهاز هي التي لا ترفع صورك ورسائلك لأي خادم. هنا أدوات ذكاء اصطناعي تعمل على هاتفك نفسه.', 'من الحيوانات الافتراضية إلى تعديل صور المنتجات وتنظيف التخزين: المعالجة محلية، وصورك لا تغادر جهازك.'] },
       services: { title: 'أفضل تطبيقات الخدمات والحرفيين في الجزائر', intro: ['هل تبحث عن حرفي قريب منك؟ هذه أفضل تطبيقات الخدمات في الجزائر هنا: انشر طلبك حسب الولاية والبلدية وتواصل مع الحرفيين المسجلين.', 'شفافية كاملة: هذه التطبيقات تحتاج حساباً وخادماً، وصفحتها تشرح ماذا يُحفظ وكيف يُحذف.'] },
       records: { title: 'أفضل تطبيقات سجلات تربية المواشي والحيوانات', intro: ['أفضل تطبيق سجلات للتربية هو الذي يبقي دفترك على هاتفك. هنا دفاتر محلية للمواشي والأنسال والمصروفات.', 'سجلات الولادات والحمل والتذكيرات والصور محفوظة محلياً: بلا حساب، بلا إعلانات، وبلا إنترنت.'] },
+      business: { title: 'أفضل تطبيقات دراسة الجدوى للمشاريع الصغيرة', intro: ['هل تبحث عن طريقة تحسب بها جدوى مشروعك الصغير بأرقام حقيقية؟ هنا أدوات دراسة جدوى تحسب NPV وIRR وفترة الاسترداد على جهازك، دون إنترنت ودون بيانات سوق مختلقة.', 'ضرائب جزائرية حقيقية وتمويل ANADE وتمويل واقعي، مع تحذيرات بنيوية حيث تتناقض أرقامك — لا احتمالات نجاح مختلقة.'] },
     } as Record<string, { title: string; intro: string[] }>,
   },
   en: {
@@ -167,6 +170,7 @@ export const ui = {
       ai: 'On-Device AI',
       services: 'Services & Platforms',
       records: 'Records & Ledgers',
+      business: 'Business & Projects',
     } as Record<string, string>,
     categoryDesc: {
       security: 'Protect the owner\'s phone from wrong unlocks and theft, locally encrypted, no servers.',
@@ -175,6 +179,7 @@ export const ui = {
       ai: 'AI tools that run on your phone itself: your photos and chats never leave the device.',
       services: 'Platforms connecting people with services and craftsmen, fully transparent about servers and data.',
       records: 'Local record ledgers for breeding and livestock: everything on your device.',
+      business: 'Feasibility and planning tools for small projects, computed on your device with your own numbers.',
     } as Record<string, string>,
     categoryIntent: {
       security: { title: 'Best Phone Anti-Theft and Tamper Protection Apps', intro: ['Looking for an app that protects your phone from wrong unlock attempts and theft? These are the best anti-theft apps here: failed-unlock photos, tamper evidence, and alerts to your own email.', "They run on your device with no accounts and no servers collecting your data. Read each app's privacy facts before installing."] },
@@ -183,6 +188,7 @@ export const ui = {
       ai: { title: 'Best On-Device AI Apps With No Cloud Upload', intro: ['The best on-device AI apps never upload your photos or messages to a server. Here, AI tools run on your phone itself.', 'From virtual pets to product-photo editing and storage cleaning: processing is local, and your images stay on your device.'] },
       services: { title: 'Best Craftsmen and Services Apps in Algeria', intro: ['Looking for a tradesman near you? These are the best services apps in Algeria here: post a request by wilaya and commune and connect with registered craftsmen.', 'Fully transparent: these apps need an account and a server, and each page explains what is stored and how to delete it.'] },
       records: { title: 'Best Livestock and Breeding Record Apps', intro: ['The best breeding record app keeps your ledger on your phone. Here are local ledgers for livestock, litters and expenses.', 'Birth, pregnancy, reminder and photo records stay local: no account, no ads, no internet needed.'] },
+      business: { title: 'Best Small-Business Feasibility Study Apps', intro: ['Looking for a way to compute your small project feasibility with real numbers? These feasibility tools compute NPV, IRR and payback on your device — offline, with no fabricated market data.', 'Real Algerian taxes and ANADE financing with structural warnings where your numbers contradict each other — never an invented success probability.'] },
     } as Record<string, { title: string; intro: string[] }>,
   },
 } as const;

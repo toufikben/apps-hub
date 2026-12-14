@@ -10,7 +10,7 @@ const warnings = [];
 const slugs = new Set();
 const pkgs = new Set();
 const pkgRe = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
-const categories = ['security', 'journal', 'location', 'ai', 'services', 'records'];
+const categories = ['security', 'journal', 'location', 'ai', 'services', 'records', 'business'];
 
 for (const a of apps) {
   const id = a.slug || '(no slug)';

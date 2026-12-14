@@ -32,5 +32,6 @@ export const categories = [
   'ai',
   'services',
   'records',
+  'business',
 ] as const;
 export type Category = (typeof categories)[number];

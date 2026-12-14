@@ -1233,5 +1233,205 @@
       "en"
     ],
     "feature": null
+  },
+  {
+    "slug": "jadwa",
+    "packageId": "dz.jadwa.jadwa",
+    "category": "business",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#087f5b",
+    "initials": "Jd",
+    "privacyFolder": "",
+    "privacy": {
+      "account": "none",
+      "ads": "none",
+      "tracking": "none",
+      "offline": "full",
+      "server": "none"
+    },
+    "name": {
+      "ar": "جدوى — دراسة جدوى المشاريع",
+      "en": "Jadwa: Project Feasibility"
+    },
+    "tagline": {
+      "ar": "قدّر جدوى مشروعك الصغير بأرقامك أنت: NPV وIRR واسترداد، بلا إنترنت وبلا حساب",
+      "en": "Estimate your small project's feasibility with your own numbers: NPV, IRR, payback"
+    },
+    "description": {
+      "ar": [
+        "«جدوى» أداة تقدير حتمية لمشاريع الجزائر الصغيرة: تدخل أرقامك أنت، فيحسب التطبيق جدواها فوراً على جهازك — دون إنترنت، دون حساب مستخدم، ودون أي بيانات سوق مختلقة.",
+        "ماذا يحسب؟ صافي القيمة الحالية NPV بثلاثة معدلات خصم رسمية (معدل التوجيه، المرجعي، الإيجار التمويلي)، ومعدل العائد الداخلي IRR وفترة الاسترداد على أموال المالك، ونقطة التعادل وهامش الأمان وتحمل الصدمات، وأدنى تغطية لخدمة الدين DSCR ومدى السيولة Runway.",
+        "ضرائب جزائرية حقيقية: IFU مع الانتقال التلقائي إلى IBS عند تجاوز السقف، وTVA، واشتراكات CNAS وCASNOS، وإعفاءات أجهزة الدعم. وتمويل واقعي: قرض بنكي + قرض ميسّر (ANADE/ANGEM) مع دعم الفائدة والإمهال. وتحذيرات بنيوية ذكية: فجوة تمويل ابتدائية، سعر بيع تحت التكلفة المتغيرة، تجاوز سقف IFU، عجز نقدي مبكر — التطبيق ينبّهك حيث تتناقض أرقامك، ولا يختلق لك «احتمال نجاح».",
+        "دقة مُتحقق منها ضد دراستين حقيقيتين منشورتين: المحرك يستعمل حساباً كسرياً دقيقاً بلا تقريب في الوسط، وبصمة SHA-256 لمدخلاتك تظهر مع النتائج. ابدأ بثلاثة أمثلة محلولة (مخبزة — البليدة، مقهى — وهران، مطبعة — الجزائر العاصمة) أو من الصفر. Pro يفتح تصدير PDF الرسمي للبنك والمحاسب، والسيناريوهات وتحليل الحساسية، وجدول سداد القروض، ومشاريع محفوظة بلا حدود — والنسخة المجانية كاملة الحساب الأساسي حتى 3 مشاريع محفوظة مع تصدير PDF مجاني واحد."
+      ],
+      "en": [
+        "Jadwa is a deterministic feasibility estimator for small projects in Algeria: you enter your own numbers and the app computes feasibility instantly on your device — offline, no account, no fabricated market data.",
+        "What it computes: Net Present Value at three official discount rates, Internal Rate of Return and payback on the owner's equity, break-even point with safety margin and shock tolerance, and minimum debt-service coverage (DSCR) with cash runway.",
+        "Real Algerian taxes: IFU with automatic switch to IBS above the ceiling, VAT, CNAS/CASNOS contributions, and support-agency exemptions — plus realistic financing (bank loan + soft loan with interest subsidy and grace periods). Structural warnings flag the initial funding gap, a price below variable cost, IFU ceiling breaches and early cash shortfalls; the app never invents a \"success probability\".",
+        "Accuracy verified against two published real studies: the engine uses exact rational arithmetic with an SHA-256 fingerprint of your inputs shown with the results. Start with three worked examples (bakery, café, print shop) or from scratch. Pro unlocks official PDF export, scenarios and sensitivity analysis, the full amortization schedule and unlimited saved projects — the free tier keeps the full core calculation for up to 3 saved projects plus one free PDF export."
+      ]
+    },
+    "features": {
+      "ar": [
+        "NPV بثلاثة معدلات خصم رسمية",
+        "IRR وفترة استرداد وتحليل تعادل",
+        "ضرائب جزائرية حقيقية IFU/IBS/TVA/CNAS",
+        "تمويل ANADE/ANGEM وسيناريوهات وحساسية",
+        "حساب حتمي مُتحقق ضد دراستين منشورتين"
+      ],
+      "en": [
+        "NPV at three official discount rates",
+        "IRR, payback and break-even analysis",
+        "Real Algerian taxes IFU/IBS/VAT/CNAS",
+        "ANADE/ANGEM financing, scenarios & sensitivity",
+        "Deterministic math verified vs published studies"
+      ]
+    },
+    "screenshots": [
+      "/apps/jadwa/shot-1.webp",
+      "/apps/jadwa/shot-2.webp",
+      "/apps/jadwa/shot-3.webp"
+    ],
+    "feature": null,
+    "rating": null,
+    "downloads": null,
+    "locales": [
+      "ar",
+      "en"
+    ]
+  },
+  {
+    "slug": "sntp-market",
+    "packageId": "dz.sntp.market",
+    "category": "services",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "freemium",
+    "accent": "#e67700",
+    "initials": "SN",
+    "privacyFolder": "",
+    "privacy": {
+      "account": "none",
+      "ads": "none",
+      "tracking": "none",
+      "offline": "partial",
+      "server": "third-party"
+    },
+    "name": {
+      "ar": "SNTP — سوق سانتيبي بالحميز",
+      "en": "SNTP Market — El Hamiz Status"
+    },
+    "tagline": {
+      "ar": "هل سوق الحميز مفتوح الآن؟ حالة موثّقة بمصدرها وحداثتها — لا تخمين",
+      "en": "Is El Hamiz wholesale market open now? Sourced, timestamped status — never a guess"
+    },
+    "description": {
+      "ar": [
+        "سوق الجملة بالحميز لا ينشر جدولاً، وتوقيته يتغيّر بقرار إداري أو بوصول شحنة أو بموسم. النتيجة أن تاجر التجزئة القادم من ولاية أخرى يجهّز شاحنته ويسافر مئات الكيلومترات على الاحتمال. SNTP يستبدل الاحتمال بمعلومة، ويقول صراحةً حين لا يعرف.",
+        "أربع حالات فقط: مفتوح أو مغلق (بإجماع تجار موثوق أو قرار إدارة السوق)، غير مؤكد (عند تعارض التصويتات أو قلة المصوّتين)، أو لا بيانات اليوم (مع زر اتصال بتاجر موثّق). كل قيمة تُعرض تحمل مصدرها وحداثتها، ولا تُعرض معلومة قديمة كأنها حاليّة أبداً.",
+        "تصويت التجار الحاضرين يُوزن بالقرب والسمعة والحداثة، ومحرك إجماع يعيد الحساب كل خمس دقائق. ودون شبكة يعرض التطبيق آخر حالة محفوظة مع تقييم حداثتها الحقيقي: تُقاس من وقت أحدث تصويت محتسب، لا من وقت تخزينها على جهازك.",
+        "دليل محلات السوق وسجلّ الحالات الشهري، وودجت في الشاشة الرئيسية لحالة السوق الآن، وإشعار صباحي وإشعار تغيّر الحالة مجاناً لكل الخطط. خطة Pro تزيل مواضع رعاية المحلات (رعاية مباشرة من السوق، بلا شبكة إعلانات) وتفتح أرقام المحلات والواتساب المباشر."
+      ],
+      "en": [
+        "El Hamiz wholesale market publishes no schedule: its hours shift by management decision, incoming shipments and seasons. A retailer driving hundreds of kilometres currently travels on a guess. SNTP replaces the guess with information, and says plainly when it does not know.",
+        "Only four states: open or closed (trusted-trader consensus or a market-management decision), unconfirmed (conflicting votes or too few voters), or no data today (with a call button to a verified trader). Every value shown carries its source and freshness; stale information is never presented as current.",
+        "On-site trader votes are weighted by proximity, reputation and recency, with a consensus engine recomputing every five minutes. Offline, the app shows the last saved state with its true freshness — measured from the last counted vote, not from when your phone cached it.",
+        "A shops directory for the market, monthly status history, a home-screen status widget, and free morning plus state-change notifications on every plan. Pro removes direct shop sponsorships (no ad network) and unlocks shop phone numbers with direct WhatsApp."
+      ]
+    },
+    "features": {
+      "ar": [
+        "حالة السوق الآن بمصدر وحداثة معلنة",
+        "تصويت تجار بأوزان القرب والسمعة والحداثة",
+        "عمل دون اتصال بآخر حالة موثّقة",
+        "دليل محلات السوق وسجل الحالات",
+        "ودجت الشاشة الرئيسية وإشعارات مجانية"
+      ],
+      "en": [
+        "Live market status with source & freshness",
+        "Trader votes weighted by proximity, reputation, recency",
+        "Offline cached status with honest freshness",
+        "Market shops directory & status history",
+        "Home-screen widget, free notifications"
+      ]
+    },
+    "screenshots": [
+      "/apps/sntp-market/shot-1.webp",
+      "/apps/sntp-market/shot-2.webp",
+      "/apps/sntp-market/shot-3.webp"
+    ],
+    "feature": null,
+    "rating": null,
+    "downloads": null,
+    "locales": [
+      "ar",
+      "en"
+    ]
+  },
+  {
+    "slug": "hirz",
+    "packageId": "dz.hirz.app",
+    "category": "location",
+    "availability": "soon",
+    "featured": false,
+    "priceModel": "free",
+    "accent": "#0b7285",
+    "initials": "Hz",
+    "privacyFolder": "",
+    "privacy": {
+      "account": "required",
+      "ads": "none",
+      "tracking": "none",
+      "offline": "partial",
+      "server": "third-party"
+    },
+    "name": {
+      "ar": "حِرز: أمان العائلة والممتلكات",
+      "en": "Hirz: Family & Asset Safety"
+    },
+    "tagline": {
+      "ar": "اعرف مكان من تحميهم، وتصرّف بسرعة مع عائلتك عند الخطر",
+      "en": "Know where those you protect are, and act fast together when something is wrong"
+    },
+    "description": {
+      "ar": [
+        "حِرز يساعد عائلتك على معرفة مكان طفلك أو والديك المسنين أو سيارتك أو ماشيتك، ويُنبّه الأشخاص المناسبين بالترتيب عند حدث مهم.",
+        "يعرض الموقع لأعضاء دائرتك فقط، حسب أدوارهم. وينبّه عند الخروج من مكان (المدرسة، البيت)، أو صمت الجهاز، أو زر الاستغاثة. ويصعّد التنبيه من وليّ إلى آخر حتى يتولّى أحد المسؤولية.",
+        "ملف بلاغ جاهز ترسله أنت للشرطة إن احتجت، وملخص مسائي هادئ للأحداث الصغيرة بدل إزعاج متكرر. ويعمل مع هاتف مرافق، أو جهاز تتبع، أو أطواق BLE.",
+        "بشفافية كاملة: حِرز لا يوقف بنفسه حادثاً؛ يساعدك على الانتباه والتصرف أسرع. ولا يضمن الموقع في كل لحظة لأنه يعتمد على الشبكة والبطارية. ولا يتتبع بالغاً دون موافقته على هاتفه، ويُظهر له إشعاراً دائماً. ولا يبيع بياناتك ولا يعرض إعلانات."
+      ],
+      "en": [
+        "Hirz helps your family know where your child, your elderly parents, your car or your livestock are, and alerts the right people, in order, when something important happens.",
+        "It shows location only to your circle's members, by role. It alerts when someone leaves a place (school, home), when a device goes silent, or on SOS. Alerts escalate from one guardian to the next until someone takes charge.",
+        "It prepares a case file you send to the police yourself if needed, and keeps a calm evening digest for the small things instead of constant pings. It works with a companion phone, a tracker, or BLE tags.",
+        "Fully transparent: Hirz does not stop an incident by itself; it helps you notice and act faster. Location is not available at every moment, as it depends on network and battery. It never tracks an adult without their consent on their phone, and shows them a permanent notification. It does not sell your data and shows no ads."
+      ]
+    },
+    "features": {
+      "ar": [
+        "موقع لأفراد دائرتك فقط حسب الأدوار",
+        "تنبيهات خروج وصمت جهاز واستغاثة",
+        "تصعيد التنبيه من وليّ إلى آخر",
+        "ملف بلاغ جاهز وملخص مسائي هادئ",
+        "هواتف مرافقة وأجهزة تتبع وأطواق BLE"
+      ],
+      "en": [
+        "Location visible to your circle only, by role",
+        "Leave-place, silent-device and SOS alerts",
+        "Guardian-to-guardian alert escalation",
+        "Ready case file and calm evening digest",
+        "Companion phones, trackers and BLE tags"
+      ]
+    },
+    "screenshots": [],
+    "feature": "/apps/hirz/feature.webp",
+    "rating": null,
+    "downloads": null,
+    "locales": [
+      "ar",
+      "en"
+    ]
   }
 ]
