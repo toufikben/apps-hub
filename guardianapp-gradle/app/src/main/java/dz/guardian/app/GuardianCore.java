@@ -229,6 +229,33 @@ public final class GuardianCore {
         return linkRiskScore(urlLower) >= 2;
     }
 
+    private static final java.util.regex.Pattern SCREEN_URL_RE = java.util.regex.Pattern.compile(
+            "(?i)\\b(?:https?://)?[a-z0-9][a-z0-9\\-]*\\.[a-z]{2,}(?:\\.[a-z]{2,})*(?:/[^\\s<>\"'\\])}]+)?");
+
+    // Extract URL/domain-like tokens from arbitrary on-screen text (browser page, chat
+    // bubble, address bar). Pure string logic (JVM-testable); scoring stays in linkRiskScore.
+    public static List<String> extractUrls(String text) {
+        List<String> out = new ArrayList<>();
+        if (text == null || text.isEmpty()) return out;
+        java.util.regex.Matcher m = SCREEN_URL_RE.matcher(text);
+        while (m.find() && out.size() < 10) {
+            String u = m.group();
+            while (!u.isEmpty() && ".,;:!?)]}\"'»،".indexOf(u.charAt(u.length() - 1)) >= 0) {
+                u = u.substring(0, u.length() - 1);
+            }
+            if (u.length() >= 4 && !out.contains(u)) out.add(u);
+        }
+        return out;
+    }
+
+    public static void alertScreenLinkRisk(Context ctx, String url) {
+        alertCooldown(ctx, "screenlink", "تنبيه: رابط مشبوه ظاهر على الشاشة",
+                "ظهر على الشاشة رابط يبدو مزيفاً (" + url + ") — لا تفتحه ولا تدخل فيه بياناتك. "
+                        + "المواقع الرسمية الوحيدة: www.poste.dz و eccp.poste.dz. "
+                        + "إن لم يطلب منك أحد هذا الرابط فتجاهله، وإن وصل في رسالة فأبلغ مرسله واحذفه.",
+                ALERT_COOLDOWN_MS);
+    }
+
     public static int editDistance(String a, String b) {
         if (a == null || b == null) return 99;
         int[] prev = new int[b.length() + 1];

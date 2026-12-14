@@ -15,6 +15,7 @@ public class GuardianA11yFull extends AccessibilityService {
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private static volatile long lastBankSeenMs = 0;
     private static volatile String lastBankPkg = null;
+    private static volatile long lastScreenScanMs = 0;
     private static volatile int lastSimState = -1;
     private static android.content.Context appCtx = null;
 
@@ -57,6 +58,15 @@ public class GuardianA11yFull extends AccessibilityService {
             final String bp = lastBankPkg;
             exec.execute(() -> checkOverlay(bp));
             return;
+        }
+        if (!bank && !pkg.equals(getPackageName()) && !pkg.startsWith("com.android.systemui")
+                && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                    || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
+            long nowScan = System.currentTimeMillis();
+            if (nowScan - lastScreenScanMs > 1500) {
+                lastScreenScanMs = nowScan;
+                exec.execute(this::scanScreenLinks);
+            }
         }
         if (!bank) return;
         if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -142,6 +152,45 @@ public class GuardianA11yFull extends AccessibilityService {
             }
             // Enumeration ALWAYS off the callback thread (measured: ~5s stalls on secure bank windows).
             exec.execute(() -> checkOverlay(pkg));
+        }
+    }
+
+    // On-screen link scan: catches a fake link when it APPEARS (browser page, chat bubble,
+    // address bar) without the user opening Guardian first. Runs on the worker thread;
+    // node enumeration on the callback thread measured ~5s stalls on secure windows.
+    private void scanScreenLinks() {
+        try {
+            android.view.accessibility.AccessibilityNodeInfo root = getRootInActiveWindow();
+            if (root == null) return;
+            String rpkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
+            if (rpkg.isEmpty() || rpkg.equals(getPackageName()) || GuardianCore.isBank(rpkg)
+                    || rpkg.startsWith("com.android.systemui")) return;
+            StringBuilder sb = new StringBuilder();
+            collectNodeText(root, sb, new int[]{0});
+            if (sb.length() == 0) return;
+            for (String u : GuardianCore.extractUrls(sb.toString())) {
+                if (GuardianCore.isSuspiciousLinkText(u)) {
+                    GuardianCore.alertScreenLinkRisk(this, u);
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void collectNodeText(android.view.accessibility.AccessibilityNodeInfo node,
+                                        StringBuilder sb, int[] budget) {
+        if (node == null || budget[0]++ > 400 || sb.length() > 8000) return;
+        try {
+            CharSequence t = node.getText();
+            if (t != null && t.length() > 0) sb.append(t).append('\n');
+            CharSequence d = node.getContentDescription();
+            if (d != null && d.length() > 0) sb.append(d).append('\n');
+        } catch (Exception ignored) {
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            collectNodeText(node.getChild(i), sb, budget);
+            if (sb.length() > 8000 || budget[0] > 400) break;
         }
     }
 

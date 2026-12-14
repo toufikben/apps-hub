@@ -107,6 +107,10 @@ public class LogicTest {
         check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://secure-login.dzpost.xyz/verify"));
         check("linkscore-benign", !GuardianCore.isSuspiciousLinkText("https://example.com/login"));
         check("linkscore-official", !GuardianCore.isSuspiciousLinkText("https://www.poste.dz/login"));
+        check("extract-fake-in-arabic", GuardianCore.extractUrls("اضغط هنا https://poste-dz-secure.test/login الآن").stream().anyMatch(GuardianCore::isSuspiciousLinkText));
+        check("extract-official-benign", GuardianCore.extractUrls("الموقع الرسمي www.poste.dz/login").stream().noneMatch(GuardianCore::isSuspiciousLinkText));
+        check("extract-none", GuardianCore.extractUrls("لا روابط هنا إطلاقا").isEmpty());
+        check("extract-bare-domain", GuardianCore.extractUrls("رابط baridimob-verify.xyz/x").stream().anyMatch(GuardianCore::isSuspiciousLinkText));
         check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
         check("clip-suspicious-link2", "LINK".equals(GuardianCore.clipboardRiskKind("رابطي https://secure-login.dzpost.xyz/verify")));
         check("ime-play-clean", GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.INTERNET"}));
