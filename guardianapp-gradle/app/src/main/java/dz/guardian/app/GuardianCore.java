@@ -1461,7 +1461,7 @@ public final class GuardianCore {
     public static String checkClipboardNow(Context ctx) {
         try {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm == null || !cm.hasPrimaryClip()) return null;
+            if (cm == null || !cm.hasPrimaryClip()) { Log.i("GuardianClip", "ondemand no-primary-clip"); return null; }
             ClipData clip = cm.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) return null;
             CharSequence cs = clip.getItemAt(0).coerceToText(ctx);

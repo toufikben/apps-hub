@@ -1045,14 +1045,25 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void autoClipboardCheck() {
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastClipAutoCheckMs <= 20000) return;
+        lastClipAutoCheckMs = nowMs;
+        try { GuardianCore.checkClipboardNow(this); } catch (Exception ignored) { }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Clipboard reads are denied until this window actually HAS focus; onResume
+        // can fire before focus arrives, which silently returned an empty clip.
+        if (hasFocus) autoClipboardCheck();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
-        long nowMs = System.currentTimeMillis();
-        if (nowMs - lastClipAutoCheckMs > 20000) {
-            lastClipAutoCheckMs = nowMs;
-            try { GuardianCore.checkClipboardNow(this); } catch (Exception ignored) { }
-        }
+        handler.postDelayed(() -> autoClipboardCheck(), 700);
         refreshStatus();
         if (pagePerms != null && pagePerms.getVisibility() == View.VISIBLE) refreshPerms();
         startPulse();
