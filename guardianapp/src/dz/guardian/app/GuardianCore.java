@@ -656,10 +656,7 @@ public final class GuardianCore {
                     try {
                         PackageInfo pi2 = pm.getPackageInfo(ai.packageName, PackageManager.GET_PERMISSIONS);
                         if (requestsRebootPermission(pi2.requestedPermissions)) cur.add("B:" + ai.packageName);
-                    } catch (Exception ignored) {
-                    }
-                    try {
-                        if (ai.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
+                        if (pi2.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
                             String lab = String.valueOf(pm.getApplicationLabel(ai));
                             if (isBankLabelMimic(lab, ai.packageName)) cur.add("L:" + ai.packageName);
                         }
@@ -1403,7 +1400,7 @@ public final class GuardianCore {
                     }
                     if (!isSys && requestsRebootPermission(rp)) rebootReq.add(displayName(ctx, ai.packageName));
                     if (!isSys && mimics.size() < 6
-                            && ai.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
+                            && pi3.firstInstallTime > System.currentTimeMillis() - 90L * 24 * 3600 * 1000) {
                         try {
                             String lab = String.valueOf(pm.getApplicationLabel(ai));
                             if (isBankLabelMimic(lab, ai.packageName)) mimics.add(displayName(ctx, ai.packageName));
