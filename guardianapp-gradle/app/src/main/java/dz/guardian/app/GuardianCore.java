@@ -1227,17 +1227,24 @@ public final class GuardianCore {
     }
 
     private static final String[] FAKE_BANK_URGENCY = {
-            "تحقق", "أوقف", "مصروف غير عادي", "عملية مشبوهة", "تم إيقاف", "verify", "suspended", "unusual", "urgent"
+            "تم إيقاف", "أوقف حسابك", "حسابك موقوف", "مصروف غير عادي", "عملية مشبوهة",
+            "سيتم إغلاق", "suspended", "unusual activity", "action required", "verify your account"
     };
 
-    public static boolean isFakeBankNotification(boolean trustedSender, String textLower) {
-        if (trustedSender || textLower == null) return false;
-        boolean bankWord = textLower.contains("baridimob") || textLower.contains("بريدي موب")
-                || textLower.contains("eccp") || textLower.contains("البطاقة الذهبية")
-                || textLower.contains("ccp");
-        if (!bankWord) return false;
+    // A bank-impersonating ALERT looks like it comes from the bank itself: the bank name
+    // is in the notification TITLE and a strong urgency phrase is present. Chat messages
+    // merely discussing the bank (any messenger) must never trip this — false positives
+    // there destroy trust in every real alert.
+    public static boolean isFakeBankNotification(boolean trustedSender, String titleLower,
+                                                 String textLower, boolean isMessageCategory) {
+        if (trustedSender || isMessageCategory || titleLower == null) return false;
+        boolean titleBank = titleLower.contains("baridimob") || titleLower.contains("بريدي موب")
+                || titleLower.contains("eccp") || titleLower.contains("البطاقة الذهبية")
+                || titleLower.contains("ccp");
+        if (!titleBank) return false;
+        String combined = titleLower + " " + (textLower == null ? "" : textLower);
         for (String u : FAKE_BANK_URGENCY) {
-            if (textLower.contains(u)) return true;
+            if (combined.contains(u)) return true;
         }
         return false;
     }

@@ -95,10 +95,13 @@ public class LogicTest {
         check("mimic-label-ar", GuardianCore.isBankLabelMimic("بريدي موب الجديد", "com.example.x"));
         check("mimic-label-official", !GuardianCore.isBankLabelMimic("BaridiMob", GuardianCore.PKG_BARIDIMOB));
         check("mimic-label-benign", !GuardianCore.isBankLabelMimic("WhatsApp", "com.whatsapp"));
-        check("fakebank-notif-yes", GuardianCore.isFakeBankNotification(false, "baridimob: تم إيقاف حسابك تحقق الآن"));
-        check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, "baridimob: تم إيقاف حسابك تحقق الآن"));
-        check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, "بريدي موب: وصلتك حوالة جديدة"));
-        check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "تم إيقاف الاشتراك تحقق الآن"));
+        check("fakebank-notif-yes", GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك تحقق الآن", false));
+        check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, "baridimob", "تم إيقاف حسابك تحقق الآن", false));
+        check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, "بريدي موب", "وصلتك حوالة جديدة", false));
+        check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "اشتراكك", "تم إيقاف الاشتراك تحقق الآن", false));
+        check("fakebank-notif-bodyonly", !GuardianCore.isFakeBankNotification(false, "opencode chat", "نتحقق من baridimob الآن تحقق", false));
+        check("fakebank-notif-messagecat", !GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", true));
+        check("fakebank-notif-titleonly", !GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", false));
         check("secret-proximity", GuardianCore.isSecretAsk("أعطني الرمز من فضلك الآن".toLowerCase(Locale.ROOT)));
         check("secret-benign-code", !GuardianCore.isSecretAsk("الرمز البريدي لمدينتي هو 16000"));
         check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://secure-login.dzpost.xyz/verify"));

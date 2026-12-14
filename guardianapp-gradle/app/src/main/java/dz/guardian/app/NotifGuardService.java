@@ -38,8 +38,9 @@ public class NotifGuardService extends NotificationListenerService {
         }
         boolean trustedSender = GuardianCore.PKG_BARIDIMOB.equals(pkg) || GuardianCore.PKG_ECCP.equals(pkg)
                 || "android".equals(pkg) || pkg.startsWith("com.android.systemui");
+        boolean isMsg = Notification.CATEGORY_MESSAGE.equals(sbn.getNotification().category);
         boolean fakeBank = GuardianCore.isFakeBankNotification(trustedSender,
-                (titleText + " " + text).toLowerCase(Locale.ROOT));
+                titleText.toLowerCase(Locale.ROOT), low, isMsg);
         if (secretAsk && imitation) {
             fired = true;
             GuardianCore.alertCooldown(this, "secretlink_" + host, "تنبيه: رسالة سرّ ورابط مشبوه",
