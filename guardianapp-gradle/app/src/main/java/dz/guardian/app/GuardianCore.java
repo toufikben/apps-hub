@@ -124,7 +124,37 @@ public final class GuardianCore {
         for (String w : SECRET_WORDS) {
             if (lowerText.contains(w.toLowerCase(java.util.Locale.ROOT))) return true;
         }
-        return false;
+        // Proximity scoring (phrase lists go stale): a secret noun near a sharing verb
+        // in the same message is the invariant intent pattern, whatever the exact wording.
+        String[] nouns = {"رمز", "otp", "pin", "code", "كلمة سر", "mot de passe", "secret"};
+        String[] verbs = {"شارك", "ابعث", "ابعت", "أرسل", "ارسل", "أعط", "اعط", "قل لي",
+                "envoyez", "envoie", "communiquez", "donnez", "partagez", "donne"};
+        boolean noun = false, verb = false;
+        for (String n : nouns) if (lowerText.contains(n)) { noun = true; break; }
+        for (String v : verbs) if (lowerText.contains(v)) { verb = true; break; }
+        return noun && verb;
+    }
+
+    public static String normalizeConfusables(String s) {
+        if (s == null) return "";
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '\u0430': c = 'a'; break; // Cyrillic а
+                case '\u0435': c = 'e'; break; // Cyrillic е
+                case '\u043E': c = 'o'; break; // Cyrillic о
+                case '\u0440': c = 'x'; break; // Cyrillic х
+                case '\u0441': c = 'c'; break; // Cyrillic с
+                case '\u0456': c = 'i'; break; // Cyrillic і
+                case '\u0455': c = 's'; break; // Cyrillic ѕ
+                case '0': c = 'o'; break;
+                case '1': c = 'l'; break;
+                default: break;
+            }
+            out.append(c);
+        }
+        return out.toString();
     }
 
     public static boolean isImitationHost(String hostLower) {
@@ -140,10 +170,11 @@ public final class GuardianCore {
         }
         if (h.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) return true;
         if (h.contains("xn--")) return true;
-        if (h.contains("poste") || h.contains("baridimob")
-                || h.contains("edahabia") || h.contains("ccp")) return true;
+        String hn = normalizeConfusables(h);
+        if (hn.contains("poste") || hn.contains("baridimob")
+                || hn.contains("edahabia") || hn.contains("ccp")) return true;
         String[] tokens = {"poste", "algerieposte", "eccp", "baridimob", "edahabia"};
-        for (String part : h.split("[^a-z0-9]+")) {
+        for (String part : hn.split("[^a-z0-9]+")) {
             if (part.length() < 4) continue;
             for (String tok : tokens) {
                 int maxDist = tok.length() >= 8 ? 2 : 1;
@@ -152,6 +183,50 @@ public final class GuardianCore {
             }
         }
         return false;
+    }
+
+    private static final String[] SUS_TLDS = {".xyz", ".top", ".tk", ".click", ".buzz", ".site", ".online", ".live", ".fun", ".shop", ".store"};
+    private static final String[] PATH_RISK = {"login", "verify", "secure", "update", "confirm", "signin", "sign-in", "wallet", "account", "blocked", "suspend"};
+
+    // Behavior scoring for links whose exact domain the attacker invents daily:
+    // no single feature condemns, the combination does. Official hosts always score 0.
+    public static int linkRiskScore(String urlLower) {
+        if (urlLower == null || urlLower.isEmpty()) return 0;
+        String u = normalizeConfusables(urlLower.toLowerCase(java.util.Locale.ROOT));
+        String h = u;
+        int sc = h.indexOf("://");
+        if (sc >= 0) h = h.substring(sc + 3);
+        int slash = h.indexOf('/');
+        String hostOnly = slash >= 0 ? h.substring(0, slash) : h;
+        int colon = hostOnly.indexOf(':');
+        if (colon > 0) hostOnly = hostOnly.substring(0, colon);
+        String hh = hostOnly.startsWith("www.") ? hostOnly.substring(4) : hostOnly;
+        for (String off : OFFICIAL_DOMAINS) {
+            if (hh.equals(off) || hh.endsWith("." + off)) return 0;
+        }
+        int score = 0;
+        if (u.contains("poste") || u.contains("baridi") || u.contains("eccp") || u.contains("edahabia")) score += 2;
+        for (String tld : SUS_TLDS) {
+            if (hh.endsWith(tld)) { score += 1; break; }
+        }
+        for (String kw : PATH_RISK) {
+            if (u.contains(kw)) { score += 1; break; }
+        }
+        int hyphens = 0;
+        boolean digit = false;
+        for (int i = 0; i < hh.length(); i++) {
+            char c = hh.charAt(i);
+            if (c == '-') hyphens++;
+            if (c >= '0' && c <= '9') digit = true;
+        }
+        if (hyphens >= 2) score += 1;
+        if (digit) score += 1;
+        if (hh.split("\\.").length >= 3) score += 1;
+        return score;
+    }
+
+    public static boolean isSuspiciousLinkText(String urlLower) {
+        return linkRiskScore(urlLower) >= 2;
     }
 
     public static int editDistance(String a, String b) {
@@ -298,6 +373,7 @@ public final class GuardianCore {
             int colon = host.indexOf(':');
             if (colon > 0) host = host.substring(0, colon);
             if (isImitationHost(host)) return "LINK";
+            if (isSuspiciousLinkText(um.group())) return "LINK";
         }
         String upperNoSpaces = t.toUpperCase(java.util.Locale.ROOT).replace(" ", "").replace("-", "");
         java.util.regex.Matcher im = IBAN_RE.matcher(t.toUpperCase(java.util.Locale.ROOT));
@@ -1181,23 +1257,48 @@ public final class GuardianCore {
             if (!hash.isEmpty()) {
                 p.edit().putString("last_clip_hash", hash).putLong("last_clip_hash_at", now).apply();
             }
-            String label;
-            if ("LINK".equals(kind)) label = "رابط يقلّد جهة رسمية أو رابط مختصر مشبوه";
-            else if ("IBAN".equals(kind)) label = "رقم حساب بنكي كامل (IBAN)";
-            else label = "رقم بطاقة يبدو صحيحاً (13–19 رقماً)";
-            long ratT = lastRat(ctx);
-            long voipT = lastVoip(ctx);
-            boolean risky = callActive || isVoipAudioActive(ctx)
-                    || withinWindow(ratT, now, CTX_WINDOW_MS) || withinWindow(voipT, now, CTX_WINDOW_MS);
-            String body = "نسختَ للتو " + label + ". الحافظة تُقرأ من تطبيقات أخرى وتُسرَّق بصمت — "
-                    + "لا تلصقها في أي صفحة أو محادثة، وامسح الحافظة بعد الاستعمال المشروع. "
-                    + "لم يُحفظ النص المنسوخ نفسه — حُفظ فقط أثر رقمي لا يُقرأ منه النص، لمنع تكرار التنبيه ذاته.";
-            if (risky) {
-                body += " وضعك الحالي أخطر: مكالمة أو تطبيق تحكم/مكالمات قريب — أغلق المكالمة ولا تنفّذ أي تحويلة الآن.";
-            }
-            alertCooldown(ctx, "clip_" + kind, "تنبيه: محتوى حساس في الحافظة", body, ALERT_COOLDOWN_MS);
+            alertClipboardRisk(ctx, kind);
         } catch (Exception e) {
             Log.i("GuardianClip", "handler exception: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private static void alertClipboardRisk(Context ctx, String kind) {
+        String label;
+        if ("LINK".equals(kind)) label = "رابط يقلّد جهة رسمية أو رابط مختصر مشبوه";
+        else if ("IBAN".equals(kind)) label = "رقم حساب بنكي كامل (IBAN)";
+        else label = "رقم بطاقة يبدو صحيحاً (13–19 رقماً)";
+        long now = System.currentTimeMillis();
+        long ratT = lastRat(ctx);
+        long voipT = lastVoip(ctx);
+        boolean risky = callActive || isVoipAudioActive(ctx)
+                || withinWindow(ratT, now, CTX_WINDOW_MS) || withinWindow(voipT, now, CTX_WINDOW_MS);
+        String body = "نسختَ للتو " + label + ". الحافظة تُقرأ من تطبيقات أخرى وتُسرَّق بصمت — "
+                + "لا تلصقها في أي صفحة أو محادثة، وامسح الحافظة بعد الاستعمال المشروع. "
+                + "لم يُحفظ النص المنسوخ نفسه — حُفظ فقط أثر رقمي لا يُقرأ منه النص، لمنع تكرار التنبيه ذاته.";
+        if (risky) {
+            body += " وضعك الحالي أخطر: مكالمة أو تطبيق تحكم/مكالمات قريب — أغلق المكالمة ولا تنفّذ أي تحويلة الآن.";
+        }
+        alertCooldown(ctx, "clip_" + kind, "تنبيه: محتوى حساس في الحافظة", body, ALERT_COOLDOWN_MS);
+    }
+
+    // User-initiated check: when the user taps the button Guardian is in the foreground,
+    // so Android permits the clipboard read that background listeners are denied.
+    public static String checkClipboardNow(Context ctx) {
+        try {
+            ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return null;
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return null;
+            CharSequence cs = clip.getItemAt(0).coerceToText(ctx);
+            if (cs == null) return null;
+            String kind = clipboardRiskKind(cs.toString());
+            Log.i("GuardianClip", "ondemand kind=" + kind);
+            if (kind != null) alertClipboardRisk(ctx, kind);
+            return kind;
+        } catch (Exception e) {
+            Log.i("GuardianClip", "ondemand blocked: " + e.getClass().getSimpleName());
+            return null;
         }
     }
 

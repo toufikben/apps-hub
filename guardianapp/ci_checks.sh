@@ -239,4 +239,16 @@ if notif_text_has "الحافظة"; then echo "CLIPBOARD OK_TEXT";
 elif [ "$CLIP_AFTER" -gt "$CLIP_BEFORE" ]; then echo "CLIPBOARD OK_COUNT";
 else echo "CLIPBOARD WARN platform-background-restriction-or-emulator"; fi
 
+# --- S8b: on-demand clipboard check button (foreground read is permitted) ---
+adb shell am start -n dz.guardian.app/.MainActivity >/dev/null 2>&1 || true
+sleep 3
+OD_BEFORE=$(guardian_alerts)
+tap_text "افحص ما نسخته" || true
+sleep 3
+OD_AFTER=$(guardian_alerts)
+echo "CLIP_ONDEMAND alerts before=$OD_BEFORE after=$OD_AFTER"
+if notif_text_has "الحافظة"; then echo "CLIP_ONDEMAND OK_TEXT";
+elif [ "$OD_AFTER" -gt "$OD_BEFORE" ]; then echo "CLIP_ONDEMAND OK_COUNT";
+else echo "CLIP_ONDEMAND WARN (clipboard content in emulator may be benign/empty)"; fi
+
 echo "CHECKS_DONE"

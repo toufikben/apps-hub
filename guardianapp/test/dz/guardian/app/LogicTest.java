@@ -99,6 +99,13 @@ public class LogicTest {
         check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, "baridimob: تم إيقاف حسابك تحقق الآن"));
         check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, "بريدي موب: وصلتك حوالة جديدة"));
         check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "تم إيقاف الاشتراك تحقق الآن"));
+        check("secret-proximity", GuardianCore.isSecretAsk("أعطني الرمز من فضلك الآن".toLowerCase(Locale.ROOT)));
+        check("secret-benign-code", !GuardianCore.isSecretAsk("الرمز البريدي لمدينتي هو 16000"));
+        check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://secure-login.dzpost.xyz/verify"));
+        check("linkscore-benign", !GuardianCore.isSuspiciousLinkText("https://example.com/login"));
+        check("linkscore-official", !GuardianCore.isSuspiciousLinkText("https://www.poste.dz/login"));
+        check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
+        check("clip-suspicious-link2", "LINK".equals(GuardianCore.clipboardRiskKind("رابطي https://secure-login.dzpost.xyz/verify")));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

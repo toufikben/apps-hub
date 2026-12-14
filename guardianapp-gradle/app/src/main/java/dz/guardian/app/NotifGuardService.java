@@ -25,7 +25,8 @@ public class NotifGuardService extends NotificationListenerService {
         Matcher m = URL_RE.matcher(text);
         String url = m.find() ? m.group() : "";
         String host = hostOf(url);
-        boolean imitation = !url.isEmpty() && (host.isEmpty() || GuardianCore.isImitationHost(host));
+        boolean imitation = !url.isEmpty() && (host.isEmpty() || GuardianCore.isImitationHost(host)
+                || GuardianCore.isSuspiciousLinkText(url.toLowerCase(Locale.ROOT)));
         Log.i("GuardianNls", pkg + " secret=" + secretAsk + " imit=" + imitation);
         boolean fired = false;
         String titleText = "";

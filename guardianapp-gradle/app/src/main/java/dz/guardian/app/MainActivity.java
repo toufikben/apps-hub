@@ -553,6 +553,12 @@ public class MainActivity extends Activity {
 
         LinearLayout scan = card(L.t(this, "scan_title"));
         scan.addView(bigBtn(L.t(this, "audit_btn"), true, v -> showAudit()));
+        scan.addView(bigBtn(pick("افحص ما نسخته الآن (الحافظة)", "Vérifier le presse-papiers maintenant"), false, v -> {
+            String kind = GuardianCore.checkClipboardNow(this);
+            Toast.makeText(this, kind == null
+                    ? pick("الحافظة الحالية: لا نمط خطير ظاهر", "Presse-papiers : aucun schéma dangereux détecté")
+                    : pick("تنبيه: نمط حساس في الحافظة الحالية — راجع التنبيه", "Alerte : schéma sensible dans le presse-papiers"), Toast.LENGTH_LONG).show();
+        }));
         auditBox = new LinearLayout(this);
         auditBox.setOrientation(LinearLayout.VERTICAL);
         TextView auditHint = txt(pick("نتائج الفحص ستظهر هنا منظمة: التوقيع أولاً، ثم ما يحتاج انتباهك، ثم التفاصيل.",

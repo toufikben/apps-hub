@@ -10,8 +10,8 @@ android {
         applicationId = "dz.guardian.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "1.12.1"
+        versionCode = 28
+        versionName = "1.12.2"
     }
 
     signingConfigs {
