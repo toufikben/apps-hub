@@ -27,11 +27,13 @@
     "description": {
       "ar": [
         "Trailmark تطبيق لتسجيل المسارات عبر GPS للمشي والجري وركوب الدراجة والتنزه. مساراتك وصورك وفيديوهاتك وإعداداتك تُحفظ داخل مساحة تخزين التطبيق على هاتفك، ولا تُرفع إلى خادمنا لأنه لا يوجد خادم أصلاً.",
-        "لا يطلب التطبيق صلاحية الموقع في الخلفية إطلاقاً: يُستخدم الموقع أثناء التشغيل الأمامي للتسجيل فقط. والنسخ الاحتياطي التلقائي السحابي مغلق (allowBackup=false) حتى لا تنتقل بياناتك إلى أي سحابة عبر التطبيق. بعض الوظائف الاختيارية تحتاج الإنترنت، وعندها فقط تُرسل البيانات إلى مزوّد الخدمة الذي تختاره مباشرة."
+        "لا يطلب التطبيق صلاحية الموقع في الخلفية إطلاقاً: يُستخدم الموقع أثناء التشغيل الأمامي للتسجيل فقط. والنسخ الاحتياطي التلقائي السحابي مغلق (allowBackup=false) حتى لا تنتقل بياناتك إلى أي سحابة عبر التطبيق.",
+        "بعض الوظائف الاختيارية تحتاج الإنترنت، وعندها فقط تُرسل البيانات إلى مزوّد الخدمة الذي تختاره مباشرة."
       ],
       "en": [
         "Trailmark records GPS tracks for hiking, running, cycling and walking. Your tracks, photos, videos and settings stay in the app's own storage on your phone — there is no Trailmark server to upload them to.",
-        "The app never asks for background location: position is used in the foreground, while recording, only. Android cloud backup is disabled (allowBackup=false). A few optional features use the internet and send data directly to the provider you choose, under that provider's policy."
+        "The app never asks for background location: position is used in the foreground, while recording, only. Android cloud backup is disabled (allowBackup=false).",
+        "A few optional features use the internet and send data directly to the provider you choose, under that provider's policy."
       ]
     },
     "features": {
@@ -90,12 +92,16 @@
     },
     "description": {
       "ar": [
-        "Pulse مذكرة خاصة تخزّن كل شيء على جهازك. مدخلاتك ومزاجك ووسومك وصورك وتسجيلاتك الصوتية لا تغادر الهاتف: لا حساب تنشئه، لا بريد تعطيه، ولا خادم يستقبل كتاباتك.",
-        "التطبيق بلا برامج تحليلات، بلا خدمة تقارير أعطال، بلا إعلانات وبلا تتبع من طرف ثالث. الشيء الوحيد الذي يخرج من جهازك هو رمز الشراء لتأكيد اشتراك Pulse Pro."
+        "Pulse مذكرة خاصة تخزّن كل شيء على جهازك.",
+        "مدخلاتك ومزاجك ووسومك وصورك وتسجيلاتك الصوتية لا تغادر الهاتف: لا حساب تنشئه، لا بريد تعطيه، ولا خادم يستقبل كتاباتك.",
+        "التطبيق بلا برامج تحليلات، بلا خدمة تقارير أعطال، بلا إعلانات وبلا تتبع من طرف ثالث.",
+        "الشيء الوحيد الذي يخرج من جهازك هو رمز الشراء لتأكيد اشتراك Pulse Pro."
       ],
       "en": [
-        "Pulse is a private journal that stores everything on your own device. Entries, moods, tags, photos and audio recordings never leave your phone: no account to create, no email to give, no server receiving your writing.",
-        "No analytics software, no crash-reporting service, no advertising, no third-party tracking. The only thing that ever leaves the device is a purchase token confirming a Pulse Pro subscription."
+        "Pulse is a private journal that stores everything on your own device.",
+        "Entries, moods, tags, photos and audio recordings never leave your phone: no account to create, no email to give, no server receiving your writing.",
+        "No analytics software, no crash-reporting service, no advertising, no third-party tracking.",
+        "The only thing that ever leaves the device is a purchase token confirming a Pulse Pro subscription."
       ]
     },
     "features": {
@@ -154,12 +160,14 @@
     },
     "description": {
       "ar": [
-        "AnimAi حيوان افتراضي يعيش بالكامل على هاتفك، بما فيه ذكاؤه الاصطناعي. حالة رفيقك وسجل محادثاتك وما يتذكّره عنك تُحفظ على الجهاز فقط، ولا تُرفع أبداً. نموذج اللغة عند تفعيل المحادثة الذكية يعمل على هاتفك: رسائلك لا تغادر الجهاز ولا تحتاج مفتاح API.",
-        "لا حساب، لا تسجيل، لا تتبع من طرف ثالث. النسخ الاحتياطي السحابي معطّل عمداً (allowBackup=false) لأن بيانات الرفيق محلية بطبيعتها."
+        "AnimAi حيوان افتراضي يعيش بالكامل على هاتفك، بما فيه ذكاؤه الاصطناعي. حالة رفيقك وسجل محادثاتك وما يتذكّره عنك تُحفظ على الجهاز فقط، ولا تُرفع أبداً.",
+        "نموذج اللغة عند تفعيل المحادثة الذكية يعمل على هاتفك: رسائلك لا تغادر الجهاز ولا تحتاج مفتاح API. لا حساب، لا تسجيل، لا تتبع من طرف ثالث.",
+        "النسخ الاحتياطي السحابي معطّل عمداً (allowBackup=false) لأن بيانات الرفيق محلية بطبيعتها."
       ],
       "en": [
-        "AnimAi is a virtual pet that lives entirely on your phone — including its artificial intelligence. Your pet's state, conversation history and memories are stored only on the device and never uploaded. When AI chat is enabled, the language model runs on your phone: messages never reach a server and no API key is required.",
-        "No account, no sign-up, no third-party tracking. Cloud backup is intentionally disabled (allowBackup=false) because companion data is local by design."
+        "AnimAi is a virtual pet that lives entirely on your phone — including its artificial intelligence. Your pet's state, conversation history and memories are stored only on the device and never uploaded.",
+        "When AI chat is enabled, the language model runs on your phone: messages never reach a server and no API key is required. No account, no sign-up, no third-party tracking.",
+        "Cloud backup is intentionally disabled (allowBackup=false) because companion data is local by design."
       ]
     },
     "features": {
@@ -215,11 +223,13 @@
     "description": {
       "ar": [
         "Shieldra حارس يعمل على هاتفك: يراقب محاولة فتح غير مصرّح بها أو حركة غير متوقعة أثناء التفعيل ويوثّق الحدث عندك. لا حسابات ولا خادم عندنا؛ كل شيء يُحفظ على الجهاز مشفّراً، وما يخرج من الهاتف يخرج إليك أنت فقط عبر قناة اخترتها بنفسك.",
-        "الصور والمقاطع الصوتية مشفّرة بـ AES/GCM بمفتاح 256-bit داخل Android Keystore. الأدلة تُحذف تلقائياً بعد 30 يوماً وبيانات الأحداث بعد 90 يوماً، وتصدير الأدلة معطّل افتراضياً. التطبيق لا يطلب أي صلاحيات."
+        "الصور والمقاطع الصوتية مشفّرة بـ AES/GCM بمفتاح 256-bit داخل Android Keystore. الأدلة تُحذف تلقائياً بعد 30 يوماً وبيانات الأحداث بعد 90 يوماً، وتصدير الأدلة معطّل افتراضياً.",
+        "التطبيق لا يطلب أي صلاحيات."
       ],
       "en": [
         "Shieldra watches your phone for unauthorized unlock attempts or unexpected movement while armed, and documents the event on-device. No accounts, no server of ours: everything is stored encrypted locally, and anything leaving the phone goes only to you, through a channel you configured yourself.",
-        "Photos and audio are encrypted with AES/GCM using a 256-bit Android Keystore key. Evidence auto-deletes after 30 days, event metadata after 90 days, and evidence export is off by default. The app requests zero permissions."
+        "Photos and audio are encrypted with AES/GCM using a 256-bit Android Keystore key. Evidence auto-deletes after 30 days, event metadata after 90 days, and evidence export is off by default.",
+        "The app requests zero permissions."
       ]
     },
     "features": {
@@ -278,11 +288,13 @@
     },
     "description": {
       "ar": [
-        "Phone Fortress يحمي هاتف مالكه من محاولات الفتح غير الصحيحة: يلتقط صورة وموقعاً عند المحاولة الخاطئة ثم يرسلهما إلى عنوان البريد الذي تضعه أنت. لا نظام حسابات، لا خادم يستقبل البيانات، ولا شبكة إعلانات أو تحليلات.",
+        "Phone Fortress يحمي هاتف مالكه من محاولات الفتح غير الصحيحة: يلتقط صورة وموقعاً عند المحاولة الخاطئة ثم يرسلهما إلى عنوان البريد الذي تضعه أنت.",
+        "لا نظام حسابات، لا خادم يستقبل البيانات، ولا شبكة إعلانات أو تحليلات.",
         "كل ما ينشئه التطبيق يبقى في تخزين التطبيق على جهازك، ولا يخرج منه إلا عبر رسالة البريد التي تطلبها أنت إلى العنوان الذي تحدده أنت."
       ],
       "en": [
-        "Phone Fortress protects the owner's phone against wrong unlock attempts: it captures a photo and a location on a failed unlock, then emails them to the address you set. No accounts, no server receiving data, no ad network, no analytics.",
+        "Phone Fortress protects the owner's phone against wrong unlock attempts: it captures a photo and a location on a failed unlock, then emails them to the address you set.",
+        "No accounts, no server receiving data, no ad network, no analytics.",
         "Everything the app creates stays in app storage on your device and leaves only through the email you request, to the address you chose."
       ]
     },
@@ -342,11 +354,14 @@
     },
     "description": {
       "ar": [
-        "AI Photo Studio Chat يعدّل صور المنتجات للبائعين عبر الإنترنت بالكامل على هاتفك. صورك تُعالج على جهازك: لا تُرفع إلينا ولا إلى أي طرف ثالث، والتطبيق بلا حساب وبلا خادم وبلا إعلانات وبلا برامج تحليلات.",
-        "أنت من يقرر المشاركة أو التصدير عبر أدوات النظام. هذا يجعله مناسباً لصور منتجات حقيقية لا تريد أن تغادر جهازك."
+        "AI Photo Studio Chat يعدّل صور المنتجات للبائعين عبر الإنترنت بالكامل على هاتفك.",
+        "صورك تُعالج على جهازك: لا تُرفع إلينا ولا إلى أي طرف ثالث، والتطبيق بلا حساب وبلا خادم وبلا إعلانات وبلا برامج تحليلات.",
+        "أنت من يقرر المشاركة أو التصدير عبر أدوات النظام.",
+        "هذا يجعله مناسباً لصور منتجات حقيقية لا تريد أن تغادر جهازك."
       ],
       "en": [
-        "AI Photo Studio Chat edits product photos for online sellers entirely on your phone. Your photos are processed on-device: never uploaded to us or any third party, and the app has no account, no server, no advertising and no analytics software.",
+        "AI Photo Studio Chat edits product photos for online sellers entirely on your phone.",
+        "Your photos are processed on-device: never uploaded to us or any third party, and the app has no account, no server, no advertising and no analytics software.",
         "You control sharing and export through system tools — suited to real product photos you do not want leaving your device."
       ]
     },
@@ -402,11 +417,13 @@
     },
     "description": {
       "ar": [
-        "AI Super Cleaner Ultimate يساعدك على فهم التخزين وتنظيفه بأمان. الفهرسة والتحليل والتنظيف والضغط تتم على الجهاز: لا تُرفع الصور أو الفيديوهات أو الصوت أو أسماء الملفات إلى خادمنا في المسار العادي.",
+        "AI Super Cleaner Ultimate يساعدك على فهم التخزين وتنظيفه بأمان.",
+        "الفهرسة والتحليل والتنظيف والضغط تتم على الجهاز: لا تُرفع الصور أو الفيديوهات أو الصوت أو أسماء الملفات إلى خادمنا في المسار العادي.",
         "بعد منحك صلاحيات Android المناسبة يقرأ بيانات MediaStore الوصفية ويحسب بصمات SHA-256 وتجزئات إدراكية لاكتشاف التكرار والتشابه والضبابية، ويحفظها في قاعدة Room محلية قابلة للمراجعة والاستعادة."
       ],
       "en": [
-        "AI Super Cleaner Ultimate helps you understand and safely clean storage. Indexing, analysis, cleaning and compression happen on-device: photos, videos, audio and file names are not uploaded to our server in the normal path.",
+        "AI Super Cleaner Ultimate helps you understand and safely clean storage.",
+        "Indexing, analysis, cleaning and compression happen on-device: photos, videos, audio and file names are not uploaded to our server in the normal path.",
         "With the Android permissions you grant, it reads MediaStore metadata and computes SHA-256 fingerprints and perceptual hashes to find duplicates and blurry shots, stored in a local Room database you can review and restore from."
       ]
     },
@@ -465,12 +482,16 @@
     },
     "description": {
       "ar": [
-        "Algeriano for 3raya مصمّم لحماية هاتف مالكه من محاولات الفتح الخاطئة، وللاستخدام على جهاز يملكه المستخدم أو مصرّح له صراحة بحمايته فقط. لا يجمع إعلانات ولا بيانات تحليلية ولا معرّفات تتبع، ولا خادم ولا حساب ولا لوحة تحكم.",
-        "لا يطلب صلاحيات الرسائل ولا جهات الاتصال ولا ملفاتك أو صورك ولا قائمة التطبيقات المثبتة. لا يُرسل شيء إلى المطوّر، والمطوّر لا يستطيع قراءة بريدك أو صورك."
+        "Algeriano for 3raya مصمّم لحماية هاتف مالكه من محاولات الفتح الخاطئة، وللاستخدام على جهاز يملكه المستخدم أو مصرّح له صراحة بحمايته فقط.",
+        "لا يجمع إعلانات ولا بيانات تحليلية ولا معرّفات تتبع، ولا خادم ولا حساب ولا لوحة تحكم.",
+        "لا يطلب صلاحيات الرسائل ولا جهات الاتصال ولا ملفاتك أو صورك ولا قائمة التطبيقات المثبتة.",
+        "لا يُرسل شيء إلى المطوّر، والمطوّر لا يستطيع قراءة بريدك أو صورك."
       ],
       "en": [
-        "Algeriano for 3raya is designed to protect the owner's phone from wrong unlock attempts, for use only on a device the user owns or is expressly authorized to protect. No ads, no analytics, no tracking identifiers, no server, no account, no dashboard.",
-        "It never requests SMS, contacts, your files or photos, or the installed-apps list. Nothing is sent to the developer, who cannot read your mail or photos."
+        "Algeriano for 3raya is designed to protect the owner's phone from wrong unlock attempts, for use only on a device the user owns or is expressly authorized to protect.",
+        "No ads, no analytics, no tracking identifiers, no server, no account, no dashboard.",
+        "It never requests SMS, contacts, your files or photos, or the installed-apps list.",
+        "Nothing is sent to the developer, who cannot read your mail or photos."
       ]
     },
     "features": {
@@ -530,11 +551,13 @@
     "description": {
       "ar": [
         "Track Scribe يسجّل مساراتك بالـ GPS أثناء النشاط (مشي، جري، ركوب دراجة…) ويعرضها على خريطة داخلية. يعمل بلا إنترنت، وبياناته تبقى في هاتفك.",
-        "إصدار الإنتاج لا يطلب إذن INTERNET إطلاقاً، فلا يستطيع نظرياً إرسال بياناتك. بلاطات الخريطة محفوظة داخل التطبيق (ملفات PMTiles مضمّنة في الحزمة)، فلا حاجة للاتصال لعرض الخريطة. لا إعلانات ولا تحليلات ولا حسابات."
+        "إصدار الإنتاج لا يطلب إذن INTERNET إطلاقاً، فلا يستطيع نظرياً إرسال بياناتك. بلاطات الخريطة محفوظة داخل التطبيق (ملفات PMTiles مضمّنة في الحزمة)، فلا حاجة للاتصال لعرض الخريطة.",
+        "لا إعلانات ولا تحليلات ولا حسابات."
       ],
       "en": [
         "Track Scribe records your GPS tracks during activity (walking, running, cycling…) and shows them on a built-in map. It works offline and its data stays on your phone.",
-        "The production build does not request the INTERNET permission at all, so it cannot send your data out. Map tiles ship inside the app (embedded PMTiles), so no connection is needed to view maps. No ads, no analytics, no accounts."
+        "The production build does not request the INTERNET permission at all, so it cannot send your data out. Map tiles ship inside the app (embedded PMTiles), so no connection is needed to view maps.",
+        "No ads, no analytics, no accounts."
       ]
     },
     "features": {
@@ -589,12 +612,14 @@
     },
     "description": {
       "ar": [
-        "Win rah train تطبيق رادار قطارات: القطارات القريبة، خريطة، وتنبيهات اقتراب ووصول. التطبيق لا يطلب حساباً ولا بريداً ولا رقم هاتف، ولا يعرض إعلانات. عند فتح القطارات القريبة تُرسل إحداثياتك إلى خادم الخدمة لحساب القطارات المجاورة، وعند مشاركة حصّة المتابعة فقط يستمر الإرسال بإشعار دائم ظاهر حتى تنهيها.",
-        "لا يطلب التطبيق صلاحية الموقع في الخلفية، ولا يرسل موقعك بعد انتهاء الحصّة. معرّف الجلسة تقني عشوائي لا يشتق من جهازك ولا يرتبط بهويتك."
+        "Win rah train تطبيق رادار قطارات: القطارات القريبة، خريطة، وتنبيهات اقتراب ووصول. التطبيق لا يطلب حساباً ولا بريداً ولا رقم هاتف، ولا يعرض إعلانات.",
+        "عند فتح القطارات القريبة تُرسل إحداثياتك إلى خادم الخدمة لحساب القطارات المجاورة، وعند مشاركة حصّة المتابعة فقط يستمر الإرسال بإشعار دائم ظاهر حتى تنهيها. لا يطلب التطبيق صلاحية الموقع في الخلفية، ولا يرسل موقعك بعد انتهاء الحصّة.",
+        "معرّف الجلسة تقني عشوائي لا يشتق من جهازك ولا يرتبط بهويتك."
       ],
       "en": [
-        "Win rah train is a train radar: nearby trains, a map, and approaching/arrival alerts. No account, email or phone number required, and no ads. Opening nearby trains sends your coordinates to the service server to compute adjacent trains; during a follow session only, updates continue with a persistent visible notification until you end it.",
-        "The app does not request background location and stops sending your position when the session ends. The session ID is a random technical token, not derived from your device or identity."
+        "Win rah train is a train radar: nearby trains, a map, and approaching/arrival alerts. No account, email or phone number required, and no ads.",
+        "Opening nearby trains sends your coordinates to the service server to compute adjacent trains; during a follow session only, updates continue with a persistent visible notification until you end it. The app does not request background location and stops sending your position when the session ends.",
+        "The session ID is a random technical token, not derived from your device or identity."
       ]
     },
     "features": {
@@ -653,12 +678,16 @@
     },
     "description": {
       "ar": [
-        "KidGuard تطبيق سلامة عائلي يربط جهاز الطفل بجهاز الولي: مناطق آمنة، تنبيهات وصول ومغادرة، وسجل أحداث محفوظ محلياً. المزامنة الاختيارية تتم عبر خادم REST تختاره أنت بنفسك (قد يكون خادمك الخاص)، فلا يطّلع مطوّر التطبيق على بياناتك.",
-        "تنبيه البريد اختياري عبر SMTP تضبطه أنت. صفحة حذف البيانات تشرح الحذف داخل التطبيق ومن الإعدادات وبطلب البريد."
+        "KidGuard تطبيق سلامة عائلي يربط جهاز الطفل بجهاز الولي: مناطق آمنة، تنبيهات وصول ومغادرة، وسجل أحداث محفوظ محلياً.",
+        "المزامنة الاختيارية تتم عبر خادم REST تختاره أنت بنفسك (قد يكون خادمك الخاص)، فلا يطّلع مطوّر التطبيق على بياناتك.",
+        "تنبيه البريد اختياري عبر SMTP تضبطه أنت.",
+        "صفحة حذف البيانات تشرح الحذف داخل التطبيق ومن الإعدادات وبطلب البريد."
       ],
       "en": [
-        "KidGuard links a child's phone with a guardian's: safe zones, arrival/departure alerts, and a locally stored event history. Optional sync goes to a REST endpoint you choose yourself (possibly your own server), so the app developer never sees your data.",
-        "Email alerts are optional via SMTP you configure. The data-deletion page explains in-app deletion, settings deletion, and email requests."
+        "KidGuard links a child's phone with a guardian's: safe zones, arrival/departure alerts, and a locally stored event history.",
+        "Optional sync goes to a REST endpoint you choose yourself (possibly your own server), so the app developer never sees your data.",
+        "Email alerts are optional via SMTP you configure.",
+        "The data-deletion page explains in-app deletion, settings deletion, and email requests."
       ]
     },
     "features": {
@@ -717,12 +746,14 @@
     },
     "description": {
       "ar": [
-        "KidGuard AI Ultimate تطبيق أمان عائلي على هاتفين: جهاز للطفل وجهاز للولي القانوني. يقترن الجهازان برمز من ستة أرقام، ثم يرسل جهاز الطفل بيانات السلامة إلى جهاز الولي. رموز الاقتران تُحذف تلقائياً بعد ساعة، وسجلات النبض بعد 7 أيام.",
-        "التطبيق لا يطلب الكاميرا ولا قراءة الرسائل ولا جهات الاتصال ولا التخزين الخارجي العام ولا قائمة التطبيقات. إعدادات البريد تُحفظ على الجهاز: استخدم كلمة مرور تطبيق مخصصة قابلة للإلغاء كما توضح السياسة."
+        "KidGuard AI Ultimate تطبيق أمان عائلي على هاتفين: جهاز للطفل وجهاز للولي القانوني. يقترن الجهازان برمز من ستة أرقام، ثم يرسل جهاز الطفل بيانات السلامة إلى جهاز الولي.",
+        "رموز الاقتران تُحذف تلقائياً بعد ساعة، وسجلات النبض بعد 7 أيام. التطبيق لا يطلب الكاميرا ولا قراءة الرسائل ولا جهات الاتصال ولا التخزين الخارجي العام ولا قائمة التطبيقات.",
+        "إعدادات البريد تُحفظ على الجهاز: استخدم كلمة مرور تطبيق مخصصة قابلة للإلغاء كما توضح السياسة."
       ],
       "en": [
-        "KidGuard AI Ultimate is a family-safety app on two phones: a child's device and a guardian's. Devices pair with a six-digit code, then the child's device sends safety data to the guardian's. Pairing codes auto-delete after one hour, heartbeat logs after 7 days.",
-        "The app does not request camera, message reading, contacts, public external storage, or the installed-apps list. Mail settings are stored on-device: the policy advises a dedicated revocable app password."
+        "KidGuard AI Ultimate is a family-safety app on two phones: a child's device and a guardian's. Devices pair with a six-digit code, then the child's device sends safety data to the guardian's.",
+        "Pairing codes auto-delete after one hour, heartbeat logs after 7 days. The app does not request camera, message reading, contacts, public external storage, or the installed-apps list.",
+        "Mail settings are stored on-device: the policy advises a dedicated revocable app password."
       ]
     },
     "features": {
@@ -780,12 +811,16 @@
     },
     "description": {
       "ar": [
-        "Private Diary تطبيق مذكرات محلي أولاً: لا ينشئ حسابات مستخدمين، ولا يقدم مزامنة سحابية، ولا يرسل محتوى اليوميات إلى أي خادم. تبقى المذكرات والصور والملاحظات الصوتية والرسومات والإعدادات على جهازك، ما لم تختر أنت تصدير نسخة احتياطية محلية أو مشاركتها بأدوات النظام.",
-        "يعالج التطبيق محلياً فقط النصوص والوسائط ووسوم المزاج وإعدادات القفل، ويخزن PIN في مساحة آمنة خاصة بالجهاز. يمكنك تصدير نسخة مشفرة بكلمة مرور تختارها أو مسح كل شيء محلياً بتأكيد."
+        "Private Diary تطبيق مذكرات محلي أولاً: لا ينشئ حسابات مستخدمين، ولا يقدم مزامنة سحابية، ولا يرسل محتوى اليوميات إلى أي خادم.",
+        "تبقى المذكرات والصور والملاحظات الصوتية والرسومات والإعدادات على جهازك، ما لم تختر أنت تصدير نسخة احتياطية محلية أو مشاركتها بأدوات النظام.",
+        "يعالج التطبيق محلياً فقط النصوص والوسائط ووسوم المزاج وإعدادات القفل، ويخزن PIN في مساحة آمنة خاصة بالجهاز.",
+        "يمكنك تصدير نسخة مشفرة بكلمة مرور تختارها أو مسح كل شيء محلياً بتأكيد."
       ],
       "en": [
-        "Private Diary is local-first: it creates no user accounts, offers no cloud sync, and never sends diary content to a server. Entries, photos, voice notes, sketches and settings stay on your device unless you export a local backup or share via system tools yourself.",
-        "It processes text, media, mood tags and lock settings locally only, storing the PIN in device-private secure storage. Export a password-encrypted backup, or wipe everything locally with confirmation."
+        "Private Diary is local-first: it creates no user accounts, offers no cloud sync, and never sends diary content to a server.",
+        "Entries, photos, voice notes, sketches and settings stay on your device unless you export a local backup or share via system tools yourself.",
+        "It processes text, media, mood tags and lock settings locally only, storing the PIN in device-private secure storage.",
+        "Export a password-encrypted backup, or wipe everything locally with confirmation."
       ]
     },
     "features": {
@@ -840,11 +875,15 @@
     },
     "description": {
       "ar": [
-        "ProductChat Studio مصمم لتعديل صور المنتجات على الجهاز. عند اختيار صورة من معرضك يقرؤها التطبيق محلياً، وخط المعالجة الحالي يعالج الصور ومخرجاتها على الجهاز دون رفعها إلى خوادمنا. أنت تتحكم في المشاركة والتصدير عبر Android.",
+        "ProductChat Studio مصمم لتعديل صور المنتجات على الجهاز.",
+        "عند اختيار صورة من معرضك يقرؤها التطبيق محلياً، وخط المعالجة الحالي يعالج الصور ومخرجاتها على الجهاز دون رفعها إلى خوادمنا.",
+        "أنت تتحكم في المشاركة والتصدير عبر Android.",
         "قد ينزّل التطبيق ملفات نماذج تعلم آلي من مستودع Hugging Face العام عبر الإنترنت للمعالجة المحلية، دون تضمين صور منتجاتك في طلبات التنزيل."
       ],
       "en": [
-        "ProductChat Studio is designed to edit product images on-device. When you pick a gallery image the app reads it locally, and the current pipeline processes selected images and generated outputs on-device without uploading them to our servers. You control sharing and export via Android.",
+        "ProductChat Studio is designed to edit product images on-device.",
+        "When you pick a gallery image the app reads it locally, and the current pipeline processes selected images and generated outputs on-device without uploading them to our servers.",
+        "You control sharing and export via Android.",
         "The app may download machine-learning model files from a public Hugging Face repository for local processing, without including your product images in those requests."
       ]
     },
@@ -900,12 +939,16 @@
     },
     "description": {
       "ar": [
-        "سلالة دفتر محلي لتربية الماشية والأنسال والمصروفات: سجلات الحيوانات، الولادات والحمل، التذكيرات والأرقام، صُمّم كي لا تغادر بياناتك الهاتف. لا حسابات، لا خوادم، لا قاعدة بيانات عندنا؛ كل السجلات في قاعدة محلية داخل التطبيق.",
-        "إصدار الإنتاج لا يطلب إذن INTERNET إطلاقاً، فلا يستطيع نظرياً إرسال بياناتك أو استقبالها. لا إعلانات ولا تحليلات ولا رفع سحابي."
+        "سلالة دفتر محلي لتربية الماشية والأنسال والمصروفات: سجلات الحيوانات، الولادات والحمل، التذكيرات والأرقام، صُمّم كي لا تغادر بياناتك الهاتف.",
+        "لا حسابات، لا خوادم، لا قاعدة بيانات عندنا؛ كل السجلات في قاعدة محلية داخل التطبيق.",
+        "إصدار الإنتاج لا يطلب إذن INTERNET إطلاقاً، فلا يستطيع نظرياً إرسال بياناتك أو استقبالها.",
+        "لا إعلانات ولا تحليلات ولا رفع سحابي."
       ],
       "en": [
-        "Salala is a local ledger for livestock, breeds and expenses: animal records, births and pregnancies, reminders and figures — designed so your data never leaves the phone. No accounts, no servers, no database of ours; every record lives in a local in-app database.",
-        "The production build does not request the INTERNET permission at all, so it theoretically cannot send or receive your data. No ads, no analytics, no cloud upload."
+        "Salala is a local ledger for livestock, breeds and expenses: animal records, births and pregnancies, reminders and figures — designed so your data never leaves the phone.",
+        "No accounts, no servers, no database of ours; every record lives in a local in-app database.",
+        "The production build does not request the INTERNET permission at all, so it theoretically cannot send or receive your data.",
+        "No ads, no analytics, no cloud upload."
       ]
     },
     "features": {
@@ -960,12 +1003,16 @@
     },
     "description": {
       "ar": [
-        "Companion هو دفتر سجلات من يربّي الكلاب والقطط: كل حيوان، كل ولادة، كل لقاح، كل مشترٍ — على هاتفك، ويعمل دون أي اتصال. سجّل التزاوجات فيحسب التطبيق نافذة الولادة (58–68 يوم حمل) كنطاق صادق لا تاريخاً واحداً واثقاً خاطئاً، وسجّل كل جرو بجنسه ولونه ووزن ولادته.",
-        "النسب يُرسم شجرةً ويُطبع مع السجل الصحي، والتذكيرات تصل كهاتف فعلي في موعدها حتى دون فتح التطبيق، والصادرات PDF وجداول وملف نسخة احتياطية واحد يحمل السجلات والصور. بلا حساب، بلا إعلانات، بلا تتبع — بياناتك لا تغادر إلا حين تصدّرها أنت."
+        "Companion هو دفتر سجلات من يربّي الكلاب والقطط: كل حيوان، كل ولادة، كل لقاح، كل مشترٍ — على هاتفك، ويعمل دون أي اتصال.",
+        "سجّل التزاوجات فيحسب التطبيق نافذة الولادة (58–68 يوم حمل) كنطاق صادق لا تاريخاً واحداً واثقاً خاطئاً، وسجّل كل جرو بجنسه ولونه ووزن ولادته.",
+        "النسب يُرسم شجرةً ويُطبع مع السجل الصحي، والتذكيرات تصل كهاتف فعلي في موعدها حتى دون فتح التطبيق، والصادرات PDF وجداول وملف نسخة احتياطية واحد يحمل السجلات والصور.",
+        "بلا حساب، بلا إعلانات، بلا تتبع — بياناتك لا تغادر إلا حين تصدّرها أنت."
       ],
       "en": [
-        "Companion is the record book for people who raise dogs and cats: every animal, every litter, every vaccination, every buyer — on your phone, with no internet at all. Record matings and it works out the whelping window (58–68 days) as an honest range, then record every puppy's sex, colour and birth weight.",
-        "Pedigree is drawn as a tree and printed with the health record; reminders arrive as real phone notifications; exports cover per-animal and per-litter PDFs, spreadsheets and one backup file carrying records and photos. No account, no ads, no tracking — your data leaves only when you export it."
+        "Companion is the record book for people who raise dogs and cats: every animal, every litter, every vaccination, every buyer — on your phone, with no internet at all.",
+        "Record matings and it works out the whelping window (58–68 days) as an honest range, then record every puppy's sex, colour and birth weight.",
+        "Pedigree is drawn as a tree and printed with the health record; reminders arrive as real phone notifications; exports cover per-animal and per-litter PDFs, spreadsheets and one backup file carrying records and photos.",
+        "No account, no ads, no tracking — your data leaves only when you export it."
       ]
     },
     "features": {
@@ -1024,12 +1071,16 @@
     },
     "description": {
       "ar": [
-        "Herafi DZ يربط الزبائن بالحرفيين في الجزائر حسب الولاية والبلدية: يطلب الزبون عملاً (سبّاج، كهربائي، نجّار…) ويُعرض طلبه على الحرفيين ليتواصلوا معه. التطبيق يحتاج حساباً وخادماً بعيداً، لذلك بعض بياناتك تُخزَّن على خادمنا — بعكس تطبيقاتنا المحلية الأخرى، وهذا موثّق بشفافية في السياسة.",
-        "لا نجمع موقعك الجغرافي (لا إذن موقع)، لا جهات اتصالك، ولا إعلانات ولا تحليلات ولا تتبع. حذف الحساب والبيانات من الخادم يتم بطلب بريدي يُنفّذ خلال 30 يوماً كما توضح صفحة الخصوصية."
+        "Herafi DZ يربط الزبائن بالحرفيين في الجزائر حسب الولاية والبلدية: يطلب الزبون عملاً (سبّاج، كهربائي، نجّار…) ويُعرض طلبه على الحرفيين ليتواصلوا معه.",
+        "التطبيق يحتاج حساباً وخادماً بعيداً، لذلك بعض بياناتك تُخزَّن على خادمنا — بعكس تطبيقاتنا المحلية الأخرى، وهذا موثّق بشفافية في السياسة.",
+        "لا نجمع موقعك الجغرافي (لا إذن موقع)، لا جهات اتصالك، ولا إعلانات ولا تحليلات ولا تتبع.",
+        "حذف الحساب والبيانات من الخادم يتم بطلب بريدي يُنفّذ خلال 30 يوماً كما توضح صفحة الخصوصية."
       ],
       "en": [
-        "Herafi DZ connects customers with craftsmen across Algeria by wilaya and commune: a customer posts a job (plumber, electrician, carpenter…) and registered craftsmen in the area respond. The app needs an account and a remote server, so — unlike our local-first apps — some data is stored on our server, stated plainly in the policy.",
-        "We do not collect precise location (no location permission), contacts, ads, analytics or tracking. Server-side account and data deletion is handled by an email request fulfilled within 30 days, as the privacy page explains."
+        "Herafi DZ connects customers with craftsmen across Algeria by wilaya and commune: a customer posts a job (plumber, electrician, carpenter…) and registered craftsmen in the area respond.",
+        "The app needs an account and a remote server, so — unlike our local-first apps — some data is stored on our server, stated plainly in the policy.",
+        "We do not collect precise location (no location permission), contacts, ads, analytics or tracking.",
+        "Server-side account and data deletion is handled by an email request fulfilled within 30 days, as the privacy page explains."
       ]
     },
     "features": {
@@ -1085,11 +1136,13 @@
     "description": {
       "ar": [
         "حرفي الجزائر يصل بين الزبون والحرفي في الجزائر: يسجّل الزبون برقم هاتفه، ينشر طلباً، ويتواصل معه الحرفيون المسجّلون في ولايته. التطبيق يعتمد على Firebase من Google، فبيانات الحساب والطلبات محفوظة سحابياً وليست على جهازك وحدك.",
-        "لا بطاقة بنكية ولا بريد إلزامي، ولا إعلانات ولا تحليلات ولا تتبع. ميزة صور الأعمال معطّلة حالياً في هذا الإصدار فلا تُرفع صور إلى التخزين السحابي إلى أن تُفعّل. الحذف من داخل الإعدادات يحذف الحساب وطلباتك نهائياً."
+        "لا بطاقة بنكية ولا بريد إلزامي، ولا إعلانات ولا تحليلات ولا تتبع. ميزة صور الأعمال معطّلة حالياً في هذا الإصدار فلا تُرفع صور إلى التخزين السحابي إلى أن تُفعّل.",
+        "الحذف من داخل الإعدادات يحذف الحساب وطلباتك نهائياً."
       ],
       "en": [
         "Herafi Algeria connects customers and craftsmen in Algeria: the customer registers with a phone number, posts a request, and registered craftsmen in their wilaya reply. The app runs on Google Firebase, so account and request data live in the cloud, not only on your device.",
-        "No bank card, no mandatory email, no ads, no analytics, no tracking. The work-photos feature is currently disabled in this build, so no photos are uploaded to cloud storage until it ships. In-app deletion removes your account and requests permanently."
+        "No bank card, no mandatory email, no ads, no analytics, no tracking. The work-photos feature is currently disabled in this build, so no photos are uploaded to cloud storage until it ships.",
+        "In-app deletion removes your account and requests permanently."
       ]
     },
     "features": {
@@ -1144,12 +1197,16 @@
     },
     "description": {
       "ar": [
-        "Baraka Social Publisher يساعدك على إدارة حسابات فيسبوك وإنستغرام وتيك توك المصرّح بها: تجهيز المحتوى والنشر بتوجيهك وعرض حالة النشر ومنع التكرار واحترام حدود المنصات. لا نطلب كلمات مرور منصات التواصل ولا رموز التحقق أبداً.",
-        "عند ربط منصة تُتبادل المعلومات وفق صلاحياتها وسياستها، وقد تُستضاف الوسائط مؤقتاً عبر بنية النشر. لا نبيع المعلومات الشخصية ولا نستخدم بيانات الحسابات المتصلة في إعلانات غير ذات صلة."
+        "Baraka Social Publisher يساعدك على إدارة حسابات فيسبوك وإنستغرام وتيك توك المصرّح بها: تجهيز المحتوى والنشر بتوجيهك وعرض حالة النشر ومنع التكرار واحترام حدود المنصات.",
+        "لا نطلب كلمات مرور منصات التواصل ولا رموز التحقق أبداً.",
+        "عند ربط منصة تُتبادل المعلومات وفق صلاحياتها وسياستها، وقد تُستضاف الوسائط مؤقتاً عبر بنية النشر.",
+        "لا نبيع المعلومات الشخصية ولا نستخدم بيانات الحسابات المتصلة في إعلانات غير ذات صلة."
       ],
       "en": [
-        "Baraka Social Publisher helps you manage authorized Facebook, Instagram and TikTok accounts: prepare content, publish at your direction, see publish status, prevent duplicates and respect platform limits. We never request or store your social passwords or one-time codes.",
-        "When you connect a platform, information is exchanged under its permissions and policy, and media may be temporarily hosted through publishing infrastructure. We do not sell personal information or use connected account data for unrelated advertising."
+        "Baraka Social Publisher helps you manage authorized Facebook, Instagram and TikTok accounts: prepare content, publish at your direction, see publish status, prevent duplicates and respect platform limits.",
+        "We never request or store your social passwords or one-time codes.",
+        "When you connect a platform, information is exchanged under its permissions and policy, and media may be temporarily hosted through publishing infrastructure.",
+        "We do not sell personal information or use connected account data for unrelated advertising."
       ]
     },
     "features": {

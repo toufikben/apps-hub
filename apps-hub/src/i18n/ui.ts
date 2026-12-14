@@ -84,6 +84,14 @@ export const ui = {
       services: 'منصات تربط الناس بالخدمات والحرفيين، بشفافية كاملة عن الخادم والبيانات.',
       records: 'دفاتر سجلات محلية للتربية والمواشي: كل شيء على جهازك.',
     } as Record<string, string>,
+    categoryIntent: {
+      security: { title: 'أفضل تطبيقات حماية الهاتف ضد السرقة والعبث', intro: ['هل تبحث عن تطبيق يحمي هاتفك من محاولات الفتح الخاطئة؟ هذه أفضل تطبيقات الحماية ضد السرقة هنا: توثيق محاولات الفتح، التقاط صورة المخالف، وتنبيه يصلك إلى بريدك.', 'كلها تعمل على جهازك بلا حسابات وبلا خوادم تجمع بياناتك. اقرأ حقائق الخصوصية في صفحة كل تطبيق قبل التثبيت.'] },
+      journal: { title: 'أفضل تطبيقات المذكرات الخاصة المشفّرة', intro: ['أفضل تطبيق مذكرات خاصة هو الذي لا تغادر فيه كتاباتك هاتفك. هنا تطبيقات مذكرات مشفّرة على الجهاز: بلا حساب، بلا مزامنة سحابية، وبلا إعلانات.', 'جرّب Pulse للمذكرات المشفّرة بـ AES-256، أو Private Diary المحلي بالكامل. التفاصيل وحقائق الخصوصية في صفحة كل تطبيق.'] },
+      location: { title: 'أفضل تطبيقات تسجيل مسارات GPS وسلامة العائلة', intro: ['هل تحتاج مسجّل مسارات GPS يعمل دون إنترنت، أو طريقة آمنة لمتابعة سلامة عائلتك؟ هذه أفضل تطبيقات الموقع والسلامة هنا.', 'المسارات والمناطق الآمنة والتنبيهات محفوظة على أجهزتكم، مع شفافية كاملة عن أي خادم يُستخدم ومتى.'] },
+      ai: { title: 'أفضل تطبيقات الذكاء الاصطناعي على الجهاز دون سحابة', intro: ['أفضل تطبيقات الذكاء الاصطناعي على الجهاز هي التي لا ترفع صورك ورسائلك لأي خادم. هنا أدوات ذكاء اصطناعي تعمل على هاتفك نفسه.', 'من الحيوانات الافتراضية إلى تعديل صور المنتجات وتنظيف التخزين: المعالجة محلية، وصورك لا تغادر جهازك.'] },
+      services: { title: 'أفضل تطبيقات الخدمات والحرفيين في الجزائر', intro: ['هل تبحث عن حرفي قريب منك؟ هذه أفضل تطبيقات الخدمات في الجزائر هنا: انشر طلبك حسب الولاية والبلدية وتواصل مع الحرفيين المسجلين.', 'شفافية كاملة: هذه التطبيقات تحتاج حساباً وخادماً، وصفحتها تشرح ماذا يُحفظ وكيف يُحذف.'] },
+      records: { title: 'أفضل تطبيقات سجلات تربية المواشي والحيوانات', intro: ['أفضل تطبيق سجلات للتربية هو الذي يبقي دفترك على هاتفك. هنا دفاتر محلية للمواشي والأنسال والمصروفات.', 'سجلات الولادات والحمل والتذكيرات والصور محفوظة محلياً: بلا حساب، بلا إعلانات، وبلا إنترنت.'] },
+    } as Record<string, { title: string; intro: string[] }>,
   },
   en: {
     siteName: 'Toufik Bendjeddah Apps',
@@ -168,6 +176,14 @@ export const ui = {
       services: 'Platforms connecting people with services and craftsmen, fully transparent about servers and data.',
       records: 'Local record ledgers for breeding and livestock: everything on your device.',
     } as Record<string, string>,
+    categoryIntent: {
+      security: { title: 'Best Phone Anti-Theft and Tamper Protection Apps', intro: ['Looking for an app that protects your phone from wrong unlock attempts and theft? These are the best anti-theft apps here: failed-unlock photos, tamper evidence, and alerts to your own email.', "They run on your device with no accounts and no servers collecting your data. Read each app's privacy facts before installing."] },
+      journal: { title: 'Best Private Encrypted Journal Apps', intro: ['The best private journal app is one where your writing never leaves your phone. Here are encrypted, on-device journals: no account, no cloud sync, no ads.', 'Try Pulse for AES-256 encrypted journaling, or the fully local Private Diary. Details and privacy facts are on each app page.'] },
+      location: { title: 'Best GPS Track Recorder and Family Safety Apps', intro: ['Need a GPS track recorder that works offline, or a safe way to watch over family safety? These are the best location and safety apps here.', 'Tracks, safe zones and alerts stay on your devices, with full transparency about any server used and when.'] },
+      ai: { title: 'Best On-Device AI Apps With No Cloud Upload', intro: ['The best on-device AI apps never upload your photos or messages to a server. Here, AI tools run on your phone itself.', 'From virtual pets to product-photo editing and storage cleaning: processing is local, and your images stay on your device.'] },
+      services: { title: 'Best Craftsmen and Services Apps in Algeria', intro: ['Looking for a tradesman near you? These are the best services apps in Algeria here: post a request by wilaya and commune and connect with registered craftsmen.', 'Fully transparent: these apps need an account and a server, and each page explains what is stored and how to delete it.'] },
+      records: { title: 'Best Livestock and Breeding Record Apps', intro: ['The best breeding record app keeps your ledger on your phone. Here are local ledgers for livestock, litters and expenses.', 'Birth, pregnancy, reminder and photo records stay local: no account, no ads, no internet needed.'] },
+    } as Record<string, { title: string; intro: string[] }>,
   },
 } as const;
 
