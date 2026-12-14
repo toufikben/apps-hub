@@ -87,6 +87,19 @@
         <activity android:name=".TipsActivity" android:exported="false" android:label="نصائح الحماية" />
         <activity android:name=".SeniorWizardActivity" android:exported="false" android:label="دليل التفعيل خطوة بخطوة" />
         <activity android:name=".PaywallActivity" android:exported="false" android:label="الاشتراك" />
+        <activity android:name=".ClipboardCheckActivity" android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true" android:label="فحص الحافظة" />
+
+        <service android:name=".ClipboardTileService" android:exported="true"
+            android:label="فحص الحافظة"
+            android:icon="@mipmap/ic_launcher"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
+        </service>
 
     </application>
 </manifest>

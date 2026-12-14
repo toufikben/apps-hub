@@ -798,8 +798,15 @@ public final class GuardianCore {
                 return;
             }
             Set<String> prev = p.getStringSet("install_risks_prev", new HashSet<>());
+            // Upgrade guard: baselines written by older builds lack D:/L:/I: entries;
+            // seeding them silently avoids a one-time flood for pre-existing apps.
+            boolean legacyBaseline = true;
+            for (String old : prev) {
+                if (old.startsWith("D:") || old.startsWith("L:") || old.startsWith("I:")) { legacyBaseline = false; break; }
+            }
             for (String id : cur) {
                 if (prev.contains(id)) continue;
+                if (legacyBaseline && (id.startsWith("D:") || id.startsWith("L:") || id.startsWith("I:"))) continue;
                 String pkg = id.substring(2);
                 if (id.startsWith("R:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
@@ -823,7 +830,7 @@ public final class GuardianCore {
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("D:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
-                            "وُجد تطبيق مثبت حديثاً يجمع صلاحيات خطرة (رسائل/سجل مكالمات + ظهور فوق التطبيقات أو بدء تلقائي): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
+                            "وُجد تطبيق مثبت حديثاً يجمع صلاحيات خطرة (رسائل SMS + ظهور فوق التطبيقات): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
@@ -884,7 +891,7 @@ public final class GuardianCore {
                 if (piNow != null && hasDangerousCombo(piNow.requestedPermissions)
                         && !isTrustedKnownPackage(ctx, pkg)) {
                     alertCooldownApp(ctx, "dangerinstall_" + pkg, "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
-                            "ثُبّت للتو تطبيق يجمع صلاحيات خطرة (رسائل/سجل مكالمات + ظهور فوق التطبيقات أو بدء تلقائي): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
+                            "ثُبّت للتو تطبيق يجمع صلاحيات خطرة (رسائل SMS + ظهور فوق التطبيقات): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                     stampRat(ctx);
                     return;
@@ -1191,13 +1198,13 @@ public final class GuardianCore {
 
     public static boolean hasDangerousCombo(String[] perms) {
         if (perms == null) return false;
-        boolean sms = false, persist = false;
+        boolean sms = false, overlay = false;
         for (String p : perms) {
             if (p == null) continue;
-            if (p.contains("READ_SMS") || p.contains("RECEIVE_SMS") || p.contains("READ_CALL_LOG")) sms = true;
-            if (p.contains("SYSTEM_ALERT_WINDOW") || p.contains("RECEIVE_BOOT_COMPLETED")) persist = true;
+            if (p.contains("READ_SMS") || p.contains("RECEIVE_SMS")) sms = true;
+            if (p.contains("SYSTEM_ALERT_WINDOW")) overlay = true;
         }
-        return sms && persist;
+        return sms && overlay;
     }
 
     private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> recentCache =

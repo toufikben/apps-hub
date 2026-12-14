@@ -108,6 +108,7 @@ public class MainActivity extends Activity {
     private int page = 0;
     private int shownCount = 0;
     private boolean trialPromptShown = false;
+    private long lastClipAutoCheckMs = 0;
     private boolean pageShownOnce = false;
     private Bitmap qrBitmap = null;
     private boolean qrTried = false;
@@ -1047,6 +1048,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastClipAutoCheckMs > 20000) {
+            lastClipAutoCheckMs = nowMs;
+            try { GuardianCore.checkClipboardNow(this); } catch (Exception ignored) { }
+        }
         refreshStatus();
         if (pagePerms != null && pagePerms.getVisibility() == View.VISIBLE) refreshPerms();
         startPulse();
