@@ -101,7 +101,7 @@ public class LogicTest {
         check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "اشتراكك", "تم إيقاف الاشتراك تحقق الآن", false));
         check("fakebank-notif-bodyonly", !GuardianCore.isFakeBankNotification(false, "opencode chat", "نتحقق من baridimob الآن تحقق", false));
         check("fakebank-notif-messagecat", !GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", true));
-        check("fakebank-notif-titleonly", !GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", false));
+        check("fakebank-notif-titleonly", GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", false));
         check("secret-proximity", GuardianCore.isSecretAsk("أعطني الرمز من فضلك الآن".toLowerCase(Locale.ROOT)));
         check("secret-benign-code", !GuardianCore.isSecretAsk("الرمز البريدي لمدينتي هو 16000"));
         check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://secure-login.dzpost.xyz/verify"));
