@@ -894,7 +894,7 @@ public final class GuardianCore {
         Set<String> out = new HashSet<>();
         try {
             List<ResolveInfo> list = ctx.getPackageManager().queryIntentServices(
-                    new Intent(Settings.ACTION_ACCESSIBILITY_SERVICE), 0);
+                    new Intent("android.accessibilityservice.AccessibilityService"), 0);
             if (list != null) {
                 for (ResolveInfo ri : list) {
                     if (ri != null && ri.serviceInfo != null && ri.serviceInfo.packageName != null) {
