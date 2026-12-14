@@ -946,6 +946,7 @@ public class MainActivity extends Activity {
             // Fresh detection on demand, not only on the next periodic health job.
             try { GuardianCore.checkBankSignaturesAlert(appCtx); } catch (Exception ignored) { }
             try { GuardianCore.checkInstalledRisksAlert(appCtx); } catch (Exception ignored) { }
+            try { GuardianCore.checkCapabilityChangesAlert(appCtx); } catch (Exception ignored) { }
             List<String> lines = GuardianCore.auditPackages(appCtx);
             StringBuilder sb = new StringBuilder();
             for (String l : lines) sb.append(l).append("\n");

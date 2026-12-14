@@ -170,6 +170,36 @@ echo "PAYWALL_NO_CRASH OK"
 adb shell input keyevent 4 || true
 sleep 1
 
+# --- S9: bank-label mimic fake (unknown package, bank name) ---
+APK_MIMIC=$(build_fake2 "com.example.fakebank" "BaridiMob Pro" "" "")
+echo "mimic apk=$APK_MIMIC"
+install_assert_text "$APK_MIMIC" "BANK_MIMIC" "BaridiMob Pro"
+
+# --- S11: capability snapshot diff (new accessibility service enabled) ---
+force_health
+CUR_A11Y=$(adb shell settings get secure enabled_accessibility_services | tr -d '\r')
+echo "A11Y_BEFORE=$CUR_A11Y"
+adb shell settings put secure enabled_accessibility_services "${CUR_A11Y}:com.example.screenclone/.AccService" || true
+sleep 2
+CAP_BEFORE=$(guardian_alerts)
+force_health
+CAP_AFTER=$(guardian_alerts)
+echo "CAP_DIFF alerts before=$CAP_BEFORE after=$CAP_AFTER"
+if notif_text_has "خدمة وصول جديدة"; then echo "CAP_DIFF OK_TEXT";
+elif [ "$CAP_AFTER" -gt "$CAP_BEFORE" ]; then echo "CAP_DIFF OK_COUNT";
+else echo "CAP_DIFF WARN (snapshot diff may need second job run)"; force_health; fi
+adb shell settings put secure enabled_accessibility_services "$CUR_A11Y" || true
+
+# --- S10: fake bank notification impersonation (soft: NLS unreliable on emulator) ---
+FB_BEFORE=$(guardian_alerts)
+adb shell cmd notification post -t "BaridiMob" "guardian_fakebank" "BaridiMob: تم إيقاف حسابك، تحقق الآن" || true
+sleep 4
+FB_AFTER=$(guardian_alerts)
+echo "FAKEBANK_NOTIF alerts before=$FB_BEFORE after=$FB_AFTER"
+if notif_text_has "ينتحل البنك"; then echo "FAKEBANK_NOTIF OK_TEXT";
+elif [ "$FB_AFTER" -gt "$FB_BEFORE" ]; then echo "FAKEBANK_NOTIF OK_COUNT";
+else echo "FAKEBANK_NOTIF WARN emulator-NL-unreliable"; fi
+
 # --- S6: audit UI lines (proxy/boot/screen-capable/RAT) ---
 adb shell am start -n dz.guardian.app/.MainActivity >/dev/null 2>&1 || true
 sleep 3

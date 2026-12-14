@@ -27,6 +27,7 @@ public class HealthJobService extends JobService {
         try {
             GuardianCore.checkBankSignaturesAlert(this);
             GuardianCore.checkInstalledRisksAlert(this);
+            GuardianCore.checkCapabilityChangesAlert(this);
             List<String> lines = GuardianCore.healthLines(this);
             StringBuilder bad = new StringBuilder();
             for (String l : lines) {

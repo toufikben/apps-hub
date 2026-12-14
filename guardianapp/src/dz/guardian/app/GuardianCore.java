@@ -657,6 +657,11 @@ public final class GuardianCore {
                         if (requestsRebootPermission(pi2.requestedPermissions)) cur.add("B:" + ai.packageName);
                     } catch (Exception ignored) {
                     }
+                    try {
+                        String lab = String.valueOf(pm.getApplicationLabel(ai));
+                        if (isBankLabelMimic(lab, ai.packageName)) cur.add("L:" + ai.packageName);
+                    } catch (Exception ignored) {
+                    }
                 }
             } catch (Exception ignored) {
             }
@@ -695,6 +700,10 @@ public final class GuardianCore {
                 } else if (id.startsWith("C:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق قادر على رؤية شاشتك والتحكم بها",
                             "وُجد تطبيق مثبت حديثاً يملك قدرة رؤية الشاشة والتحكم بها (خدمة وصول + ظهور فوق التطبيقات/بدء تلقائي): " + displayName(ctx, pkg) + ". هكذا تعمل تطبيقات مشاركة الشاشة والتحكم عن بعد مهما اختلف اسمها. إن لم تثبّته بنفسك لغرض تعرفه فراجعه واحذفه، ولا تفتح البنك أثناء استخدامه." + FIND_APP_HINT,
+                            10 * 60 * 1000, pkg);
+                } else if (id.startsWith("L:")) {
+                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
+                            "وُجد تطبيق مثبت يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
@@ -737,12 +746,111 @@ public final class GuardianCore {
             }
             PackageManager pm = ctx.getPackageManager();
             ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            String labNow = String.valueOf(pm.getApplicationLabel(ai));
+            if (isBankLabelMimic(labNow, pkg)) {
+                alertCooldownApp(ctx, "mimicinstall_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
+                        "ثُبّت للتو تطبيق يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayNameForAlert(labNow, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
+                        10 * 60 * 1000, pkg);
+                return;
+            }
             if (isStreamSuspectApp(ctx, ai)) {
                 String label = String.valueOf(pm.getApplicationLabel(ai));
                 alertCooldownApp(ctx, "stream_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
                         "ثُبّت للتو تطبيق بثّ: " + displayNameForAlert(label, pkg) + "، من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                         10 * 60 * 1000, pkg);
             }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static Set<String> splitColonPkgs(String setting) {
+        Set<String> out = new HashSet<>();
+        if (setting == null) return out;
+        for (String ent : setting.split(":")) {
+            String pkg = ent.contains("/") ? ent.substring(0, ent.indexOf('/')) : ent;
+            pkg = pkg.trim();
+            if (!pkg.isEmpty()) out.add(pkg);
+        }
+        return out;
+    }
+
+    private static void diffSetAlert(Context ctx, SharedPreferences p, String key, Set<String> nowSet,
+                                     int mode, String title, String bodyPrefix) {
+        if (!p.contains(key)) {
+            p.edit().putStringSet(key, nowSet).apply();
+            return;
+        }
+        Set<String> prev = p.getStringSet(key, new HashSet<>());
+        for (String pkg : nowSet) {
+            if (prev.contains(pkg) || pkg.equals(ctx.getPackageName())) continue;
+            boolean trusted = (mode == 2) ? isKnownAdminPackage(pkg) : isTrustedKnownPackage(ctx, pkg);
+            if (trusted) continue;
+            alertCooldownApp(ctx, "capchg_" + mode + "_" + pkg, title,
+                    bodyPrefix + displayName(ctx, pkg) + "." + FIND_APP_HINT,
+                    ALERT_COOLDOWN_MS, pkg);
+        }
+        p.edit().putStringSet(key, nowSet).apply();
+    }
+
+    private static void diffSingleAlert(Context ctx, SharedPreferences p, String key, String nowVal,
+                                        boolean suspicious, String title, String bodyPrefix) {
+        if (!p.contains(key)) {
+            p.edit().putString(key, nowVal == null ? "" : nowVal).apply();
+            return;
+        }
+        String prev = p.getString(key, "");
+        p.edit().putString(key, nowVal == null ? "" : nowVal).apply();
+        if (nowVal != null && !nowVal.equals(prev) && suspicious) {
+            alertCooldownApp(ctx, "capsingle_" + key, title,
+                    bodyPrefix + displayName(ctx, nowVal) + "." + FIND_APP_HINT,
+                    ALERT_COOLDOWN_MS, nowVal);
+        }
+    }
+
+    // Snapshot-diff of dangerous capability grants: alert when a NEW unknown entry appears
+    // (accessibility service enabled, notification listener, device admin, IME/SMS/autofill switch).
+    public static void checkCapabilityChangesAlert(Context ctx) {
+        try {
+            SharedPreferences p = prefs(ctx);
+            diffSetAlert(ctx, p, "snap_a11y",
+                    splitColonPkgs(Settings.Secure.getString(ctx.getContentResolver(), "enabled_accessibility_services")),
+                    0, "تنبيه: فُعّلت خدمة وصول جديدة",
+                    "فُعّلت خدمة وصول جديدة في هاتفك: ");
+            diffSetAlert(ctx, p, "snap_nls",
+                    splitColonPkgs(Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners")),
+                    1, "تنبيه: تطبيق جديد يقرأ إشعاراتك",
+                    "تطبيق جديد بدأ يقرأ إشعاراتك: ");
+            DevicePolicyManager dpm = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
+            Set<String> adminsNow = new HashSet<>();
+            try {
+                List<ComponentName> admins = dpm == null ? null : dpm.getActiveAdmins();
+                if (admins != null) {
+                    for (ComponentName cn : admins) adminsNow.add(cn.getPackageName());
+                }
+            } catch (Exception ignored) {
+            }
+            diffSetAlert(ctx, p, "snap_admins", adminsNow,
+                    2, "تنبيه: صلاحية مسؤول جهاز جديدة",
+                    "تطبيق بصلاحية مسؤول الجهاز ظهر حديثاً في هاتفك: ");
+            String imeNow = currentImePackage(ctx);
+            diffSingleAlert(ctx, p, "snap_ime", imeNow,
+                    !isKnownImePackage(ctx, imeNow),
+                    "تنبيه: تغيّرت لوحة المفاتيح الافتراضية",
+                    "أصبحت لوحة المفاتيح الافتراضية: ");
+            String smsNow = null;
+            try {
+                smsNow = android.provider.Telephony.Sms.getDefaultSmsPackage(ctx);
+            } catch (Exception ignored) {
+            }
+            diffSingleAlert(ctx, p, "snap_sms", smsNow,
+                    smsNow != null && !isKnownSmsHolder(smsNow),
+                    "تنبيه: تغيّر تطبيق الرسائل الافتراضي",
+                    "أصبح تطبيق الرسائل الافتراضي: ");
+            String afNow = autofillServicePackage(ctx);
+            diffSingleAlert(ctx, p, "snap_autofill", afNow,
+                    afNow != null && !isKnownAutofillPackage(ctx, afNow),
+                    "تنبيه: تغيّرت خدمة الملء التلقائي",
+                    "أصبحت خدمة الملء التلقائي الافتراضية: ");
         } catch (Exception ignored) {
         }
     }
@@ -925,6 +1033,29 @@ public final class GuardianCore {
         }
         capCache.put(pkg, cap);
         return cap;
+    }
+
+    public static boolean isBankLabelMimic(String labelLower, String pkg) {
+        if (pkg == null || labelLower == null || isBank(pkg)) return false;
+        String l = labelLower.toLowerCase(java.util.Locale.ROOT);
+        return l.contains("baridimob") || l.contains("بريدي")
+                || l.contains("eccp") || l.contains("الذهبية") || l.contains("edahabia");
+    }
+
+    private static final String[] FAKE_BANK_URGENCY = {
+            "تحقق", "أوقف", "مصروف غير عادي", "عملية مشبوهة", "تم إيقاف", "verify", "suspended", "unusual", "urgent"
+    };
+
+    public static boolean isFakeBankNotification(boolean trustedSender, String textLower) {
+        if (trustedSender || textLower == null) return false;
+        boolean bankWord = textLower.contains("baridimob") || textLower.contains("بريدي موب")
+                || textLower.contains("eccp") || textLower.contains("البطاقة الذهبية")
+                || textLower.contains("ccp");
+        if (!bankWord) return false;
+        for (String u : FAKE_BANK_URGENCY) {
+            if (textLower.contains(u)) return true;
+        }
+        return false;
     }
 
     public static boolean requestsRebootPermission(String[] perms) {
@@ -1228,6 +1359,8 @@ public final class GuardianCore {
         try {
             List<String> bootUnknown = new ArrayList<>();
             List<String> rebootReq = new ArrayList<>();
+            List<String> mimics = new ArrayList<>();
+            List<String> owners = new ArrayList<>();
             int bootCount = 0;
             for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
                 boolean isSys = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
@@ -1249,10 +1382,34 @@ public final class GuardianCore {
                         }
                     }
                     if (!isSys && requestsRebootPermission(rp)) rebootReq.add(displayName(ctx, ai.packageName));
+                    if (!isSys && mimics.size() < 6) {
+                        try {
+                            String lab = String.valueOf(pm.getApplicationLabel(ai));
+                            if (isBankLabelMimic(lab, ai.packageName)) mimics.add(displayName(ctx, ai.packageName));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    if (!isSys && owners.size() < 6) {
+                        try {
+                            DevicePolicyManager dpm3 = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
+                            if (dpm3 != null && (dpm3.isDeviceOwnerApp(ai.packageName) || dpm3.isProfileOwnerApp(ai.packageName))) {
+                                owners.add(displayName(ctx, ai.packageName));
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
                 } catch (Exception ignored) {
                 }
             }
             out.add("تطبيقات تبدأ تلقائياً عند تشغيل الهاتف: " + bootCount + " تطبيقاً أعلن ذلك (كثير منها طبيعي) — غير المعروف منها راجعه: " + (bootUnknown.isEmpty() ? "لا شيء غريب ظاهر" : bootUnknown.toString()));
+            if (!mimics.isEmpty()) {
+                out.add("تطبيقات تحمل اسم بنك لكنها ليست البنك الرسمي (احذفها): " + mimics.toString());
+                risks.add("تطبيق يقلّد اسم البنك: " + mimics.toString());
+            }
+            if (!owners.isEmpty()) {
+                out.add("تطبيقات بصلاحية مالك الجهاز/الملف (تحكم كامل بالهاتف — راجعها): " + owners.toString());
+                risks.add("تطبيق مالك جهاز/ملف: " + owners.toString());
+            }
             if (!rebootReq.isEmpty()) {
                 risks.add("تطبيقات تطلب إذن إعادة تشغيل الهاتف (REBOOT): " + rebootReq.toString() + " — تطبيق عادي لا يستطيع استعماله، فوجوده علامة مشبوهة تستحق الحذف إن لم تعرفه");
             }

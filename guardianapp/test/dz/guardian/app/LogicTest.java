@@ -91,6 +91,14 @@ public class LogicTest {
         check("cap-profile-noa11y", !GuardianCore.isScreenCapableProfile(false, new String[]{"android.permission.SYSTEM_ALERT_WINDOW"}));
         check("cap-profile-plain", !GuardianCore.isScreenCapableProfile(true, new String[]{"android.permission.INTERNET"}));
         check("cap-profile-null", !GuardianCore.isScreenCapableProfile(true, null));
+        check("mimic-label-yes", GuardianCore.isBankLabelMimic("BaridiMob Pro", "com.example.fakebank"));
+        check("mimic-label-ar", GuardianCore.isBankLabelMimic("بريدي موب الجديد", "com.example.x"));
+        check("mimic-label-official", !GuardianCore.isBankLabelMimic("BaridiMob", GuardianCore.PKG_BARIDIMOB));
+        check("mimic-label-benign", !GuardianCore.isBankLabelMimic("WhatsApp", "com.whatsapp"));
+        check("fakebank-notif-yes", GuardianCore.isFakeBankNotification(false, "baridimob: تم إيقاف حسابك تحقق الآن"));
+        check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, "baridimob: تم إيقاف حسابك تحقق الآن"));
+        check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, "بريدي موب: وصلتك حوالة جديدة"));
+        check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "تم إيقاف الاشتراك تحقق الآن"));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
