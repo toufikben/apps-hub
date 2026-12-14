@@ -67,8 +67,8 @@ const softwareLd: any = {
   author: { '@type': 'Person', name: 'Toufik Bendjeddah' },
   offers: {
     '@type': 'Offer',
-    price: app.priceModel === 'paid' ? '1' : '0',
-    priceCurrency: 'USD',
+    // Never invent a price: only emit price when the download is free (0).
+    ...(app.priceModel !== 'paid' ? { price: '0', priceCurrency: 'USD' } : {}),
     ...(published && app.packageId ? { url: playUrl(app, lang) } : {}),
   },
 };

@@ -1376,7 +1376,7 @@
     "category": "location",
     "availability": "soon",
     "featured": false,
-    "priceModel": "free",
+    "priceModel": "paid",
     "accent": "#0b7285",
     "initials": "Hz",
     "privacyFolder": "",
