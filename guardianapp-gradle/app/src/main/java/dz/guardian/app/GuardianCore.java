@@ -1762,6 +1762,43 @@ public final class GuardianCore {
         alertCooldown(ctx, "clip_" + kind, "تنبيه: محتوى حساس في الحافظة", body, ALERT_COOLDOWN_MS);
     }
 
+    // Prominent disclosure gate (Play User Data policy): before ANY accessibility or
+    // notification-listener permission request, show a clear dialog with TWO explicit
+    // choices. Affirmative tap required; back/dismiss never counts as consent (the
+    // preference stays unset). Persisted once accepted. AR/FR per app language.
+    public static boolean isA11yDisclosureAccepted(Context ctx) {
+        return prefs(ctx).getBoolean("a11y_disclosure_ok", false);
+    }
+
+    public static void showA11yDisclosure(final android.app.Activity act, final Runnable onAccept) {
+        if (act == null) return;
+        if (isA11yDisclosureAccepted(act)) { onAccept.run(); return; }
+        boolean fr = L.isFr(act);
+        String title = fr ? "Votre accord est requis avant l'activation"
+                : "موافقتك مطلوبة قبل التفعيل";
+        String msg = fr
+                ? "Pour vous protéger contre la fraude bancaire, lorsque vous activez le service d'accessibilité et la lecture des notifications, GuardPay DZ lit UNIQUEMENT sur votre appareil : (1) les événements de fenêtres et l'ouverture des applications bancaires, (2) le texte visible à l'écran (liens tapés ou collés, demandes de codes, instructions frauduleuses) — c'est le type de données « Other actions » (actions tierces), (3) le texte des notifications reçues, et (4) la liste des applications installées et leurs autorisations pour l'audit de risques. Objectif unique : détecter les fraudes et vous alerter. Aucune donnée n'est envoyée à un serveur, vendue ou partagée ; les textes sont examinés en mémoire et jamais conservés. Vous pouvez désactiver ces services à tout moment dans les réglages système. « J'accepte et je continue » autorise cet usage ; « Je refuse » (ou la touche retour) vaut refus : les fonctions concernées restent désactivées."
+                : "لحمايتك من الاحتيال البنكي، عند تفعيل خدمة الوصول (Accessibility) وقارئ الإشعارات، يقرأ GuardPay DZ على جهازك فقط: (1) أحداث النوافذ وفتح التطبيقات المالية، (2) النص الظاهر على الشاشة (روابط مكتوبة أو ملصوقة، طلبات رموز، تعليمات احتيالية) — وهذا هو نوع البيانات «إجراءات أخرى / Other actions»، (3) نصوص الإشعارات الواردة، (4) قائمة التطبيقات المثبتة وصلاحياتها لفحص المخاطر. الغرض الوحيد: كشف الاحتيال وتنبيهك. لا تُرسل أي بيانات إلى خوادم ولا تُباع ولا تُشارك، وتُفحص النصوص في الذاكرة فقط ولا تُحفظ. يمكنك إيقاف هذه الخدمات في أي وقت من إعدادات النظام. زر «أوافق وأكمل» يمثل موافقتك الصريحة؛ زر «لا أوافق» (أو الرجوع للخلف) يعني الرفض وتبقى الميزات المعتمدة على الوصول معطّلة.";
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(act);
+        b.setTitle(title);
+        b.setMessage(msg);
+        b.setCancelable(true);
+        b.setPositiveButton(fr ? "J'accepte et je continue" : "أوافق وأكمل", (d, w) -> {
+            prefs(act).edit().putBoolean("a11y_disclosure_ok", true).apply();
+            onAccept.run();
+        });
+        b.setNegativeButton(fr ? "Je refuse" : "لا أوافق", (d, w) -> {
+            try {
+                android.widget.Toast.makeText(act,
+                        fr ? "Sans votre accord, ces protections restent désactivées."
+                           : "بدون موافقتك، تبقى هذه الحمايات معطّلة.",
+                        android.widget.Toast.LENGTH_LONG).show();
+            } catch (Exception ignored) { }
+        });
+        b.setOnCancelListener(d -> { /* navigation away != consent: leave preference unset */ });
+        b.show();
+    }
+
     // User-initiated check: when the user taps the button Guardian is in the foreground,
     // so Android permits the clipboard read that background listeners are denied.
     public static String checkClipboardNow(Context ctx) {

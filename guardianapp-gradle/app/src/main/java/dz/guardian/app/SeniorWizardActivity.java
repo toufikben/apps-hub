@@ -155,7 +155,7 @@ public class SeniorWizardActivity extends Activity {
                 doText = pick("اضغط الزر الكبير. في قائمة النظام ابحث عن «مراقبة فتح البنوك» ثم فعّل الزر بجانبها. إن ظهر تحذير اضغط «السماح».",
                         "Appuyez sur le grand bouton. Dans la liste du système, trouvez « Surveillance des banques » et activez son interrupteur. Si un avertissement apparaît, appuyez sur « Autoriser ».");
                 actionLabel = pick("فتح الإعدادات", "Ouvrir les réglages");
-                action = v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                action = v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
                 break;
             case 1:
                 title = pick("كشف النافذة فوق البنك", "Fenêtres superposées");
@@ -163,14 +163,14 @@ public class SeniorWizardActivity extends Activity {
                 doText = pick("من نفس القائمة فعّل خدمة «كشف النوافذ المتراكبة».",
                         "Dans la même liste, activez le service de superposition.");
                 actionLabel = pick("فتح الإعدادات", "Ouvrir les réglages");
-                action = v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                action = v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
                 break;
             case 2:
                 title = pick("فحص الروابط والرسائل", "Liens et messages");
                 why = pick("يكشف الروابط المقلدة والرسائل التي تطلب رمز التحقق.", "Détecte les liens imités et les demandes de codes.");
                 doText = pick("في القائمة فعّل «فحص روابط الإشعارات» واسمح بالوصول.", "Activez « Analyse des notifications » et autorisez l'accès.");
                 actionLabel = pick("فتح الإعدادات", "Ouvrir les réglages");
-                action = v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                action = v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
                 break;
             case 3:
                 title = pick("عرض التنبيهات", "Affichage des alertes");

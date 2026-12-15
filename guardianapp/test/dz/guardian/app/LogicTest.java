@@ -99,6 +99,7 @@ public class LogicTest {
         check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, "baridimob", "تم إيقاف حسابك تحقق الآن", false));
         check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, "بريدي موب", "وصلتك حوالة جديدة", false));
         check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "اشتراكك", "تم إيقاف الاشتراك تحقق الآن", false));
+        check("fakebank-notif-fr", GuardianCore.isFakeBankNotification(false, "baridimob", "compte bloqué, vérifiez vite", false));
         check("fakebank-notif-bodyonly", !GuardianCore.isFakeBankNotification(false, "opencode chat", "نتحقق من baridimob الآن تحقق", false));
         check("fakebank-notif-messagecat", !GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", true));
         check("fakebank-notif-titleonly", GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", false));

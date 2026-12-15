@@ -734,7 +734,7 @@ public class MainActivity extends Activity {
                 pick("افتح الإعدادات ← الخدمات المثبتة ← فعّل «مراقبة فتح البنوك» واسمح لأي تحذير مقيد إن ظهر.",
                         "Ouvrez les réglages, activez le service du Gardien (événements) et autorisez tout avertissement affiché."),
                 evListed ? L.t(this, "listed_on") : L.t(this, "listed_off"), evListed, L.t(this, "open_settings"),
-                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+                v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))));
         permsBox.addView(permCard(
                 pick("كشف النوافذ المتراكبة (تجريبي)", "Détection des fenêtres superposées (expérimental)"),
                 pick("رؤية النوافذ الظاهرة فوق البنك ونسبتها لصاحبها. أوسع من الأحداث ويحتاج عناية إفصاحية.",
@@ -742,7 +742,7 @@ public class MainActivity extends Activity {
                 pick("من نفس قائمة Accessibility فعّل خدمة «كشف النوافذ المتراكبة».",
                         "Dans la même liste Accessibility, activez le service de superposition."),
                 fullListed ? L.t(this, "listed_on") : L.t(this, "listed_off"), fullListed, L.t(this, "open_settings"),
-                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+                v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))));
         permsBox.addView(permCard(
                 pick("فحص روابط ورسائل الإشعارات", "Analyse des notifications (liens et motifs)"),
                 pick("اكتشاف روابط مقلدة ورسائل تطلب رمزاً قبل أن تتفاعل معها. النص يُفحص عابراً ولا يُخزَّن.",
@@ -750,7 +750,7 @@ public class MainActivity extends Activity {
                 pick("افتح إعدادات مستمع الإشعارات وفعّل الحارس واسمح له بالوصول.",
                         "Ouvrez les réglages du listener et activez le Gardien."),
                 GuardianCore.isNlsListed(this) ? L.t(this, "listed_on") : L.t(this, "listed_off"), GuardianCore.isNlsListed(this), L.t(this, "open_settings"),
-                v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))));
+                v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))));
         boolean notifOk = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         permsBox.addView(permCard(
                 pick("عرض التنبيهات على الشاشة", "Affichage des alertes à l'écran"),
