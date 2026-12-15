@@ -44,16 +44,29 @@ shot_shade() {
   sleep 1
 }
 
+dismiss_all() {
+  adb shell cmd notification dismiss-all >/dev/null 2>&1 || true
+  sleep 1
+}
+
 open_settings_search_typed() {
   adb shell am start -a android.settings.SETTINGS || true
   sleep 3
-  tap_frac 50 18 || true
+  tap_text "Search settings" || tap_frac 50 11 || true
   sleep 2
   adb shell input text "$1" || true
   sleep 2
+  adb shell uiautomator dump /sdcard/ui_guide.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/ui_guide.xml ui_guide.xml >/dev/null 2>&1 || true
+  grep -aq "poste-dz-secure" ui_guide.xml && echo "DANGER_TYPED_OK" || echo "DANGER_TYPED_CHECK"
 }
 
 adb shell pm grant dz.guardian.app android.permission.POST_NOTIFICATIONS || true
+# Fresh app data so cooldowns/baselines from ci_checks do not pollute guide captures.
+adb shell pm clear dz.guardian.app || true
+adb shell settings put secure enabled_accessibility_services dz.guardian.app/dz.guardian.app.GuardianA11yFull:dz.guardian.app/dz.guardian.app.GuardianA11yEvents || true
+adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.guardian.app.NotifGuardService || true
+dismiss_all
 adb shell am start -n dz.guardian.app/.MainActivity || true
 sleep 3
 # Skip onboarding if present.
@@ -89,12 +102,14 @@ adb shell input keyevent 4 || true
 sleep 2
 
 # --- Danger 1: fake link typed in a search field (screen-scan text path) ---
+dismiss_all
 open_settings_search_typed "https://poste-dz-secure.test/x"
 shot "guide_05_link_danger"
 sleep 3
 shot_shade "guide_06_link_alert"
 
 # --- Clipboard: select-all + Copy from the same field, then QS tile + focus check ---
+dismiss_all
 adb shell input keycombination 113 29 || true
 sleep 1
 tap_text "Copy" || true
@@ -115,6 +130,7 @@ shot_shade "guide_08_clipboard_alert"
 adb logcat -d 2>/dev/null | grep -a "GuardianClip" | tail -5 || true
 
 # --- Danger 2: NFC-relay instruction typed (fresh field text) ---
+dismiss_all
 adb shell input keycombination 113 29 || true
 sleep 1
 adb shell input keyevent 67 || true
@@ -130,6 +146,7 @@ adb shell settings put global adb_wifi_enabled 1 || true
 adb shell settings get global adb_wifi_enabled || true
 adb shell "nohup nc -l -p 5555 >/dev/null 2>&1 &" || true
 sleep 2
+dismiss_all
 adb shell am start -n dz.guardian.app/.MainActivity || true
 sleep 3
 tap_text "افحص توقيع" || true
