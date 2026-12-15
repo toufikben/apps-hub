@@ -93,9 +93,10 @@ public class GuardianA11yFull extends AccessibilityService {
                         pendingText = null;
                         if (etTrail != null) {
                             exec.execute(() -> scanTextForLink(etTrail));
-                        } else {
-                            exec.execute(this::scanScreenLinks);
                         }
+                        // Always also scan the live tree: some OEM event texts carry only the
+                        // inserted delta, while the field node holds the full typed text.
+                        exec.execute(this::scanScreenLinks);
                     }, 1600);
                 }
             }

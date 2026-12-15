@@ -224,5 +224,6 @@ sleep 3
 adb pull /sdcard/guide.mp4 screenshots/guide.mp4 >/dev/null 2>&1 || true
 ls -lh screenshots/guide.mp4 || true
 adb shell input keyevent 3 || true
+adb logcat -d 2>/dev/null | grep -a "GuardianScreen" | tail -20 || true
 echo "GUIDE_SHOTS_DONE"
 ls -lh screenshots/guide_*.png || true
