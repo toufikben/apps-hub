@@ -112,6 +112,9 @@ shot_shade "guide_06_link_alert"
 dismiss_all
 adb shell input keycombination 113 29 || true
 sleep 1
+adb shell uiautomator dump /sdcard/ui_guide.xml >/dev/null 2>&1 || true
+adb pull /sdcard/ui_guide.xml ui_guide.xml >/dev/null 2>&1 || true
+grep -aq "Copy" ui_guide.xml && echo "CLIP_TOOLBAR_SEEN" || echo "CLIP_TOOLBAR_MISSING"
 tap_text "Copy" || true
 sleep 2
 adb logcat -c || true
@@ -168,6 +171,12 @@ sleep 2
 tap_text "الاشتراك والتجربة المجانية" || tap_text "الاشتراك" || true
 sleep 4
 shot "guide_14_paywall"
+
+# Compose event -> solution -> result triptychs from the fresh screenshots (GitHub-built visuals).
+python3 -m pip install -q pillow arabic-reshaper python-bidi || true
+sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null 2>&1 || true
+python3 guardianapp/ci_compose_guide.py || true
+ls -lh screenshots/triptych_*.png || true
 
 # Stop guide video and pull it.
 adb shell pkill -INT screenrecord >/dev/null 2>&1 || adb shell killall -INT screenrecord >/dev/null 2>&1 || true

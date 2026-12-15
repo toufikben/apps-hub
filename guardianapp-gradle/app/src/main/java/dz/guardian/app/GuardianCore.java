@@ -336,6 +336,50 @@ public final class GuardianCore {
         }
     }
 
+    // Port-agnostic adbd listener scan: parse /proc/net/tcp(+tcp6) LISTEN entries owned by
+    // root/shell uids (adbd runs as shell/root) — any port, not just the fixed 5555 tunnel.
+    // Pure parser (JVM-testable); reading may be restricted on some builds -> fail-open empty.
+    public static java.util.List<Integer> parseAdbListenPorts(String procContent) {
+        java.util.List<Integer> out = new ArrayList<>();
+        if (procContent == null || procContent.isEmpty()) return out;
+        for (String line : procContent.split("\\n")) {
+            String[] f = line.trim().split("\\s+");
+            if (f.length < 8) continue;
+            if (!"0A".equals(f[3])) continue; // TCP_LISTEN only
+            int uid;
+            int port;
+            try {
+                uid = Integer.parseInt(f[7]);
+                String local = f[1];
+                int colon = local.lastIndexOf(':');
+                if (colon < 0) continue;
+                port = Integer.parseInt(local.substring(colon + 1), 16);
+            } catch (Exception e) {
+                continue;
+            }
+            if (uid != 0 && uid != 2000) continue; // root / shell (adbd)
+            if (port <= 0 || out.contains(port)) continue;
+            out.add(port);
+            if (out.size() >= 6) break;
+        }
+        return out;
+    }
+
+    public static java.util.List<Integer> findAdbListenPorts() {
+        StringBuilder sb = new StringBuilder();
+        for (String path : new String[]{"/proc/net/tcp", "/proc/net/tcp6"}) {
+            try {
+                byte[] buf = new byte[65536];
+                java.io.InputStream in = new java.io.FileInputStream(path);
+                int n = in.read(buf);
+                in.close();
+                if (n > 0) sb.append(new String(buf, 0, n, java.nio.charset.StandardCharsets.UTF_8));
+            } catch (Exception ignored) {
+            }
+        }
+        return parseAdbListenPorts(sb.toString());
+    }
+
     public static boolean isKnownBrowserPackage(String pkg) {
         if (pkg == null) return false;
         String p = pkg.toLowerCase(java.util.Locale.ROOT);
@@ -1167,6 +1211,52 @@ public final class GuardianCore {
                         "يستمع منفذ تصحيح الأخطاء ‏5555 محلياً على هاتفك الآن — هذا نفق سيطرة خبيث معروف (TZRat) يبقي جلسة مطوّر للمجرم حتى بعد إعادة التشغيل. أطفئ خيارات المطور والتصحيح اللاسلكي فوراً وافحص تطبيقات الوصول.",
                         ALERT_COOLDOWN_MS);
             }
+            // USB debugging / Developer Options silently turned ON (same self-enable pattern,
+            // port-agnostic: the toggle is the invariant, not any fixed port number).
+            String adbNow = "0";
+            try {
+                adbNow = Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.ADB_ENABLED, 0) != 0 ? "1" : "0";
+            } catch (Exception ignored) { }
+            String prevAdb = p.getString("snap_adb_enabled", null);
+            p.edit().putString("snap_adb_enabled", adbNow).apply();
+            if ("0".equals(prevAdb) && "1".equals(adbNow)) {
+                alertCooldown(ctx, "adb_usb_on", "تنبيه: فُعّل تصحيح USB بصمت",
+                        "فُعّل «تصحيح أخطاء USB» في هاتفك دون أن تفعّله بنفسك فيما يبدو. أحصنة طروادة حديثة تفعّل ADB بنفسها للسيطرة الكاملة على الهاتف. أطفئه فوراً من خيارات المطور إن لم تكن بحاجة له.",
+                        ALERT_COOLDOWN_MS);
+            }
+            String devNow = "0";
+            try {
+                devNow = Settings.Global.getInt(ctx.getContentResolver(), "development_settings_enabled", 0) != 0 ? "1" : "0";
+            } catch (Exception ignored) { }
+            String prevDev = p.getString("snap_dev_opts", null);
+            p.edit().putString("snap_dev_opts", devNow).apply();
+            if ("0".equals(prevDev) && "1".equals(devNow)) {
+                alertCooldown(ctx, "dev_opts_on", "تنبيه: فُعّلت خيارات المطور بصمت",
+                        "فُعّلت «خيارات المطور» في هاتفك دون أن تفعّلها بنفسك فيما يبدو — هذه أول خطوة في سلسلة سيطرة الخبيثات الحديثة (RatHat) نحو ADB بصلاحية shell. أطفئها فوراً إن لم تكن مطوراً يعمل بها.",
+                        ALERT_COOLDOWN_MS);
+            }
+            // Port-agnostic adbd listeners: any NEW root/shell LISTEN port in /proc/net/tcp.
+            java.util.Set<String> portsNow = new HashSet<>();
+            for (Integer pt : findAdbListenPorts()) portsNow.add("p" + pt);
+            String prevPorts = p.getString("snap_adb_ports", null);
+            java.util.Set<String> prevPortsSet = new HashSet<>();
+            if (prevPorts != null && !prevPorts.isEmpty()) {
+                prevPortsSet.addAll(java.util.Arrays.asList(prevPorts.split(",")));
+            }
+            p.edit().putString("snap_adb_ports", android.text.TextUtils.join(",", portsNow)).apply();
+            if (prevPorts != null) {
+                java.util.List<Integer> freshPorts = new ArrayList<>();
+                for (String s : portsNow) {
+                    if (!prevPortsSet.contains(s)) {
+                        try { freshPorts.add(Integer.parseInt(s.substring(1))); } catch (Exception ignored) { }
+                    }
+                }
+                if (!freshPorts.isEmpty()) {
+                    alertCooldown(ctx, "adbport_new", "تنبيه: منفذ تصحيح جديد يستمع على هاتفك",
+                            "بدأ منفذ تصحيح أخطاء (ADB) يستمع على منفذ " + freshPorts + " — نفق سيطرة محتمل بأي رقم منفذ. أطفئ خيارات المطور والتصحيح اللاسلكي فوراً إن لم تفعّله بنفسك.",
+                            ALERT_COOLDOWN_MS);
+                }
+            }
             // Bank-link hijackers appearing after the baseline snapshot.
             diffSetAlert(ctx, p, "snap_linkhijack", findLinkHijackClaimants(ctx),
                     0, "تنبيه: تطبيق يدّعي روابط البنك الرسمية",
@@ -1221,6 +1311,21 @@ public final class GuardianCore {
                 }
             } catch (Exception ignored) {
             }
+        }
+        try {
+            int dev = Settings.Global.getInt(c.getContentResolver(), "development_settings_enabled", 0);
+            if (dev != 0) out.add("خيارات المطور مفعّلة — أطفئها إن لم تحتجها (تصحيح الأخطاء بلا حاجة ثغرة تحكم كاملة)");
+        } catch (Exception ignored) {
+        }
+        try {
+            java.util.List<Integer> extraPorts = new ArrayList<>();
+            for (Integer pt : findAdbListenPorts()) {
+                if (pt != 5555) extraPorts.add(pt);
+            }
+            if (!extraPorts.isEmpty()) {
+                out.add("منافذ تصحيح أخطاء (ADB) تستمع على الجهاز: " + extraPorts + " — راجعها، أي منفذ مفتوح بلا حاجة لك نفق سيطرة محتمل");
+            }
+        } catch (Exception ignored) {
         }
         return out;
     }
