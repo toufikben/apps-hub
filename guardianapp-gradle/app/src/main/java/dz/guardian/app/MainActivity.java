@@ -851,6 +851,12 @@ public class MainActivity extends Activity {
         subCard.addView(bigBtn(L.t(this, "sub_btn"), true, v -> startActivity(new Intent(this, PaywallActivity.class))));
         c.addView(subCard);
 
+        LinearLayout featuresCard = card(pick("كل ميزات الحارس", "Toutes les fonctionnalités"));
+        featuresCard.addView(txt(pick("قائمة كاملة بما يراقبه الحارس ويكشفه آلياً، مرتبة بالموضوعات (شرح الأساليب والنصائح في صفحة النصائح).",
+                "Liste complète de ce que le Gardien surveille et détecte automatiquement, classée par thèmes (les méthodes et conseils sont dans la page Conseils)."), 14, SUB, false));
+        featuresCard.addView(bigBtn(pick("عرض كل الميزات", "Voir toutes les fonctionnalités"), true, v -> startActivity(new Intent(this, FeaturesActivity.class))));
+        c.addView(featuresCard);
+
         LinearLayout shareCard = card(L.t(this, "share_title"));
         if (!qrTried) {
             qrTried = true;

@@ -85,6 +85,7 @@
         </receiver>
 
         <activity android:name=".TipsActivity" android:exported="false" android:label="نصائح الحماية" />
+        <activity android:name=".FeaturesActivity" android:exported="false" android:label="كل ميزات الحارس" />
         <activity android:name=".SeniorWizardActivity" android:exported="false" android:label="دليل التفعيل خطوة بخطوة" />
         <activity android:name=".PaywallActivity" android:exported="false" android:label="الاشتراك" />
         <activity android:name=".ClipboardCheckActivity" android:exported="false"
