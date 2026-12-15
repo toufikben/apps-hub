@@ -17,6 +17,7 @@ public class GuardianA11yFull extends AccessibilityService {
     private static volatile String lastBankPkg = null;
     private static volatile long lastScreenScanMs = 0;
     private volatile boolean scanPending = false;
+    private volatile String pendingText = null;
     private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private static volatile int lastSimState = -1;
     private static android.content.Context appCtx = null;
@@ -76,22 +77,27 @@ public class GuardianA11yFull extends AccessibilityService {
                 } else {
                     exec.execute(this::scanScreenLinks);
                 }
-            } else if (!scanPending) {
+            } else {
                 // Trailing edge: typing bursts end with the COMPLETE text, which the throttle
-                // would otherwise drop (no further events follow). Re-scan once after the
-                // throttle window using the last event's captured text.
-                scanPending = true;
-                final String etTrail = (type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) ? eventText(e) : null;
-                final int tpTrail = type;
-                mainHandler.postDelayed(() -> {
-                    scanPending = false;
-                    lastScreenScanMs = System.currentTimeMillis();
-                    if (tpTrail == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED && etTrail != null) {
-                        exec.execute(() -> scanTextForLink(etTrail));
-                    } else {
-                        exec.execute(this::scanScreenLinks);
-                    }
-                }, 1600);
+                // would otherwise drop (no further events follow). Always remember the LATEST
+                // throttled text event; re-scan once after the throttle window with it.
+                if (type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
+                    pendingText = eventText(e);
+                }
+                if (!scanPending) {
+                    scanPending = true;
+                    mainHandler.postDelayed(() -> {
+                        scanPending = false;
+                        lastScreenScanMs = System.currentTimeMillis();
+                        String etTrail = pendingText;
+                        pendingText = null;
+                        if (etTrail != null) {
+                            exec.execute(() -> scanTextForLink(etTrail));
+                        } else {
+                            exec.execute(this::scanScreenLinks);
+                        }
+                    }, 1600);
+                }
             }
         }
         if (!bank) return;
@@ -187,9 +193,12 @@ public class GuardianA11yFull extends AccessibilityService {
     private void scanTextForLink(String text) {
         try {
             if (text == null || text.isEmpty()) return;
+            java.util.List<String> urls = GuardianCore.extractUrls(text);
+            android.util.Log.i("GuardianScreen", "scanText len=" + text.length() + " urls=" + urls.size());
             if (GuardianCore.looksLikeNfcRelayPrompt(text)) GuardianCore.alertScreenNfcRisk(this);
-            for (String u : GuardianCore.extractUrls(text)) {
+            for (String u : urls) {
                 if (GuardianCore.isSuspiciousLinkText(u)) {
+                    android.util.Log.i("GuardianScreen", "screenlink alert " + u);
                     GuardianCore.alertScreenLinkRisk(this, u);
                     break;
                 }

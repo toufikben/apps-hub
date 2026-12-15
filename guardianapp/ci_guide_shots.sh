@@ -93,7 +93,18 @@ adb shell settings put secure accessibility_enabled 0 || true
 sleep 2
 adb shell settings put secure accessibility_enabled 1 || true
 sleep 4
-adb shell dumpsys accessibility 2>/dev/null | grep -a "GuardianA11yFull" | head -3 && echo "A11Y_BOUND_OK" || echo "A11Y_BOUND_CHECK"
+for i in 1 2 3 4 5 6; do
+  if adb shell dumpsys accessibility 2>/dev/null | grep -aA3 "Bound services:" | grep -aqE "GuardianA11yFull|كشف النوافذ"; then
+    echo "A11Y_BOUND_OK try$i"
+    break
+  fi
+  echo "A11Y_BOUND_RETRY $i"
+  adb shell settings put secure accessibility_enabled 0 || true
+  sleep 2
+  adb shell settings put secure accessibility_enabled 1 || true
+  sleep 5
+done
+adb shell dumpsys accessibility 2>/dev/null | grep -aA3 "Bound services:" | head -6 || true
 dismiss_all
 adb shell am start -n dz.guardian.app/.MainActivity || true
 sleep 3
@@ -134,7 +145,7 @@ dismiss_all
 open_settings_search_typed "https://poste-dz-secure.test/x" "secure.test"
 shot "guide_05_link_danger"
 shot "guide_05b_link_alertmoment"
-sleep 3
+sleep 6
 shot_shade "guide_06_link_alert"
 
 # --- Clipboard: select-all + Copy from the same field, then QS tile + focus check ---
@@ -170,7 +181,7 @@ dismiss_all
 open_settings_search_typed "hold%syour%scard%snear%syour%sphone" "near"
 shot "guide_09_nfc_danger"
 shot "guide_09b_nfc_alertmoment"
-sleep 3
+sleep 6
 shot_shade "guide_10_nfc_alert"
 
 # --- Danger 3: wireless debugging ON + ADB 5555 listener, then audit AFTER ---
