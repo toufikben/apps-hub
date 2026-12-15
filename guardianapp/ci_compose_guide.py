@@ -14,9 +14,9 @@ except Exception as e:
 SHOTS = "screenshots"
 
 FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
     "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 ]
 
@@ -41,19 +41,19 @@ ARABIC_OK = False
 if HAVE_RAQM:
     # libraqm shapes/bidis natively: pass logical text with direction='rtl' at draw time.
     def ar(t):
-        return t
+        return t.replace(" - ", " | ")
     ARABIC_OK = True
 else:
     try:
         import arabic_reshaper
         from bidi.algorithm import get_display
         def ar(t):
-            return get_display(arabic_reshaper.reshape(t))
+            return get_display(arabic_reshaper.reshape(t.replace(" - ", " | ")))
         ARABIC_OK = True
     except Exception as e:
         print("ARABIC_RESHAPER_MISSING", e)
         def ar(t):
-            return t
+            return t.replace(" - ", " | ")
 print("ARABIC_OK" if ARABIC_OK else "ARABIC_FALLBACK")
 
 GREEN = (11, 107, 79)

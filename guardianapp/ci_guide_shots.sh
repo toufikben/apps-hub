@@ -61,6 +61,10 @@ open_settings_search_typed() {
   sleep 3
   tap_text "Search settings" || tap_frac 50 11 || true
   sleep 2
+  adb shell input keycombination 113 29 || true
+  sleep 1
+  adb shell input keyevent 67 || true
+  sleep 1
   adb shell input text "$1" || true
   sleep 3
   adb shell uiautomator dump /sdcard/ui_guide.xml >/dev/null 2>&1 || true
@@ -84,6 +88,12 @@ adb shell pm grant dz.guardian.app android.permission.POST_NOTIFICATIONS || true
 adb shell pm clear dz.guardian.app || true
 adb shell settings put secure enabled_accessibility_services dz.guardian.app/dz.guardian.app.GuardianA11yFull:dz.guardian.app/dz.guardian.app.GuardianA11yEvents || true
 adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.guardian.app.NotifGuardService || true
+# Force accessibility rebind after pm clear (service binding is racy in emulators).
+adb shell settings put secure accessibility_enabled 0 || true
+sleep 2
+adb shell settings put secure accessibility_enabled 1 || true
+sleep 4
+adb shell dumpsys accessibility 2>/dev/null | grep -a "GuardianA11yFull" | head -3 && echo "A11Y_BOUND_OK" || echo "A11Y_BOUND_CHECK"
 dismiss_all
 adb shell am start -n dz.guardian.app/.MainActivity || true
 sleep 3
