@@ -29,17 +29,31 @@ def load_font(size):
                 pass
     return ImageFont.load_default()
 
-ARABIC_OK = False
+HAVE_RAQM = False
 try:
-    import arabic_reshaper
-    from bidi.algorithm import get_display
-    def ar(t):
-        return get_display(arabic_reshaper.reshape(t))
-    ARABIC_OK = True
-except Exception as e:
-    print("ARABIC_RESHAPER_MISSING", e)
+    from PIL import features
+    HAVE_RAQM = bool(features.check("raqm"))
+except Exception:
+    HAVE_RAQM = False
+print("RAQM", HAVE_RAQM)
+
+ARABIC_OK = False
+if HAVE_RAQM:
+    # libraqm shapes/bidis natively: pass logical text with direction='rtl' at draw time.
     def ar(t):
         return t
+    ARABIC_OK = True
+else:
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+        def ar(t):
+            return get_display(arabic_reshaper.reshape(t))
+        ARABIC_OK = True
+    except Exception as e:
+        print("ARABIC_RESHAPER_MISSING", e)
+        def ar(t):
+            return t
 print("ARABIC_OK" if ARABIC_OK else "ARABIC_FALLBACK")
 
 GREEN = (11, 107, 79)
@@ -64,9 +78,14 @@ def fit(img, w, h):
     return canvas
 
 def centered(draw, cx, y, text, font, fill):
-    bbox = draw.textbbox((0, 0), text, font=font)
+    kw = {"direction": "rtl", "language": "ar"} if HAVE_RAQM else {}
+    try:
+        bbox = draw.textbbox((0, 0), text, font=font, **kw)
+    except TypeError:
+        bbox = draw.textbbox((0, 0), text, font=font)
+        kw = {}
     tw = bbox[2] - bbox[0]
-    draw.text((cx - tw / 2, y), text, font=font, fill=fill)
+    draw.text((cx - tw / 2, y), text, font=font, fill=fill, **kw)
 
 def first_existing(names):
     for n in names:
@@ -129,7 +148,7 @@ def main():
         "triptych_link.png",
         "الحدث: رابط مزيف على الشاشة - الحل: تنبيه فوري",
         ["guide_05_link_danger.png"],
-        ["guide_05b_link_alertmoment.png", "guide_06_link_alert.png"],
+        ["guide_06_link_alert.png", "guide_05b_link_alertmoment.png"],
         "الخطر: رابط مزيف مكتوب",
         "الحل: الحارس ينبّه فوراً",
         ["النتيجة:", "تنبيه فوري يوقفك", "قبل فتح الرابط -", "بياناتك بأمان"],
@@ -138,7 +157,7 @@ def main():
         "triptych_nfc.png",
         "الحدث: تمرير البطاقة قرب الهاتف - الحل: تحذير فوري",
         ["guide_09_nfc_danger.png"],
-        ["guide_09b_nfc_alertmoment.png", "guide_10_nfc_alert.png"],
+        ["guide_10_nfc_alert.png", "guide_09b_nfc_alertmoment.png"],
         "الخطر: تعليمات ترحيل NFC",
         "الحل: الحارس يحذّر فوراً",
         ["النتيجة:", "لا تمرّر بطاقتك", "أبداً لأي تطبيق", "يطلب ذلك"],
@@ -147,7 +166,7 @@ def main():
         "triptych_clipboard.png",
         "الحدث: نص حساس في الحافظة - الحل: فحص عند التركيز",
         ["guide_05_link_danger.png"],
-        ["guide_07_tile_toast.png", "guide_08_clipboard_alert.png"],
+        ["guide_08_clipboard_alert.png", "guide_07_tile_toast.png"],
         "الخطر: رابط مزيف منسوخ",
         "الحل: فحص البلاطة والتركيز",
         ["النتيجة:", "تنبيه بالحافظة", "قبل أن تلصق", "الرابط في البنك"],

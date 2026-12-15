@@ -48,6 +48,12 @@ dismiss_all() {
   adb shell cmd notification dismiss-all 2>&1 | head -2 || true
   adb shell cmd notification cancel-all 2>&1 | head -2 || true
   sleep 1
+  adb shell cmd statusbar expand-notifications || true
+  sleep 2
+  tap_text "Clear all" || true
+  sleep 1
+  adb shell cmd statusbar collapse || true
+  sleep 1
 }
 
 open_settings_search_typed() {
@@ -56,10 +62,21 @@ open_settings_search_typed() {
   tap_text "Search settings" || tap_frac 50 11 || true
   sleep 2
   adb shell input text "$1" || true
-  sleep 2
+  sleep 3
   adb shell uiautomator dump /sdcard/ui_guide.xml >/dev/null 2>&1 || true
   adb pull /sdcard/ui_guide.xml ui_guide.xml >/dev/null 2>&1 || true
-  grep -aq "poste-dz-secure" ui_guide.xml && echo "DANGER_TYPED_OK" || echo "DANGER_TYPED_CHECK"
+  if [ -n "$2" ] && ! grep -aq "$2" ui_guide.xml; then
+    echo "TYPED_INCOMPLETE_RETRY"
+    adb shell input keycombination 113 29 || true
+    sleep 1
+    adb shell input keyevent 67 || true
+    sleep 1
+    adb shell input text "$1" || true
+    sleep 3
+    adb shell uiautomator dump /sdcard/ui_guide.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/ui_guide.xml ui_guide.xml >/dev/null 2>&1 || true
+  fi
+  grep -aq "${2:-poste-dz-secure}" ui_guide.xml && echo "DANGER_TYPED_OK" || echo "DANGER_TYPED_CHECK"
 }
 
 adb shell pm grant dz.guardian.app android.permission.POST_NOTIFICATIONS || true
@@ -104,7 +121,7 @@ sleep 2
 
 # --- Danger 1: fake link typed in a search field (screen-scan text path) ---
 dismiss_all
-open_settings_search_typed "https://poste-dz-secure.test/x"
+open_settings_search_typed "https://poste-dz-secure.test/x" "secure.test"
 shot "guide_05_link_danger"
 shot "guide_05b_link_alertmoment"
 sleep 3
@@ -139,7 +156,7 @@ adb logcat -d 2>/dev/null | grep -a "GuardianClip" | tail -5 || true
 
 # --- Danger 2: NFC-relay instruction typed (fresh field text) ---
 dismiss_all
-open_settings_search_typed "hold%syour%scard%snear%syour%sphone"
+open_settings_search_typed "hold%syour%scard%snear%syour%sphone" "near"
 shot "guide_09_nfc_danger"
 shot "guide_09b_nfc_alertmoment"
 sleep 3
