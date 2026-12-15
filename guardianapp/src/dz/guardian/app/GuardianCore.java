@@ -1533,7 +1533,8 @@ public final class GuardianCore {
 
     private static final String[] FAKE_BANK_URGENCY = {
             "تم إيقاف", "أوقف حسابك", "حسابك موقوف", "مصروف غير عادي", "عملية مشبوهة",
-            "سيتم إغلاق", "suspended", "unusual activity", "action required", "verify your account"
+            "سيتم إغلاق", "suspended", "unusual activity", "action required", "verify your account",
+            "compte bloqué", "compte suspendu", "compte verrouillé", "action requise"
     };
 
     // A bank-impersonating ALERT looks like it comes from the bank itself: the bank name

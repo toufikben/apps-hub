@@ -109,6 +109,7 @@ public class MainActivity extends Activity {
     private int shownCount = 0;
     private boolean trialPromptShown = false;
     private long lastClipAutoCheckMs = 0;
+    private int auditRenderGen = 0;
     private boolean pageShownOnce = false;
     private Bitmap qrBitmap = null;
     private boolean qrTried = false;
@@ -1027,12 +1028,36 @@ public class MainActivity extends Activity {
             boolean ok = l.contains("يطابق الرسمي") && !l.contains("تحذير");
             auditBox.addView(auditChip(l, ok ? Color.rgb(232, 245, 240) : Color.rgb(253, 235, 233)));
         }
+        // Frame-batched rendering (Choreographer): the audit can produce 100+ chips; adding
+        // them all in one frame freezes/janks the UI. Heavy computation already runs on a
+        // background thread in showAudit(); now view creation is paced one batch per frame
+        // so the interface stays responsive ("never freeze the UI"). A generation counter
+        // aborts a stale chain if the user re-runs the audit mid-render.
+        final int gen = ++auditRenderGen;
+        final java.util.ArrayDeque<Runnable> frameSteps = new java.util.ArrayDeque<>();
+        final int BATCH = 12;
         if (!danger.isEmpty()) {
-            auditSectionTitle(pick("تحتاج انتباهك", "Points d'attention"), Color.rgb(192, 57, 43));
-            for (String l : danger) auditBox.addView(auditChip(l, Color.rgb(253, 235, 233)));
+            frameSteps.add(() -> auditSectionTitle(pick("تحتاج انتباهك", "Points d'attention"), Color.rgb(192, 57, 43)));
+            for (int i = 0; i < danger.size(); i += BATCH) {
+                final List<String> sub = new ArrayList<>(danger.subList(i, Math.min(danger.size(), i + BATCH)));
+                frameSteps.add(() -> { for (String l : sub) auditBox.addView(auditChip(l, Color.rgb(253, 235, 233))); });
+            }
         }
-        auditSectionTitle(pick("تفاصيل الجهاز الأخرى", "Autres détails de l'appareil"), ACCENT_DARK);
-        for (String l : rest) auditBox.addView(auditChip(l, Color.rgb(238, 244, 241)));
+        frameSteps.add(() -> auditSectionTitle(pick("تفاصيل الجهاز الأخرى", "Autres détails de l'appareil"), ACCENT_DARK));
+        for (int i = 0; i < rest.size(); i += BATCH) {
+            final List<String> sub = new ArrayList<>(rest.subList(i, Math.min(rest.size(), i + BATCH)));
+            frameSteps.add(() -> { for (String l : sub) auditBox.addView(auditChip(l, Color.rgb(238, 244, 241))); });
+        }
+        final android.view.Choreographer.FrameCallback[] chain = new android.view.Choreographer.FrameCallback[1];
+        chain[0] = frameTimeNanos -> {
+            if (gen != auditRenderGen) return;
+            Runnable r = frameSteps.poll();
+            if (r != null) {
+                r.run();
+                android.view.Choreographer.getInstance().postFrameCallback(chain[0]);
+            }
+        };
+        android.view.Choreographer.getInstance().postFrameCallback(chain[0]);
     }
 
     private void showAudit() {

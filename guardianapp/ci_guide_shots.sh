@@ -45,7 +45,8 @@ shot_shade() {
 }
 
 dismiss_all() {
-  adb shell cmd notification dismiss-all >/dev/null 2>&1 || true
+  adb shell cmd notification dismiss-all 2>&1 | head -2 || true
+  adb shell cmd notification cancel-all 2>&1 | head -2 || true
   sleep 1
 }
 
@@ -105,6 +106,7 @@ sleep 2
 dismiss_all
 open_settings_search_typed "https://poste-dz-secure.test/x"
 shot "guide_05_link_danger"
+shot "guide_05b_link_alertmoment"
 sleep 3
 shot_shade "guide_06_link_alert"
 
@@ -116,6 +118,9 @@ adb shell uiautomator dump /sdcard/ui_guide.xml >/dev/null 2>&1 || true
 adb pull /sdcard/ui_guide.xml ui_guide.xml >/dev/null 2>&1 || true
 grep -aq "Copy" ui_guide.xml && echo "CLIP_TOOLBAR_SEEN" || echo "CLIP_TOOLBAR_MISSING"
 tap_text "Copy" || true
+sleep 1
+adb shell input keyevent 279 || true
+echo "CLIP_KEYEVENT_COPY_SENT"
 sleep 2
 adb logcat -c || true
 adb shell cmd statusbar add-tile dz.guardian.app/.ClipboardTileService || true
@@ -134,13 +139,9 @@ adb logcat -d 2>/dev/null | grep -a "GuardianClip" | tail -5 || true
 
 # --- Danger 2: NFC-relay instruction typed (fresh field text) ---
 dismiss_all
-adb shell input keycombination 113 29 || true
-sleep 1
-adb shell input keyevent 67 || true
-sleep 1
-adb shell input text "hold%syour%scard%snear%syour%sphone" || true
-sleep 2
+open_settings_search_typed "hold%syour%scard%snear%syour%sphone"
 shot "guide_09_nfc_danger"
+shot "guide_09b_nfc_alertmoment"
 sleep 3
 shot_shade "guide_10_nfc_alert"
 
@@ -173,7 +174,7 @@ sleep 4
 shot "guide_14_paywall"
 
 # Compose event -> solution -> result triptychs from the fresh screenshots (GitHub-built visuals).
-python3 -m pip install -q pillow arabic-reshaper python-bidi || true
+python3 -m pip install -q --break-system-packages pillow arabic-reshaper python-bidi || true
 sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core >/dev/null 2>&1 || true
 python3 guardianapp/ci_compose_guide.py || true
 ls -lh screenshots/triptych_*.png || true

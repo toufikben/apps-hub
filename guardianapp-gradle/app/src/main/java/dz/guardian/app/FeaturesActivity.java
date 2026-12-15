@@ -115,6 +115,10 @@ public class FeaturesActivity extends Activity {
                     "Confort d'utilisation",
                     "عربي/فرنسي، وضع كبار السن بنص أكبر، واجهة صفحات واضحة (رئيسية، صلاحيات مع حالة كل إذن وسبب الحاجة إليه، نصائح، إعدادات)، وبلاطة فحص حافظة في اللوحة السريعة.",
                     "Arabe/français, mode seniors en gros texte, interface à pages claire (accueil, autorisations avec statut et raison de chacune, conseils, réglages) et tuile presse-papiers dans l'accès rapide."},
+            {"واجهة لا تتجمد أثناء الفحص",
+                    "Interface sans gel pendant l'audit",
+                    "الفحص الثقيل يعمل في خيط خلفي، ورسم نتائجه يُبث على دفعات بين الإطارات (Choreographer) بدل دفعة واحدة تجمّد الواجهة — التمرير يبقى سلساً حتى على الأجهزة الممتلئة بالتطبيقات.",
+                    "L'audit lourd tourne sur un fil d'arrière-plan, et l'affichage des résultats est diffusé par lots entre les images (Choreographer) au lieu d'un bloc unique qui figeait l'interface — le défilement reste fluide même sur les appareils pleins d'applications."},
     };
 
     private String pick(String ar, String fr) {
