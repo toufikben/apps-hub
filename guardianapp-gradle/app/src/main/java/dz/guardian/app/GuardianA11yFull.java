@@ -61,11 +61,19 @@ public class GuardianA11yFull extends AccessibilityService {
         }
         if (!bank && !pkg.equals(getPackageName()) && !pkg.startsWith("com.android.systemui")
                 && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                    || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)) {
+                    || type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                    || type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)) {
             long nowScan = System.currentTimeMillis();
             if (nowScan - lastScreenScanMs > 1500) {
                 lastScreenScanMs = nowScan;
-                exec.execute(this::scanScreenLinks);
+                if (type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) {
+                    // Typed/pasted text (search boxes, address bars): the event text itself
+                    // carries the full value, even when the active-window root is a dropdown.
+                    final String et = eventText(e);
+                    exec.execute(() -> scanTextForLink(et));
+                } else {
+                    exec.execute(this::scanScreenLinks);
+                }
             }
         }
         if (!bank) return;
@@ -158,6 +166,19 @@ public class GuardianA11yFull extends AccessibilityService {
     // On-screen link scan: catches a fake link when it APPEARS (browser page, chat bubble,
     // address bar) without the user opening Guardian first. Runs on the worker thread;
     // node enumeration on the callback thread measured ~5s stalls on secure windows.
+    private void scanTextForLink(String text) {
+        try {
+            if (text == null || text.isEmpty()) return;
+            for (String u : GuardianCore.extractUrls(text)) {
+                if (GuardianCore.isSuspiciousLinkText(u)) {
+                    GuardianCore.alertScreenLinkRisk(this, u);
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void scanScreenLinks() {
         try {
             android.view.accessibility.AccessibilityNodeInfo root = getRootInActiveWindow();

@@ -248,12 +248,36 @@ public final class GuardianCore {
         return out;
     }
 
+    // Per-HOST cooldown key (SHA-256 prefix of the normalized host, never the plaintext):
+    // a single global 10-min key let the first alert suppress every later appearance of
+    // any fake link, which read as "worked once, then never again". Different fake hosts
+    // alert immediately; the same host re-alerts after 2 min.
+    public static String screenLinkCooldownKey(String urlLower) {
+        String h = urlLower == null ? "" : urlLower.toLowerCase(java.util.Locale.ROOT);
+        int sc = h.indexOf("://");
+        if (sc >= 0) h = h.substring(sc + 3);
+        int slash = h.indexOf('/');
+        if (slash >= 0) h = h.substring(0, slash);
+        int colon = h.indexOf(':');
+        if (colon > 0) h = h.substring(0, colon);
+        if (h.startsWith("www.")) h = h.substring(4);
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] d = md.digest(h.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder("screenlink_");
+            for (int i = 0; i < 6; i++) sb.append(String.format("%02x", d[i]));
+            return sb.toString();
+        } catch (Exception e) {
+            return "screenlink_" + h.hashCode();
+        }
+    }
+
     public static void alertScreenLinkRisk(Context ctx, String url) {
-        alertCooldown(ctx, "screenlink", "تنبيه: رابط مشبوه ظاهر على الشاشة",
+        alertCooldown(ctx, screenLinkCooldownKey(url), "تنبيه: رابط مشبوه ظاهر على الشاشة",
                 "ظهر على الشاشة رابط يبدو مزيفاً (" + url + ") — لا تفتحه ولا تدخل فيه بياناتك. "
                         + "المواقع الرسمية الوحيدة: www.poste.dz و eccp.poste.dz. "
                         + "إن لم يطلب منك أحد هذا الرابط فتجاهله، وإن وصل في رسالة فأبلغ مرسله واحذفه.",
-                ALERT_COOLDOWN_MS);
+                2 * 60 * 1000L);
     }
 
     public static int editDistance(String a, String b) {
