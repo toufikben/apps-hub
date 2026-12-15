@@ -51,4 +51,5 @@ adb shell dumpsys notification | grep -i "dz.guardian" | tail -5
 bash guardianapp/ci_fakes.sh || exit 1
 bash guardianapp/ci_checks.sh || exit 1
 bash guardianapp/ci_shots.sh || true
+bash guardianapp/ci_guide_shots.sh || true
 echo "SMOKE_DONE"
