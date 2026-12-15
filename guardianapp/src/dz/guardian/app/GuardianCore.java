@@ -1771,6 +1771,10 @@ public final class GuardianCore {
     }
 
     public static void showA11yDisclosure(final android.app.Activity act, final Runnable onAccept) {
+        showA11yDisclosure(act, onAccept, null);
+    }
+
+    public static void showA11yDisclosure(final android.app.Activity act, final Runnable onAccept, final Runnable onDecline) {
         if (act == null) return;
         if (isA11yDisclosureAccepted(act)) { onAccept.run(); return; }
         boolean fr = L.isFr(act);
@@ -1794,8 +1798,13 @@ public final class GuardianCore {
                            : "بدون موافقتك، تبقى هذه الحمايات معطّلة.",
                         android.widget.Toast.LENGTH_LONG).show();
             } catch (Exception ignored) { }
+            if (onDecline != null) onDecline.run();
         });
-        b.setOnCancelListener(d -> { /* navigation away != consent: leave preference unset */ });
+        b.setOnCancelListener(d -> {
+            // Navigation away != consent: preference stays unset. With an onDecline
+            // continuation (onboarding entry) the user still enters the app, limited.
+            if (onDecline != null) onDecline.run();
+        });
         b.show();
     }
 

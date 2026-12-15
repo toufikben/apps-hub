@@ -920,6 +920,14 @@ public class MainActivity extends Activity {
 
     private void finishOnboarding() {
         getSharedPreferences("guardian", MODE_PRIVATE).edit().putBoolean("onboarding_seen", true).apply();
+        // Prominent disclosure at first entry (before any permission request): the
+        // two-choice consent dialog gates onboarding completion. Accept or decline
+        // (incl. back) both enter the app; decline keeps accessibility features off
+        // until the permissions page re-shows this dialog.
+        GuardianCore.showA11yDisclosure(this, this::enterMainAfterOnboarding, this::enterMainAfterOnboarding);
+    }
+
+    private void enterMainAfterOnboarding() {
         onboardBox.setVisibility(View.GONE);
         mainBox.setVisibility(View.VISIBLE);
         navBar.setVisibility(View.VISIBLE);
