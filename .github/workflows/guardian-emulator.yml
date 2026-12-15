@@ -54,7 +54,7 @@ jobs:
         run: |
           PJAR=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -n 1)/android.jar
           mkdir -p guardianapp/build/test-classes
-          "$JAVA_HOME/bin/javac" -encoding UTF-8 -cp "$PJAR" -d guardianapp/build/test-classes guardianapp/src/dz/guardian/app/GuardianCore.java guardianapp/test/dz/guardian/app/LogicTest.java
+          "$JAVA_HOME/bin/javac" -encoding UTF-8 -cp "$PJAR" -d guardianapp/build/test-classes guardianapp/src/dz/guardian/app/GuardianCore.java guardianapp/src/dz/guardian/app/L.java guardianapp/test/dz/guardian/app/LogicTest.java
           "$JAVA_HOME/bin/java" -cp "guardianapp/build/test-classes:$PJAR" dz.guardian.app.LogicTest
       - name: Emulator smoke + simulations
         env:
