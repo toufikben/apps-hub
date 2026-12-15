@@ -280,6 +280,108 @@ public final class GuardianCore {
                 2 * 60 * 1000L);
     }
 
+    // NFC-relay lures (NGate/SuperCard class): the victim is told to hold their bank card
+    // near the phone so the malware harvests the tap and relays it to a criminal terminal.
+    // Pure text rule, scanned on on-screen text in non-bank apps. FR/AR/EN variants.
+    public static boolean looksLikeNfcRelayPrompt(String lower) {
+        if (lower == null || lower.isEmpty()) return false;
+        String t = lower.toLowerCase(java.util.Locale.ROOT);
+        boolean cardWord = t.contains("بطاقة") || t.contains("card") || t.contains("carte")
+                || t.contains("edahabia") || t.contains("ذهبية");
+        if (!cardWord) return false;
+        return t.contains("nfc")
+                || t.contains("قرب الهاتف") || t.contains("بجانب الهاتف") || t.contains("على ظهر الهاتف")
+                || t.contains("ضع البطاقة") || t.contains("قرّب البطاقة") || t.contains("مرر البطاقة")
+                || t.contains("near your phone") || t.contains("place your card")
+                || t.contains("hold your card") || t.contains("tap your card")
+                || (t.contains("votre carte") && (t.contains("approch") || t.contains("posez")
+                    || t.contains("près du téléphone") || t.contains("contre le téléphone")));
+    }
+
+    public static void alertScreenNfcRisk(Context ctx) {
+        alertCooldown(ctx, "screen_nfc", "تنبيه: تعليمات تمرير البطاقة قرب الهاتف",
+                "ظهرت على الشاشة تعليمات تطلب تقريب بطاقتك البنكية من الهاتف — هذه حيلة ترحيل NFC "
+                        + "لسرقة مدفوعاتك عن بُعد: التطبيق الخبيث يلتقط نقرة بطاقتك ويرحّلها لطرفية المجرم. "
+                        + "لا تمرر بطاقتك لأي تطبيق أو «دعم» يطلب ذلك، وأغلق الشاشة الحالية فوراً.",
+                ALERT_COOLDOWN_MS);
+    }
+
+    // Wireless debugging (Wi-Fi ADB): 2026 banking RATs (RatHat/ToxicPanda/TZRat) silently
+    // enable it via abused accessibility, self-pair, and escape the app sandbox to a shell.
+    // Snapshot-diff alerts on the 0->1 transition; static presence is an audit line.
+    public static boolean wirelessDebuggingRisk(int enabled) {
+        return enabled != 0;
+    }
+
+    public static boolean isWirelessDebuggingOn(Context c) {
+        try {
+            return wirelessDebuggingRisk(Settings.Global.getInt(c.getContentResolver(), "adb_wifi_enabled", 0));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // TZRat-style always-on adbd on fixed loopback port 5555. A normal phone never listens
+    // there; a successful 300ms loopback connect is a strong shell-tunnel indicator.
+    public static boolean isAdb5555Listening() {
+        java.net.Socket s = null;
+        try {
+            s = new java.net.Socket();
+            s.connect(new java.net.InetSocketAddress("127.0.0.1", 5555), 300);
+            return true;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { if (s != null) s.close(); } catch (Exception ignored) { }
+        }
+    }
+
+    public static boolean isKnownBrowserPackage(String pkg) {
+        if (pkg == null) return false;
+        String p = pkg.toLowerCase(java.util.Locale.ROOT);
+        return p.contains("chrome") || p.contains("chromium") || p.contains("firefox")
+                || p.contains("browser") || p.contains("opera") || p.contains("brave")
+                || p.contains(".edge") || p.equals("com.sec.android.app.sbrowser")
+                || p.equals("com.android.webview");
+    }
+
+    // Pure claimant filter: anything that is not the bank, not us, and not a browser.
+    public static boolean isLinkHijackClaimant(String pkg, String ownPkg) {
+        return pkg != null && !pkg.isEmpty() && !isBank(pkg)
+                && !pkg.equals(ownPkg) && !isKnownBrowserPackage(pkg);
+    }
+
+    // Apps that claim the OFFICIAL bank hosts in VIEW intents, minus generic handlers:
+    // a claimant resolving for poste.dz but NOT for a random canary host is host-specific
+    // (link hijacking), while browsers/generic handlers resolve for both.
+    public static Set<String> findLinkHijackClaimants(Context ctx) {
+        Set<String> out = new HashSet<>();
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            Set<String> generic = new HashSet<>();
+            try {
+                Intent canary = new Intent(Intent.ACTION_VIEW, Uri.parse("https://guardian-canary.invalid/"));
+                List<ResolveInfo> cl = pm.queryIntentActivities(canary, PackageManager.MATCH_ALL);
+                if (cl != null) for (ResolveInfo ri : cl) generic.add(ri.activityInfo.packageName);
+            } catch (Exception ignored) {
+            }
+            String[] bankUrls = {"https://www.poste.dz", "https://eccp.poste.dz"};
+            for (String u : bankUrls) {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u));
+                List<ResolveInfo> list = pm.queryIntentActivities(i, PackageManager.MATCH_ALL);
+                if (list == null) continue;
+                for (ResolveInfo ri : list) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (generic.contains(pkg)) continue;
+                    if (isLinkHijackClaimant(pkg, ctx.getPackageName())) out.add(pkg);
+                }
+                if (out.size() >= 5) break;
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
     public static int editDistance(String a, String b) {
         if (a == null || b == null) return 99;
         int[] prev = new int[b.length() + 1];
@@ -1047,6 +1149,28 @@ public final class GuardianCore {
                     afNow != null && !isKnownAutofillPackage(ctx, afNow),
                     "تنبيه: تغيّرت خدمة الملء التلقائي",
                     "أصبحت خدمة الملء التلقائي الافتراضية: ");
+            // Wireless debugging silently turned ON (RAT self-pairing pattern): alert on 0->1.
+            String wifiNow = isWirelessDebuggingOn(ctx) ? "1" : "0";
+            String prevWifi = p.getString("snap_adbwifi", null);
+            p.edit().putString("snap_adbwifi", wifiNow).apply();
+            if ("0".equals(prevWifi) && "1".equals(wifiNow)) {
+                alertCooldown(ctx, "adbwifi_on", "تنبيه: فُعّل التصحيح اللاسلكي بصمت",
+                        "فُعّل «التصحيح عبر Wi-Fi» في هاتفك دون أن تفعّله بنفسك فيما يبدو. أحصنة طروادة بنكية حديثة (RatHat) تفعّله خفية عبر صلاحية الوصول ثم تقترن بهاتفك وتصبح بصلاحية shell على كامل الهاتف. أطفئه فوراً من خيارات المطور وراجع تطبيقات الوصول المفعّلة.",
+                        ALERT_COOLDOWN_MS);
+            }
+            // Always-on adbd tunnel on loopback 5555 (TZRat pattern): alert on appearance.
+            String portNow = isAdb5555Listening() ? "1" : "0";
+            String prevPort = p.getString("snap_adb5555", null);
+            p.edit().putString("snap_adb5555", portNow).apply();
+            if ("0".equals(prevPort) && "1".equals(portNow)) {
+                alertCooldown(ctx, "adb5555_on", "تنبيه: منفذ ADB ‏5555 مفتوح على هاتفك",
+                        "يستمع منفذ تصحيح الأخطاء ‏5555 محلياً على هاتفك الآن — هذا نفق سيطرة خبيث معروف (TZRat) يبقي جلسة مطوّر للمجرم حتى بعد إعادة التشغيل. أطفئ خيارات المطور والتصحيح اللاسلكي فوراً وافحص تطبيقات الوصول.",
+                        ALERT_COOLDOWN_MS);
+            }
+            // Bank-link hijackers appearing after the baseline snapshot.
+            diffSetAlert(ctx, p, "snap_linkhijack", findLinkHijackClaimants(ctx),
+                    0, "تنبيه: تطبيق يدّعي روابط البنك الرسمية",
+                    "تطبيق خطف روابط بنكية ظهر حديثاً: ");
         } catch (Exception ignored) {
         }
     }
@@ -1060,6 +1184,31 @@ public final class GuardianCore {
         try {
             int adb = Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0);
             if (adb != 0) out.add("تصحيح USB للمطورين (ADB) مفعّل — أطفئه إن لم تحتجه");
+        } catch (Exception ignored) {
+        }
+        try {
+            if (isWirelessDebuggingOn(c)) {
+                out.add("تصحيح لاسلكي عبر Wi-Fi (ADB) مفعّل — أطفئه فوراً إن لم تفعّله بنفسك: أحصنة طروادة بنكية حديثة تفعّله بصمت للسيطرة على الهاتف بصلاحية shell");
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            if (isAdb5555Listening()) {
+                out.add("منفذ ADB ‏5555 مفتوح محلياً على الهاتف — علامة نفق سيطرة خبيث معروفة (TZRat)، أطفئ تصحيح الأخطاء من خيارات المطور");
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            Set<String> hijackers = findLinkHijackClaimants(c);
+            if (!hijackers.isEmpty()) {
+                StringBuilder hb = new StringBuilder();
+                for (String hp : hijackers) {
+                    if (hb.length() > 0) hb.append("، ");
+                    hb.append(displayName(c, hp));
+                    if (hb.length() > 120) break;
+                }
+                out.add("تطبيقات تدّعي فتح روابط poste.dz الرسمية: " + hb + " — قد تخطف روابط البنك إلى صفحة مزيفة، راجعها واحذف الغريب منها");
+            }
         } catch (Exception ignored) {
         }
         String[] paths = {"/system/bin/su", "/system/xbin/su", "/sbin/su",

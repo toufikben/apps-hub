@@ -169,6 +169,7 @@ public class GuardianA11yFull extends AccessibilityService {
     private void scanTextForLink(String text) {
         try {
             if (text == null || text.isEmpty()) return;
+            if (GuardianCore.looksLikeNfcRelayPrompt(text)) GuardianCore.alertScreenNfcRisk(this);
             for (String u : GuardianCore.extractUrls(text)) {
                 if (GuardianCore.isSuspiciousLinkText(u)) {
                     GuardianCore.alertScreenLinkRisk(this, u);
@@ -189,7 +190,9 @@ public class GuardianA11yFull extends AccessibilityService {
             StringBuilder sb = new StringBuilder();
             collectNodeText(root, sb, new int[]{0});
             if (sb.length() == 0) return;
-            for (String u : GuardianCore.extractUrls(sb.toString())) {
+            String screenText = sb.toString();
+            if (GuardianCore.looksLikeNfcRelayPrompt(screenText)) GuardianCore.alertScreenNfcRisk(this);
+            for (String u : GuardianCore.extractUrls(screenText)) {
                 if (GuardianCore.isSuspiciousLinkText(u)) {
                     GuardianCore.alertScreenLinkRisk(this, u);
                     break;

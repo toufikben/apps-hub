@@ -114,6 +114,16 @@ public class LogicTest {
         check("screenkey-same-host", GuardianCore.screenLinkCooldownKey("https://www.poste-dz-secure.test/login").equals(GuardianCore.screenLinkCooldownKey("poste-dz-secure.test/x")));
         check("screenkey-diff-host", !GuardianCore.screenLinkCooldownKey("https://algerie-poste.top/a").equals(GuardianCore.screenLinkCooldownKey("https://poste-dz-secure.test/a")));
         check("screenkey-no-plaintext", !GuardianCore.screenLinkCooldownKey("https://poste-dz-secure.test/a").contains("poste"));
+        check("linkscore-qrco-eccp", GuardianCore.isSuspiciousLinkText("https://qrco.de/ECCP-ALGERIA"));
+        check("wifiadb-on", GuardianCore.wirelessDebuggingRisk(1));
+        check("wifiadb-off", !GuardianCore.wirelessDebuggingRisk(0));
+        check("nfc-relay-ar", GuardianCore.looksLikeNfcRelayPrompt("ضع البطاقة الذهبية قرب الهاتف"));
+        check("nfc-relay-en", GuardianCore.looksLikeNfcRelayPrompt("hold your card near your phone"));
+        check("nfc-benign", !GuardianCore.looksLikeNfcRelayPrompt("بطاقتك الذهبية جاهزة في البنك"));
+        check("hijack-claimant", GuardianCore.isLinkHijackClaimant("com.evil.bankclone", "dz.guardian.app"));
+        check("hijack-browser-excluded", !GuardianCore.isLinkHijackClaimant("com.android.chrome", "dz.guardian.app"));
+        check("hijack-bank-excluded", !GuardianCore.isLinkHijackClaimant(GuardianCore.PKG_BARIDIMOB, "dz.guardian.app"));
+        check("browser-known", GuardianCore.isKnownBrowserPackage("org.mozilla.firefox"));
         check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
         check("clip-suspicious-link2", "LINK".equals(GuardianCore.clipboardRiskKind("رابطي https://secure-login.dzpost.xyz/verify")));
         check("ime-play-clean", GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.INTERNET"}));
