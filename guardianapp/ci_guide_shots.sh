@@ -144,9 +144,10 @@ sleep 1
 adb shell uiautomator dump /sdcard/ui_guide.xml >/dev/null 2>&1 || true
 adb pull /sdcard/ui_guide.xml ui_guide.xml >/dev/null 2>&1 || true
 grep -aq "Copy" ui_guide.xml && echo "CLIP_TOOLBAR_SEEN" || echo "CLIP_TOOLBAR_MISSING"
-tap_text "Copy" || true
+tap_text "Copy" || tap_frac 50 7 || true
 sleep 1
 adb shell input keyevent 279 || true
+adb shell input keycombination 113 31 || true
 echo "CLIP_KEYEVENT_COPY_SENT"
 sleep 2
 adb logcat -c || true

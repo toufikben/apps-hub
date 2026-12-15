@@ -16,6 +16,8 @@ public class GuardianA11yFull extends AccessibilityService {
     private static volatile long lastBankSeenMs = 0;
     private static volatile String lastBankPkg = null;
     private static volatile long lastScreenScanMs = 0;
+    private volatile boolean scanPending = false;
+    private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private static volatile int lastSimState = -1;
     private static android.content.Context appCtx = null;
 
@@ -74,6 +76,22 @@ public class GuardianA11yFull extends AccessibilityService {
                 } else {
                     exec.execute(this::scanScreenLinks);
                 }
+            } else if (!scanPending) {
+                // Trailing edge: typing bursts end with the COMPLETE text, which the throttle
+                // would otherwise drop (no further events follow). Re-scan once after the
+                // throttle window using the last event's captured text.
+                scanPending = true;
+                final String etTrail = (type == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) ? eventText(e) : null;
+                final int tpTrail = type;
+                mainHandler.postDelayed(() -> {
+                    scanPending = false;
+                    lastScreenScanMs = System.currentTimeMillis();
+                    if (tpTrail == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED && etTrail != null) {
+                        exec.execute(() -> scanTextForLink(etTrail));
+                    } else {
+                        exec.execute(this::scanScreenLinks);
+                    }
+                }, 1600);
             }
         }
         if (!bank) return;
