@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="a11y_desc">Gardien anti-fraude GuardPay DZ. Une fois activé, il lit uniquement sur cet appareil les textes à l'écran et les événements de fenêtres, pour vous alerter des faux liens bancaires, fausses applications bancaires et arnaques. Rien n'est envoyé hors de l'appareil et aucun geste n'est exécuté.</string>
+    <string name="a11y_desc">Gardien anti-fraude GuardPay DZ. Une fois activé, il lit uniquement sur cet appareil les textes à l\'écran et les événements de fenêtres, pour vous alerter des faux liens bancaires, fausses applications bancaires et arnaques. Rien n\'est envoyé hors de l\'appareil et aucun geste n\'est exécuté.</string>
 </resources>
