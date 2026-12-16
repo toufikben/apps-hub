@@ -108,6 +108,39 @@ adb shell dumpsys accessibility 2>/dev/null | grep -aA3 "Bound services:" | head
 dismiss_all
 adb shell am start -n dz.guardian.app/.MainActivity || true
 sleep 3
+# --- Prominent-disclosure demo video (fresh install: cold-start gate -> decline ->
+# re-gate at permissions -> accept -> system grant). Recorded for the Play declaration.
+adb shell screenrecord --time-limit 170 /sdcard/disclosure_new.mp4 >/dev/null 2>&1 &
+sleep 2
+shot "guide_15_disclosure_coldstart"
+adb shell input swipe 540 1500 540 900 1400 || true
+sleep 3
+adb shell input swipe 540 1500 540 900 1400 || true
+sleep 3
+tap_text "لا أوافق" || true
+sleep 3
+shot "guide_16_disclosure_declined"
+tap_frac 37 96 || true
+sleep 2
+tap_text "افتح الإعدادات" || true
+sleep 3
+shot "guide_17_disclosure_again"
+adb shell input swipe 540 1500 540 900 1400 || true
+sleep 2
+tap_text "أوافق وأكمل" || true
+sleep 3
+shot "guide_18_disclosure_accepted"
+tap_text "الحارس" || true
+sleep 3
+shot "guide_19_a11y_system"
+adb shell input keyevent 4 || true
+sleep 1
+adb shell input keyevent 4 || true
+sleep 2
+adb shell pkill -INT screenrecord >/dev/null 2>&1 || true
+sleep 3
+adb pull /sdcard/disclosure_new.mp4 screenshots/disclosure_new.mp4 >/dev/null 2>&1 || true
+ls -lh screenshots/disclosure_new.mp4 || true
 # Skip onboarding if present.
 tap_text "تخطي الشرح" || true
 sleep 2

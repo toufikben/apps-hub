@@ -435,6 +435,19 @@ public class MainActivity extends Activity {
         showPage(0);
 
         setContentView(rootCol);
+
+        // First-launch prominent disclosure BEFORE onboarding and any permission request
+        // (Play User Data policy): fresh installs see the two-choice consent dialog first.
+        // Accept -> onboarding pager (already behind); decline/back -> enter limited
+        // (onboarding marked seen; request-point gates re-show this dialog later).
+        if (!seen && !GuardianCore.isA11yDisclosureAccepted(this)) {
+            rootCol.post(() -> GuardianCore.showA11yDisclosure(this,
+                    () -> { },
+                    () -> {
+                        getSharedPreferences("guardian", MODE_PRIVATE).edit().putBoolean("onboarding_seen", true).apply();
+                        enterMainAfterOnboarding();
+                    }));
+        }
     }
 
     private LinearLayout buildNavBar() {
