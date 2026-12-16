@@ -36,6 +36,7 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -61,11 +62,14 @@ public class MainActivity extends Activity {
     private LinearLayout pageHome;
     private LinearLayout pagePerms;
     private LinearLayout pageTips;
+    private boolean tipsBuilt = false;
+    private boolean permsBuilt = false;
+    private boolean settingsBuilt = false;
     private LinearLayout pageSettings;
     private LinearLayout statusBox;
     private LinearLayout permsBox;
     private TextView trialView;
-    private TextView bodyView;
+    private LinearLayout auditBox;
     private TextView pageText;
     private TextView pageDots;
     private TextView countView;
@@ -104,6 +108,9 @@ public class MainActivity extends Activity {
     private int page = 0;
     private int shownCount = 0;
     private boolean trialPromptShown = false;
+    private long lastClipAutoCheckMs = 0;
+    private int auditRenderGen = 0;
+    private boolean pageShownOnce = false;
     private Bitmap qrBitmap = null;
     private boolean qrTried = false;
 
@@ -345,6 +352,10 @@ public class MainActivity extends Activity {
         boolean fr = L.isFr(this);
         getWindow().getDecorView().setLayoutDirection(fr ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         GuardianCore.trialFirstSeen(this);
+        handler.postDelayed(() -> {
+            GuardianCore.registerClipboardWatch(this);
+            HealthJobService.schedule(this);
+        }, 1500);
 
         LinearLayout rootCol = new LinearLayout(this);
         rootCol.setOrientation(LinearLayout.VERTICAL);
@@ -393,9 +404,9 @@ public class MainActivity extends Activity {
         mainBox = new LinearLayout(this);
         mainBox.setOrientation(LinearLayout.VERTICAL);
         pageHome = buildHomePage();
-        pagePerms = buildPermsPage();
-        pageTips = buildTipsPage();
-        pageSettings = buildSettingsPage();
+        pagePerms = pageBox(); // built lazily on first open: startup stays fast on full devices
+        pageTips = pageBox();
+        pageSettings = pageBox();
         mainBox.addView(pageHome);
         mainBox.addView(pagePerms);
         mainBox.addView(pageTips);
@@ -424,7 +435,19 @@ public class MainActivity extends Activity {
         showPage(0);
 
         setContentView(rootCol);
-        HealthJobService.schedule(this);
+
+        // First-launch prominent disclosure BEFORE onboarding and any permission request
+        // (Play User Data policy): fresh installs see the two-choice consent dialog first.
+        // Accept -> onboarding pager (already behind); decline/back -> enter limited
+        // (onboarding marked seen; request-point gates re-show this dialog later).
+        if (!seen && !GuardianCore.isA11yDisclosureAccepted(this)) {
+            rootCol.post(() -> GuardianCore.showA11yDisclosure(this,
+                    () -> { },
+                    () -> {
+                        getSharedPreferences("guardian", MODE_PRIVATE).edit().putBoolean("onboarding_seen", true).apply();
+                        enterMainAfterOnboarding();
+                    }));
+        }
     }
 
     private LinearLayout buildNavBar() {
@@ -463,17 +486,53 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void moveChildren(LinearLayout from, LinearLayout to) {
+        for (int i = from.getChildCount() - 1; i >= 0; i--) {
+            View ch = from.getChildAt(i);
+            from.removeView(ch);
+            to.addView(ch, 0);
+        }
+    }
+
+    private void ensureTipsBuilt() {
+        if (tipsBuilt || pageTips == null) return;
+        tipsBuilt = true;
+        moveChildren(buildTipsPage(), pageTips);
+    }
+
+    private void ensurePermsBuilt() {
+        if (permsBuilt || pagePerms == null) return;
+        permsBuilt = true;
+        moveChildren(buildPermsPage(), pagePerms);
+    }
+
+    private void ensureSettingsBuilt() {
+        if (settingsBuilt || pageSettings == null) return;
+        settingsBuilt = true;
+        moveChildren(buildSettingsPage(), pageSettings);
+    }
+
     private void showPage(int p) {
         if (pageHome == null) return;
+        if (p == 3) ensureTipsBuilt();
+        if (p == 1) ensurePermsBuilt();
+        if (p == 2) ensureSettingsBuilt();
         pageHome.setVisibility(p == 0 ? View.VISIBLE : View.GONE);
         pagePerms.setVisibility(p == 1 ? View.VISIBLE : View.GONE);
         pageSettings.setVisibility(p == 2 ? View.VISIBLE : View.GONE);
         pageTips.setVisibility(p == 3 ? View.VISIBLE : View.GONE);
         LinearLayout shown = (p == 0 ? pageHome : (p == 1 ? pagePerms : (p == 3 ? pageTips : pageSettings)));
-        shown.setAlpha(0f);
-        shown.setTranslationX(L.isFr(this) ? dp(24) : -dp(24));
-        shown.animate().alpha(1f).translationX(0f).setDuration(220).start();
-        staggerIn(shown);
+        if (!pageShownOnce) {
+            // First frame: no entrance animations (they read as freeze on slower devices).
+            pageShownOnce = true;
+            shown.setAlpha(1f);
+            shown.setTranslationX(0f);
+        } else {
+            shown.setAlpha(0f);
+            shown.setTranslationX(L.isFr(this) ? dp(24) : -dp(24));
+            shown.animate().alpha(1f).translationX(0f).setDuration(220).start();
+            staggerIn(shown);
+        }
         for (int i = 0; i < navBtns.length; i++) {
             Button b = navBtns[i];
             if (b == null) continue;
@@ -509,9 +568,19 @@ public class MainActivity extends Activity {
 
         LinearLayout scan = card(L.t(this, "scan_title"));
         scan.addView(bigBtn(L.t(this, "audit_btn"), true, v -> showAudit()));
-        bodyView = txt(pick("نتائج الفحص ستظهر هنا.", "Les résultats s'afficheront ici."), 13, SUB, false);
-        bodyView.setPadding(0, dp(12), 0, 0);
-        scan.addView(bodyView);
+        scan.addView(bigBtn(pick("افحص ما نسخته الآن (الحافظة)", "Vérifier le presse-papiers maintenant"), false, v -> {
+            String kind = GuardianCore.checkClipboardNow(this);
+            Toast.makeText(this, kind == null
+                    ? pick("الحافظة الحالية: لا نمط خطير ظاهر", "Presse-papiers : aucun schéma dangereux détecté")
+                    : pick("تنبيه: نمط حساس في الحافظة الحالية — راجع التنبيه", "Alerte : schéma sensible dans le presse-papiers"), Toast.LENGTH_LONG).show();
+        }));
+        auditBox = new LinearLayout(this);
+        auditBox.setOrientation(LinearLayout.VERTICAL);
+        TextView auditHint = txt(pick("نتائج الفحص ستظهر هنا منظمة: التوقيع أولاً، ثم ما يحتاج انتباهك، ثم التفاصيل.",
+                "Les résultats apparaîtront organisés : signatures d'abord, puis points d'attention, puis détails."), 13, SUB, false);
+        auditHint.setPadding(0, dp(12), 0, 0);
+        auditBox.addView(auditHint);
+        scan.addView(auditBox);
         c.addView(scan);
 
         LinearLayout learn = card(L.t(this, "learn_title"));
@@ -553,7 +622,19 @@ public class MainActivity extends Activity {
 
     private void tipsSection(LinearLayout root, String title, String text) {
         LinearLayout c = card(title);
-        c.addView(txt(text, 14, TEXT, false));
+        // Each tip is its own separated chip so ordinary readers can follow one idea at a time.
+        for (String raw : text.split("\n")) {
+            String line = raw.trim();
+            if (line.isEmpty()) continue;
+            TextView t = txt(line, 14, TEXT, false);
+            t.setBackground(rounded(Color.rgb(238, 244, 241), 12));
+            t.setPadding(dp(10), dp(8), dp(10), dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(8);
+            t.setLayoutParams(lp);
+            c.addView(t);
+        }
         root.addView(c);
     }
 
@@ -585,7 +666,8 @@ public class MainActivity extends Activity {
                             + "7) Mot de passe unique par banque, ne le sauvegardez pas dans le navigateur.\n"
                             + "8) Mettez à jour téléphone et applications.\n"
                             + "9) Après un changement de SIM, surveillez votre compte immédiatement.\n"
-                            + "10) Vérifiez que vous payez avant tout paiement QR.");
+                            + "10) Vérifiez que vous payez avant tout paiement QR.\n"
+                            + "11) Redémarrez votre téléphone au moins une fois par semaine (arrêt complet puis rallumage, pas juste l'écran éteint) : le redémarrage coupe les sessions de contrôle à distance et les processus malveillants qui ne vivent qu'en mémoire, et applique les mises à jour en attente. Il n'efface pas une application malveillante installée : si le Gardien signale une application suspecte, supprimez-la au lieu de compter sur le redémarrage seul.");
             return c;
         }
         tipsSection(c, "كيف يسرقون أموالك؟",
@@ -613,10 +695,10 @@ public class MainActivity extends Activity {
                         + "• رابط مقلد: ينبّه قبل النقر إن قلّد نطاقاً رسمياً أو كان مختصراً مشبوهاً.\n"
                         + "• نافذة فوق البنك: يرصدها وينسبها لصاحبها وينبّه بسببها.\n"
                         + "• تحكم عن بعد قبل البنك: تنبيه تتابع خلال 5 دقائق.\n"
-                        + "• مكالمة + بنك مفتوح: تنبيه سياقي (بإذن الهاتف).\n"
+                        + "• مكالمة + بنك مفتوح: تنبيه حماية (بإذن الهاتف).\n"
                         + "• لوحة مفاتيح غريبة: تنبيه عند فتح البنك بها.\n"
                         + "• تطبيق مقلد: فحص توقيع الرسمي في صفحة الفحص.\n"
-                        + "• VPN أثناء فتح البنك: تنبيه سياقي، والشبكة الحالية وقفل الشاشة في الصحة.\n"
+                        + "• VPN أثناء فتح البنك: تنبيه حماية، والشبكة الحالية وقفل الشاشة في الصحة.\n"
                         + "• تطبيقات بث جانبية وقارئو إشعارات غرباء: سطور في صفحة الفحص.\n"
                         + "• SIM swap / SS7 / خوادم: لا يدّعي كشفها — خارج قدرة أي تطبيق مستقل، مذكورة هنا للصدق.");
         tipsSection(c, "نصائح ذهبية",
@@ -629,7 +711,8 @@ public class MainActivity extends Activity {
                         + "7) كلمة فريدة لكل حساب مالي، ولا تحفظ كلمة سر البنك في المتصفح.\n"
                         + "8) حدّث هاتفك وتطبيقاتك دائماً، وتجنب APK من خارج المتجر.\n"
                         + "9) عند تبديل الشريحة أو فقدان الشبكة فجأة راقب حسابك فوراً وأبلغ مشغّلك.\n"
-                        + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف.");
+                        + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف.\n"
+                        + "11) أعد تشغيل هاتفك مرة كل أسبوع على الأقل (إطفاء وتشغيل كامل، لا إطفاء الشاشة فقط): إعادة التشغيل تقطع جلسات التحكم عن بُعد والعمليات الخبيثة التي تعيش في الذاكرة فقط وتطبّق تحديثات النظام المعلّقة. لكنها لا تمحو تطبيقاً خبيثاً مثبتاً دائماً: إن نبّهك الحارس عن تطبيق مشبوه فاحذفه ولا تعتمد على إعادة التشغيل وحدها.");
         return c;
     }
 
@@ -664,7 +747,7 @@ public class MainActivity extends Activity {
                 pick("افتح الإعدادات ← الخدمات المثبتة ← فعّل «مراقبة فتح البنوك» واسمح لأي تحذير مقيد إن ظهر.",
                         "Ouvrez les réglages, activez le service du Gardien (événements) et autorisez tout avertissement affiché."),
                 evListed ? L.t(this, "listed_on") : L.t(this, "listed_off"), evListed, L.t(this, "open_settings"),
-                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+                v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))));
         permsBox.addView(permCard(
                 pick("كشف النوافذ المتراكبة (تجريبي)", "Détection des fenêtres superposées (expérimental)"),
                 pick("رؤية النوافذ الظاهرة فوق البنك ونسبتها لصاحبها. أوسع من الأحداث ويحتاج عناية إفصاحية.",
@@ -672,7 +755,7 @@ public class MainActivity extends Activity {
                 pick("من نفس قائمة Accessibility فعّل خدمة «كشف النوافذ المتراكبة».",
                         "Dans la même liste Accessibility, activez le service de superposition."),
                 fullListed ? L.t(this, "listed_on") : L.t(this, "listed_off"), fullListed, L.t(this, "open_settings"),
-                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+                v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))));
         permsBox.addView(permCard(
                 pick("فحص روابط ورسائل الإشعارات", "Analyse des notifications (liens et motifs)"),
                 pick("اكتشاف روابط مقلدة ورسائل تطلب رمزاً قبل أن تتفاعل معها. النص يُفحص عابراً ولا يُخزَّن.",
@@ -680,7 +763,7 @@ public class MainActivity extends Activity {
                 pick("افتح إعدادات مستمع الإشعارات وفعّل الحارس واسمح له بالوصول.",
                         "Ouvrez les réglages du listener et activez le Gardien."),
                 GuardianCore.isNlsListed(this) ? L.t(this, "listed_on") : L.t(this, "listed_off"), GuardianCore.isNlsListed(this), L.t(this, "open_settings"),
-                v -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))));
+                v -> GuardianCore.showNotifDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)), null)));
         boolean notifOk = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         permsBox.addView(permCard(
                 pick("عرض التنبيهات على الشاشة", "Affichage des alertes à l'écran"),
@@ -782,6 +865,12 @@ public class MainActivity extends Activity {
         subCard.addView(bigBtn(L.t(this, "sub_btn"), true, v -> startActivity(new Intent(this, PaywallActivity.class))));
         c.addView(subCard);
 
+        LinearLayout featuresCard = card(pick("كل ميزات الحارس", "Toutes les fonctionnalités"));
+        featuresCard.addView(txt(pick("قائمة كاملة بما يراقبه الحارس ويكشفه آلياً، مرتبة بالموضوعات (شرح الأساليب والنصائح في صفحة النصائح).",
+                "Liste complète de ce que le Gardien surveille et détecte automatiquement, classée par thèmes (les méthodes et conseils sont dans la page Conseils)."), 14, SUB, false));
+        featuresCard.addView(bigBtn(pick("عرض كل الميزات", "Voir toutes les fonctionnalités"), true, v -> startActivity(new Intent(this, FeaturesActivity.class))));
+        c.addView(featuresCard);
+
         LinearLayout shareCard = card(L.t(this, "share_title"));
         if (!qrTried) {
             qrTried = true;
@@ -844,6 +933,14 @@ public class MainActivity extends Activity {
 
     private void finishOnboarding() {
         getSharedPreferences("guardian", MODE_PRIVATE).edit().putBoolean("onboarding_seen", true).apply();
+        // Prominent disclosure at first entry (before any permission request): the
+        // two-choice consent dialog gates onboarding completion. Accept or decline
+        // (incl. back) both enter the app; decline keeps accessibility features off
+        // until the permissions page re-shows this dialog.
+        GuardianCore.showA11yDisclosure(this, this::enterMainAfterOnboarding, this::enterMainAfterOnboarding);
+    }
+
+    private void enterMainAfterOnboarding() {
         onboardBox.setVisibility(View.GONE);
         mainBox.setVisibility(View.VISIBLE);
         navBar.setVisibility(View.VISIBLE);
@@ -909,16 +1006,116 @@ public class MainActivity extends Activity {
         }
     }
 
+    private TextView auditChip(String s, int bg) {
+        TextView t = txt(s, 14, TEXT, false);
+        t.setBackground(rounded(bg, 12));
+        t.setPadding(dp(10), dp(8), dp(10), dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(6);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void auditSectionTitle(String s, int color) {
+        TextView t = txt(s, 15, color, true);
+        t.setPadding(0, dp(12), 0, dp(6));
+        auditBox.addView(t);
+    }
+
+    private boolean isDangerLine(String l) {
+        if (l.contains("لا شيء")) return false;
+        return l.contains("تحذير") || l.contains("يقلّد") || l.contains("غير معروفة")
+                || l.contains("غير معروف") || l.contains("احذفها") || l.contains("REBOOT")
+                || l.contains("مشبوه") || l.contains("راجعها") || l.contains("احذفه");
+    }
+
+    private void renderAudit(List<String> lines) {
+        if (auditBox == null) return;
+        auditBox.removeAllViews();
+        List<String> sig = new ArrayList<>();
+        List<String> danger = new ArrayList<>();
+        List<String> rest = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            String l = lines.get(i).trim();
+            if (l.isEmpty()) continue;
+            if (i <= 2) sig.add(l);
+            else if (isDangerLine(l)) danger.add(l);
+            else rest.add(l);
+        }
+        auditSectionTitle(pick("توقيع البنكين الرسميين", "Signatures officielles des banques"), ACCENT_DARK);
+        for (String l : sig) {
+            if (l.contains("فحص توقيع")) continue;
+            boolean ok = l.contains("يطابق الرسمي") && !l.contains("تحذير");
+            auditBox.addView(auditChip(l, ok ? Color.rgb(232, 245, 240) : Color.rgb(253, 235, 233)));
+        }
+        // Frame-batched rendering (Choreographer): the audit can produce 100+ chips; adding
+        // them all in one frame freezes/janks the UI. Heavy computation already runs on a
+        // background thread in showAudit(); now view creation is paced one batch per frame
+        // so the interface stays responsive ("never freeze the UI"). A generation counter
+        // aborts a stale chain if the user re-runs the audit mid-render.
+        final int gen = ++auditRenderGen;
+        final java.util.ArrayDeque<Runnable> frameSteps = new java.util.ArrayDeque<>();
+        final int BATCH = 12;
+        if (!danger.isEmpty()) {
+            frameSteps.add(() -> auditSectionTitle(pick("تحتاج انتباهك", "Points d'attention"), Color.rgb(192, 57, 43)));
+            for (int i = 0; i < danger.size(); i += BATCH) {
+                final List<String> sub = new ArrayList<>(danger.subList(i, Math.min(danger.size(), i + BATCH)));
+                frameSteps.add(() -> { for (String l : sub) auditBox.addView(auditChip(l, Color.rgb(253, 235, 233))); });
+            }
+        }
+        frameSteps.add(() -> auditSectionTitle(pick("تفاصيل الجهاز الأخرى", "Autres détails de l'appareil"), ACCENT_DARK));
+        for (int i = 0; i < rest.size(); i += BATCH) {
+            final List<String> sub = new ArrayList<>(rest.subList(i, Math.min(rest.size(), i + BATCH)));
+            frameSteps.add(() -> { for (String l : sub) auditBox.addView(auditChip(l, Color.rgb(238, 244, 241))); });
+        }
+        final android.view.Choreographer.FrameCallback[] chain = new android.view.Choreographer.FrameCallback[1];
+        chain[0] = frameTimeNanos -> {
+            if (gen != auditRenderGen) return;
+            Runnable r = frameSteps.poll();
+            if (r != null) {
+                r.run();
+                android.view.Choreographer.getInstance().postFrameCallback(chain[0]);
+            }
+        };
+        android.view.Choreographer.getInstance().postFrameCallback(chain[0]);
+    }
+
     private void showAudit() {
-        List<String> lines = GuardianCore.auditPackages(this);
-        StringBuilder sb = new StringBuilder();
-        for (String l : lines) sb.append(l).append("\n");
-        bodyView.setText(sb.toString().trim());
+        if (auditBox == null) return;
+        auditBox.removeAllViews();
+        auditBox.addView(auditChip(pick("جارٍ فحص الجهاز والتوقيع... قد يستغرق ثوانٍ على جهاز ممتلئ بالتطبيقات.",
+                "Analyse de l'appareil en cours... quelques secondes possibles."), Color.rgb(238, 244, 241)));
+        final android.content.Context appCtx = getApplicationContext();
+        new Thread(() -> {
+            // Fresh detection on demand, not only on the next periodic health job.
+            try { GuardianCore.checkBankSignaturesAlert(appCtx); } catch (Exception ignored) { }
+            try { GuardianCore.checkInstalledRisksAlert(appCtx); } catch (Exception ignored) { }
+            try { GuardianCore.checkCapabilityChangesAlert(appCtx); } catch (Exception ignored) { }
+            List<String> lines = GuardianCore.auditPackages(appCtx);
+            runOnUiThread(() -> renderAudit(lines));
+        }).start();
+    }
+
+    private void autoClipboardCheck() {
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastClipAutoCheckMs <= 20000) return;
+        lastClipAutoCheckMs = nowMs;
+        try { GuardianCore.checkClipboardNow(this); } catch (Exception ignored) { }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Clipboard reads are denied until this window actually HAS focus; onResume
+        // can fire before focus arrives, which silently returned an empty clip.
+        if (hasFocus) autoClipboardCheck();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        handler.postDelayed(() -> autoClipboardCheck(), 700);
         refreshStatus();
         if (pagePerms != null && pagePerms.getVisibility() == View.VISIBLE) refreshPerms();
         startPulse();

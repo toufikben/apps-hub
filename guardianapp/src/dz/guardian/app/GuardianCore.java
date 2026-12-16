@@ -1762,12 +1762,31 @@ public final class GuardianCore {
         alertCooldown(ctx, "clip_" + kind, "تنبيه: محتوى حساس في الحافظة", body, ALERT_COOLDOWN_MS);
     }
 
-    // Prominent disclosure gate (Play User Data policy): before ANY accessibility or
-    // notification-listener permission request, show the dedicated disclosure screen
+    // Prominent disclosure gate (Play User Data policy). The AccessibilityService
+    // disclosure MUST be a separate, dedicated disclosure and MUST NOT be bundled
+    // with any other disclosure about personal or sensitive data. So the
+    // Accessibility disclosure and the notification-listener disclosure are two
+    // distinct screens, each shown right before its own permission request, each
     // with TWO explicit choices. Affirmative tap required; back never counts as
     // consent (the preference stays unset). Persisted once accepted.
+    public static final String DISCLOSURE_A11Y = "accessibility";
+    public static final String DISCLOSURE_NOTIF = "notifications";
+
     public static boolean isA11yDisclosureAccepted(Context ctx) {
         return prefs(ctx).getBoolean("a11y_disclosure_ok", false);
+    }
+
+    public static boolean isNotifDisclosureAccepted(Context ctx) {
+        return prefs(ctx).getBoolean("notif_disclosure_ok", false);
+    }
+
+    public static boolean isDisclosureAccepted(Context ctx, String kind) {
+        return DISCLOSURE_NOTIF.equals(kind) ? isNotifDisclosureAccepted(ctx) : isA11yDisclosureAccepted(ctx);
+    }
+
+    // Preference written by an affirmative tap of the given disclosure kind.
+    public static String disclosurePrefKey(String kind) {
+        return DISCLOSURE_NOTIF.equals(kind) ? "notif_disclosure_ok" : "a11y_disclosure_ok";
     }
 
     // Pending continuations for DisclosureActivity (single-process app): set before
@@ -1786,26 +1805,159 @@ public final class GuardianCore {
         return "ar";
     }
 
+    // Disclosure copy, pure and JVM-testable. Index map:
+    //   0 title, 1 subtitle, 2 whyHeading, 3 whyBody, 4 whatHeading,
+    //   5..8 bullets, 9 howHeading, 10 howBody, 11 accept, 12 decline, 13 toast.
+    // An empty bullet is skipped by the UI. The AccessibilityService disclosure
+    // deliberately never mentions the notification listener, and the notification
+    // disclosure never mentions the AccessibilityService data types — Play requires
+    // each capability to have its own separate, dedicated disclosure.
+    public static String[] disclosureTexts(String kind, String lang) {
+        if (DISCLOSURE_NOTIF.equals(kind)) return notifDisclosureTexts(lang);
+        return a11yDisclosureTexts(lang);
+    }
+
+    private static String[] a11yDisclosureTexts(String lang) {
+        if ("en".equals(lang)) {
+            return new String[]{
+                    "Accessibility service — your consent is required",
+                    "GuardPay DZ — protection against banking fraud",
+                    "Why GuardPay needs the Accessibility service",
+                    "GuardPay DZ is an independent guardian that protects BaridiMob and ECCP users from fraud. To warn you in time, it uses the Android AccessibilityService API. We ask for your consent here, before anything is turned on. This screen is the dedicated disclosure for the AccessibilityService only.",
+                    "What GuardPay reads through the AccessibilityService — on this device only",
+                    "1. Installed apps: the list of apps installed on your device and when a banking app is opened — to spot fake banking apps and risky surrounding context.",
+                    "2. Other actions: the text visible on your screen while you type or paste in other apps — for example links, requests for codes, or instructions that look like a scam — so it can warn you before you act.",
+                    "3. Window events: which window is in front (for example a banking app), so alerts are attributed to the right app.",
+                    "",
+                    "How your data is used",
+                    "Everything is checked only on your device, in memory. Texts read through the AccessibilityService are never stored, never sent to a server, never sold and never shared. You can turn the Accessibility service off at any time in Android Settings. Tap \u201CI agree and continue\u201D to consent. Tap \u201CI do not agree\u201D or press Back to refuse — refusal is never treated as consent, and you can agree later from the Permissions page.",
+                    "I agree and continue",
+                    "I do not agree",
+                    "Without your consent, the Accessibility protections stay off."
+            };
+        }
+        if ("fr".equals(lang)) {
+            return new String[]{
+                    "Service d'accessibilité — votre accord est requis",
+                    "GuardPay DZ — protection contre la fraude bancaire",
+                    "Pourquoi le Gardien a besoin du service d'accessibilité",
+                    "GuardPay DZ est un gardien indépendant qui protège les utilisateurs de BaridiMob et ECCP contre la fraude. Pour vous alerter à temps, il utilise l'API AccessibilityService d'Android. Nous demandons votre accord ici, avant toute activation. Cet écran est l'information dédiée au seul service d'accessibilité.",
+                    "Ce que le Gardien lit via le service d'accessibilité — sur cet appareil uniquement",
+                    "1. Applications installées (Installed apps) : la liste des applications installées et les ouvertures des applications bancaires — pour repérer les fausses applis bancaires et les contextes à risque.",
+                    "2. Autres actions (Other actions) : le texte visible à l'écran pendant que vous tapez ou collez dans d'autres applications — liens, demandes de codes, instructions ressemblant à une arnaque — pour vous alerter avant d'agir.",
+                    "3. Événements de fenêtres : la fenêtre au premier plan (par exemple l'application bancaire), pour attribuer correctement les alertes.",
+                    "",
+                    "Comment vos données sont utilisées",
+                    "Tout est vérifié uniquement sur votre appareil, en mémoire. Les textes lus via le service d'accessibilité ne sont jamais stockés, envoyés à un serveur, vendus ni partagés. Vous pouvez désactiver le service d'accessibilité à tout moment dans les réglages Android. Touchez \u00AB J'accepte et je continue \u00BB pour accepter ; \u00AB Je refuse \u00BB ou Retour vaut refus — jamais un accord — et vous pourrez accepter plus tard depuis la page Autorisations.",
+                    "J'accepte et je continue",
+                    "Je refuse",
+                    "Sans votre accord, les protections d'accessibilité restent désactivées."
+            };
+        }
+        return new String[]{
+                "خدمة الوصول (Accessibility) — موافقتك مطلوبة",
+                "GuardPay DZ — حماية من الاحتيال البنكي",
+                "لماذا يحتاج الحارس إلى خدمة الوصول؟",
+                "الحارس تطبيق مستقل يحمي مستخدمي بريدي موب وECCP من الاحتيال. لينبّهك في الوقت المناسب يستعمل واجهة خدمة وصول أندرويد (AccessibilityService). نطلب موافقتك هنا أولاً، قبل تشغيل أي شيء. هذه شاشة الإفصاح الخاصة بخدمة الوصول وحدها.",
+                "ماذا يقرأ الحارس عبر خدمة الوصول؟ على هذا الجهاز فقط",
+                "1. التطبيقات المثبتة (Installed apps): قائمة التطبيقات المثبتة على جهازك، وأوقات فتح التطبيقات البنكية — لكشف تطبيقات البنك المزيفة والسياق الخطر حولها.",
+                "2. إجراءات أخرى (Other actions): النص الظاهر على الشاشة أثناء كتابتك أو لصقك في تطبيقات أخرى — مثل روابط أو طلبات رموز أو تعليمات تبدو كاحتيال — لينبّهك قبل أن تتصرف.",
+                "3. أحداث النوافذ: النافذة الظاهرة في المقدمة (مثل تطبيق البنك) لنسب التنبيهات إلى أصحابها الحقيقيين.",
+                "",
+                "كيف تُستعمل بياناتك؟",
+                "كل هذا يُفحص على جهازك فقط وفي الذاكرة. النصوص المقروءة عبر خدمة الوصول لا تُحفظ أبداً ولا تُرسل إلى خادم ولا تُباع ولا تُشارك. يمكنك إيقاف خدمة الوصول في أي وقت من إعدادات أندرويد. اضغط «أوافق وأكمل» للموافقة، واضغط «لا أوافق» أو زر الرجوع للرفض — الرفض ليس موافقة أبداً، ويمكنك الموافقة لاحقاً من صفحة الصلاحيات.",
+                "أوافق وأكمل",
+                "لا أوافق",
+                "بدون موافقتك، تبقى حمايات خدمة الوصول معطّلة."
+        };
+    }
+
+    private static String[] notifDisclosureTexts(String lang) {
+        if ("en".equals(lang)) {
+            return new String[]{
+                    "Notification access — your consent is required",
+                    "GuardPay DZ — protection against banking fraud",
+                    "Why GuardPay needs notification access",
+                    "GuardPay DZ offers an optional feature that inspects links and texts inside notifications for fraud patterns. It uses Android's notification listener. This screen is the dedicated disclosure for that notification feature only.",
+                    "What GuardPay reads through the notification listener — on this device only",
+                    "1. Notification texts: the text of notifications arriving on your device — to catch fake bank messages and fraudulent links before you tap them.",
+                    "2. Only notifications: this feature does not read the screen of other apps.",
+                    "",
+                    "",
+                    "How your data is used",
+                    "Everything is checked only on your device, in memory. Notification texts are never stored, never sent to a server, never sold and never shared. You can turn notification access off at any time in Android Settings. Tap \u201CI agree and continue\u201D to consent. Tap \u201CI do not agree\u201D or press Back to refuse — refusal is never treated as consent, and you can agree later from the Permissions page.",
+                    "I agree and continue",
+                    "I do not agree",
+                    "Without your consent, the notification scan stays off."
+            };
+        }
+        if ("fr".equals(lang)) {
+            return new String[]{
+                    "Accès aux notifications — votre accord est requis",
+                    "GuardPay DZ — protection contre la fraude bancaire",
+                    "Pourquoi le Gardien a besoin de l'accès aux notifications",
+                    "GuardPay DZ propose une fonction optionnelle qui examine les liens et les textes des notifications à la recherche d'arnaques. Elle utilise le lecteur de notifications d'Android. Cet écran est l'information dédiée à cette fonction de notifications uniquement.",
+                    "Ce que le Gardien lit via le lecteur de notifications — sur cet appareil uniquement",
+                    "1. Textes des notifications : le texte des notifications reçues — pour détecter les faux messages bancaires et les liens frauduleux avant que vous ne touchiez.",
+                    "2. Notifications uniquement : cette fonction ne lit pas l'écran des autres applications.",
+                    "",
+                    "",
+                    "Comment vos données sont utilisées",
+                    "Tout est vérifié uniquement sur votre appareil, en mémoire. Les textes des notifications ne sont jamais stockés, envoyés à un serveur, vendus ni partagés. Vous pouvez désactiver l'accès aux notifications à tout moment dans les réglages Android. Touchez \u00AB J'accepte et je continue \u00BB pour accepter ; \u00AB Je refuse \u00BB ou Retour vaut refus — jamais un accord — et vous pourrez accepter plus tard depuis la page Autorisations.",
+                    "J'accepte et je continue",
+                    "Je refuse",
+                    "Sans votre accord, l'analyse des notifications reste désactivée."
+            };
+        }
+        return new String[]{
+                "الوصول إلى الإشعارات — موافقتك مطلوبة",
+                "GuardPay DZ — حماية من الاحتيال البنكي",
+                "لماذا يحتاج الحارس إلى الوصول إلى الإشعارات؟",
+                "يوفّر الحارس ميزة اختيارية تفحص الروابط والنصوص داخل الإشعارات بحثاً عن أنماط الاحتيال، وتستعمل مستمع إشعارات أندرويد. هذه شاشة الإفصاح المستقلة لهذه الميزة وحدها.",
+                "ماذا يقرأ الحارس عبر مستمع الإشعارات؟ على هذا الجهاز فقط",
+                "1. نصوص الإشعارات: نص الإشعارات الواصلة إلى جهازك — لكشف رسائل البنك المزيفة والروابط الاحتيالية قبل أن تضغط عليها.",
+                "2. الإشعارات فقط: لا تقرأ هذه الميزة شاشة التطبيقات الأخرى.",
+                "",
+                "",
+                "كيف تُستعمل بياناتك؟",
+                "كل هذا يُفحص على جهازك فقط وفي الذاكرة. نصوص الإشعارات لا تُحفظ أبداً ولا تُرسل إلى خادم ولا تُباع ولا تُشارك. يمكنك إيقاف الوصول إلى الإشعارات في أي وقت من إعدادات أندرويد. اضغط «أوافق وأكمل» للموافقة، واضغط «لا أوافق» أو زر الرجوع للرفض — الرفض ليس موافقة أبداً، ويمكنك الموافقة لاحقاً من صفحة الصلاحيات.",
+                "أوافق وأكمل",
+                "لا أوافق",
+                "بدون موافقتك، يبقى فحص الإشعارات معطّلاً."
+        };
+    }
+
     public static void showA11yDisclosure(final android.app.Activity act, final Runnable onAccept) {
         showA11yDisclosure(act, onAccept, null);
     }
 
     public static void showA11yDisclosure(final android.app.Activity act, final Runnable onAccept, final Runnable onDecline) {
+        showDisclosure(act, DISCLOSURE_A11Y, onAccept, onDecline);
+    }
+
+    public static void showNotifDisclosure(final android.app.Activity act, final Runnable onAccept, final Runnable onDecline) {
+        showDisclosure(act, DISCLOSURE_NOTIF, onAccept, onDecline);
+    }
+
+    // Dedicated full-screen disclosure (DisclosureActivity): app-styled, scrollable,
+    // Why/What/How in plain language with the declared data types named verbatim,
+    // device-language aware incl. English, and per-capability (accessibility vs
+    // notification listener) so no two disclosures are ever bundled. Its buttons and
+    // Back drive the pending continuations; Back = refusal, never consent.
+    private static void showDisclosure(final android.app.Activity act, final String kind,
+                                       final Runnable onAccept, final Runnable onDecline) {
         if (act == null) return;
-        if (isA11yDisclosureAccepted(act)) { onAccept.run(); return; }
-        // Dedicated full-screen disclosure (DisclosureActivity) replaces the old
-        // system-style AlertDialog: app-styled, scrollable, Why/What/How in plain
-        // language, named data types (Installed apps / Other actions + events +
-        // notifications), device-language aware incl. English. Its buttons/Back
-        // drive the same continuations; Back = refusal, never consent.
+        if (isDisclosureAccepted(act, kind)) { if (onAccept != null) onAccept.run(); return; }
         pendingDisclosureAccept = onAccept;
         pendingDisclosureDecline = onDecline;
         try {
-            act.startActivity(new android.content.Intent(act, DisclosureActivity.class));
+            android.content.Intent i = new android.content.Intent(act, DisclosureActivity.class);
+            i.putExtra(DisclosureActivity.EXTRA_KIND, kind);
+            act.startActivity(i);
         } catch (Exception e) {
             pendingDisclosureAccept = null;
             pendingDisclosureDecline = null;
-            try { onAccept.run(); } catch (Exception ignored) { }
+            try { if (onAccept != null) onAccept.run(); } catch (Exception ignored) { }
         }
     }
 
