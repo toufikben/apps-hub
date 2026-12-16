@@ -170,7 +170,7 @@ public class SeniorWizardActivity extends Activity {
                 why = pick("يكشف الروابط المقلدة والرسائل التي تطلب رمز التحقق.", "Détecte les liens imités et les demandes de codes.");
                 doText = pick("في القائمة فعّل «فحص روابط الإشعارات» واسمح بالوصول.", "Activez « Analyse des notifications » et autorisez l'accès.");
                 actionLabel = pick("فتح الإعدادات", "Ouvrir les réglages");
-                action = v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+                action = v -> GuardianCore.showNotifDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)), null);
                 break;
             case 3:
                 title = pick("عرض التنبيهات", "Affichage des alertes");

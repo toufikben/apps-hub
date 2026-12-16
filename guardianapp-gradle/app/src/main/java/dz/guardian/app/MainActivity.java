@@ -763,7 +763,7 @@ public class MainActivity extends Activity {
                 pick("افتح إعدادات مستمع الإشعارات وفعّل الحارس واسمح له بالوصول.",
                         "Ouvrez les réglages du listener et activez le Gardien."),
                 GuardianCore.isNlsListed(this) ? L.t(this, "listed_on") : L.t(this, "listed_off"), GuardianCore.isNlsListed(this), L.t(this, "open_settings"),
-                v -> GuardianCore.showA11yDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))));
+                v -> GuardianCore.showNotifDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)), null)));
         boolean notifOk = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         permsBox.addView(permCard(
                 pick("عرض التنبيهات على الشاشة", "Affichage des alertes à l'écran"),

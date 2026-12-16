@@ -161,6 +161,27 @@ public class LogicTest {
         check("disclosure-lang-pref-ar-wins", "ar".equals(GuardianCore.disclosureLang("ar", "en")));
         check("disclosure-lang-other-device-ar", "ar".equals(GuardianCore.disclosureLang(null, "de")));
         check("disclosure-lang-null-safe", "ar".equals(GuardianCore.disclosureLang(null, null)));
+        // Play requires the AccessibilityService disclosure to be SEPARATE from any
+        // other sensitive-data disclosure: the accessibility copy must never mention
+        // the notification listener, and the notification copy must never mention the
+        // accessibility data types. Locked here so a future edit cannot re-bundle them.
+        String a11yEn = String.join(" ", GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_A11Y, "en"));
+        String a11yFr = String.join(" ", GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_A11Y, "fr"));
+        String a11yAr = String.join(" ", GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_A11Y, "ar"));
+        String notifEn = String.join(" ", GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_NOTIF, "en"));
+        String notifFr = String.join(" ", GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_NOTIF, "fr"));
+        String notifAr = String.join(" ", GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_NOTIF, "ar"));
+        check("disclosure-a11y-en-names-installed-apps", a11yEn.contains("Installed apps"));
+        check("disclosure-a11y-en-names-other-actions", a11yEn.contains("Other actions"));
+        check("disclosure-a11y-en-no-notification", !a11yEn.toLowerCase().contains("notification"));
+        check("disclosure-a11y-fr-no-notification", !a11yFr.toLowerCase().contains("notification"));
+        check("disclosure-a11y-ar-no-notification", !a11yAr.contains("إشعار"));
+        check("disclosure-notif-en-no-accessibility", !notifEn.toLowerCase().contains("accessibility"));
+        check("disclosure-notif-fr-no-accessibility", !notifFr.toLowerCase().contains("accessibilit"));
+        check("disclosure-notif-ar-no-accessibility-service", !notifAr.contains("خدمة الوصول"));
+        check("disclosure-notif-en-names-notification-texts", notifEn.contains("Notification texts"));
+        check("disclosure-pref-keys-differ", !GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_A11Y)
+                .equals(GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_NOTIF)));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
