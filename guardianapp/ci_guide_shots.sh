@@ -117,7 +117,7 @@ adb shell input swipe 540 1500 540 900 1400 || true
 sleep 3
 adb shell input swipe 540 1500 540 900 1400 || true
 sleep 3
-tap_text "لا أوافق" || true
+tap_text "I do not agree" || tap_text "لا أوافق" || true
 sleep 3
 shot "guide_16_disclosure_declined"
 tap_frac 37 96 || true
@@ -127,7 +127,7 @@ sleep 3
 shot "guide_17_disclosure_again"
 adb shell input swipe 540 1500 540 900 1400 || true
 sleep 2
-tap_text "أوافق وأكمل" || true
+tap_text "I agree and continue" || tap_text "أوافق وأكمل" || true
 sleep 3
 shot "guide_18_disclosure_accepted"
 tap_text "الحارس" || true

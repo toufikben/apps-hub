@@ -119,6 +119,10 @@ public class FeaturesActivity extends Activity {
                     "Interface sans gel pendant l'audit",
                     "الفحص الثقيل يعمل في خيط خلفي، ورسم نتائجه يُبث على دفعات بين الإطارات (Choreographer) بدل دفعة واحدة تجمّد الواجهة — التمرير يبقى سلساً حتى على الأجهزة الممتلئة بالتطبيقات.",
                     "L'audit lourd tourne sur un fil d'arrière-plan, et l'affichage des résultats est diffusé par lots entre les images (Choreographer) au lieu d'un bloc unique qui figeait l'interface — le défilement reste fluide même sur les appareils pleins d'applications."},
+            {"شاشة موافقة الوصول البارزة قبل أي إذن",
+                    "Écran de consentement accessibilité avant toute autorisation",
+                    "عند أول تشغيل وقبل كل طلب إذن وصول أو إشعارات تظهر شاشة مستقلة ملوثة بألوان الحارس وقابلة للتمرير تشرح ببساطة: لماذا نحتاج خدمة الوصول، وماذا نقرأ بالضبط (التطبيقات المثبتة، إجراءات أخرى على الشاشة، أحداث النوافذ، نصوص الإشعارات)، وكيف تبقى البيانات على جهازك فقط. زران صريحان: «أوافق وأكمل» و«لا أوافق» — وزر الرجوع رفض وليس موافقة أبداً. بلغتك أنت (عربية/فرنسية/إنجليزية حسب جهازك).",
+                    "Au premier lancement et avant chaque demande d'accessibilité ou de notifications, un écran dédié aux couleurs du Gardien, défilant, explique simplement : pourquoi l'accessibilité est nécessaire, exactement ce qui est lu (applications installées, autres actions à l'écran, événements de fenêtres, textes de notifications) et comment les données restent sur votre appareil. Deux choix explicites : \u00AB J'accepte et je continue \u00BB / \u00AB Je refuse \u00BB — Retour vaut refus, jamais un accord. Dans votre langue (arabe/français/anglais selon votre appareil)."},
     };
 
     private String pick(String ar, String fr) {

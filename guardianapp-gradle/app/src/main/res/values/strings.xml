@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">GuardPay DZ</string>
-    <string name="a11y_desc">Guardian prototype: logs window-open events (package/class/time) and detects attributed overlay windows over banking apps. No gestures. No PIN/OTP content recorded.</string>
+    <string name="a11y_desc">GuardPay DZ anti-fraud guardian. When on, it reads on-screen text and window events on this device only, to warn you about fake banking links, fake banking apps and scams. Nothing is sent off the device and no gestures are performed.</string>
 </resources>

@@ -1763,11 +1763,27 @@ public final class GuardianCore {
     }
 
     // Prominent disclosure gate (Play User Data policy): before ANY accessibility or
-    // notification-listener permission request, show a clear dialog with TWO explicit
-    // choices. Affirmative tap required; back/dismiss never counts as consent (the
-    // preference stays unset). Persisted once accepted. AR/FR per app language.
+    // notification-listener permission request, show the dedicated disclosure screen
+    // with TWO explicit choices. Affirmative tap required; back never counts as
+    // consent (the preference stays unset). Persisted once accepted.
     public static boolean isA11yDisclosureAccepted(Context ctx) {
         return prefs(ctx).getBoolean("a11y_disclosure_ok", false);
+    }
+
+    // Pending continuations for DisclosureActivity (single-process app): set before
+    // launching the disclosure screen, consumed exactly once by its buttons/Back.
+    public static Runnable pendingDisclosureAccept = null;
+    public static Runnable pendingDisclosureDecline = null;
+
+    // Disclosure language: explicit in-app choice (ar/fr) wins; otherwise follow the
+    // device language, including English — so reviewers on English devices read the
+    // disclosure in English. Pure function (JVM-testable).
+    public static String disclosureLang(String prefLang, String deviceLang) {
+        if ("fr".equals(prefLang)) return "fr";
+        if ("ar".equals(prefLang)) return "ar";
+        if ("en".equals(deviceLang)) return "en";
+        if ("fr".equals(deviceLang)) return "fr";
+        return "ar";
     }
 
     public static void showA11yDisclosure(final android.app.Activity act, final Runnable onAccept) {
@@ -1777,35 +1793,20 @@ public final class GuardianCore {
     public static void showA11yDisclosure(final android.app.Activity act, final Runnable onAccept, final Runnable onDecline) {
         if (act == null) return;
         if (isA11yDisclosureAccepted(act)) { onAccept.run(); return; }
-        boolean fr = L.isFr(act);
-        String title = fr ? "Votre accord est requis avant l'activation"
-                : "موافقتك مطلوبة قبل التفعيل";
-        String msg = fr
-                ? "Pour vous protéger contre la fraude bancaire, lorsque vous activez le service d'accessibilité et la lecture des notifications, GuardPay DZ lit UNIQUEMENT sur votre appareil : (1) les événements de fenêtres et l'ouverture des applications bancaires, (2) le texte visible à l'écran (liens tapés ou collés, demandes de codes, instructions frauduleuses) — c'est le type de données « Other actions » (actions tierces), (3) le texte des notifications reçues, et (4) la liste des applications installées et leurs autorisations pour l'audit de risques. Objectif unique : détecter les fraudes et vous alerter. Aucune donnée n'est envoyée à un serveur, vendue ou partagée ; les textes sont examinés en mémoire et jamais conservés. Vous pouvez désactiver ces services à tout moment dans les réglages système. « J'accepte et je continue » autorise cet usage ; « Je refuse » (ou la touche retour) vaut refus : les fonctions concernées restent désactivées."
-                : "لحمايتك من الاحتيال البنكي، عند تفعيل خدمة الوصول (Accessibility) وقارئ الإشعارات، يقرأ GuardPay DZ على جهازك فقط: (1) أحداث النوافذ وفتح التطبيقات المالية، (2) النص الظاهر على الشاشة (روابط مكتوبة أو ملصوقة، طلبات رموز، تعليمات احتيالية) — وهذا هو نوع البيانات «إجراءات أخرى / Other actions»، (3) نصوص الإشعارات الواردة، (4) قائمة التطبيقات المثبتة وصلاحياتها لفحص المخاطر. الغرض الوحيد: كشف الاحتيال وتنبيهك. لا تُرسل أي بيانات إلى خوادم ولا تُباع ولا تُشارك، وتُفحص النصوص في الذاكرة فقط ولا تُحفظ. يمكنك إيقاف هذه الخدمات في أي وقت من إعدادات النظام. زر «أوافق وأكمل» يمثل موافقتك الصريحة؛ زر «لا أوافق» (أو الرجوع للخلف) يعني الرفض وتبقى الميزات المعتمدة على الوصول معطّلة.";
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(act);
-        b.setTitle(title);
-        b.setMessage(msg);
-        b.setCancelable(true);
-        b.setPositiveButton(fr ? "J'accepte et je continue" : "أوافق وأكمل", (d, w) -> {
-            prefs(act).edit().putBoolean("a11y_disclosure_ok", true).apply();
-            onAccept.run();
-        });
-        b.setNegativeButton(fr ? "Je refuse" : "لا أوافق", (d, w) -> {
-            try {
-                android.widget.Toast.makeText(act,
-                        fr ? "Sans votre accord, ces protections restent désactivées."
-                           : "بدون موافقتك، تبقى هذه الحمايات معطّلة.",
-                        android.widget.Toast.LENGTH_LONG).show();
-            } catch (Exception ignored) { }
-            if (onDecline != null) onDecline.run();
-        });
-        b.setOnCancelListener(d -> {
-            // Navigation away != consent: preference stays unset. With an onDecline
-            // continuation (onboarding entry) the user still enters the app, limited.
-            if (onDecline != null) onDecline.run();
-        });
-        b.show();
+        // Dedicated full-screen disclosure (DisclosureActivity) replaces the old
+        // system-style AlertDialog: app-styled, scrollable, Why/What/How in plain
+        // language, named data types (Installed apps / Other actions + events +
+        // notifications), device-language aware incl. English. Its buttons/Back
+        // drive the same continuations; Back = refusal, never consent.
+        pendingDisclosureAccept = onAccept;
+        pendingDisclosureDecline = onDecline;
+        try {
+            act.startActivity(new android.content.Intent(act, DisclosureActivity.class));
+        } catch (Exception e) {
+            pendingDisclosureAccept = null;
+            pendingDisclosureDecline = null;
+            try { onAccept.run(); } catch (Exception ignored) { }
+        }
     }
 
     // User-initiated check: when the user taps the button Guardian is in the foreground,

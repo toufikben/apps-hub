@@ -154,6 +154,13 @@ public class LogicTest {
         check("ahash-near-self", GuardianCore.iconNearlyIdentical(GuardianCore.averageHashFromGray(half), GuardianCore.averageHashFromGray(half)));
         check("ahash-far", !GuardianCore.iconNearlyIdentical(GuardianCore.averageHashFromGray(half), GuardianCore.averageHashFromGray(halfInv)));
         check("ahash-null", GuardianCore.averageHashFromGray(null) == 0L);
+        check("disclosure-lang-en-device", "en".equals(GuardianCore.disclosureLang(null, "en")));
+        check("disclosure-lang-fr-device", "fr".equals(GuardianCore.disclosureLang(null, "fr")));
+        check("disclosure-lang-ar-device", "ar".equals(GuardianCore.disclosureLang(null, "ar")));
+        check("disclosure-lang-pref-fr-wins", "fr".equals(GuardianCore.disclosureLang("fr", "en")));
+        check("disclosure-lang-pref-ar-wins", "ar".equals(GuardianCore.disclosureLang("ar", "en")));
+        check("disclosure-lang-other-device-ar", "ar".equals(GuardianCore.disclosureLang(null, "de")));
+        check("disclosure-lang-null-safe", "ar".equals(GuardianCore.disclosureLang(null, null)));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
