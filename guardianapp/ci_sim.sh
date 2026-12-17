@@ -40,7 +40,7 @@ for i in 1 2 3 4 5; do
   # The simulation/victim screen was removed from the release build (round-1 audit):
   # a synthetic "victim" activity and overlay service must never ship, so this gate now
   # asserts the home dashboard renders its real cards instead.
-  if grep -aq "أخطار الجهاز" ui2.xml && ! grep -aq "للتجربة فقط" ui2.xml; then echo "NO_SIM_CARD_OK"; UI_OK=1; break; fi
+  if grep -aq "حالة حمايتك الآن" ui2.xml && ! grep -aq "للتجربة فقط" ui2.xml; then echo "NO_SIM_CARD_OK"; UI_OK=1; break; fi
   dismiss_anr ui2.xml
   adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 || true
 done
