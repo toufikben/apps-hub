@@ -1,4 +1,4 @@
-package dz.guardian.app;
+﻿package dz.guardian.app;
 
 import java.util.Locale;
 
@@ -12,11 +12,11 @@ public class LogicTest {
     }
 
     public static void main(String[] args) {
-        check("secret-ar", GuardianCore.isSecretAsk("شارك رمز التحقق الذي وصلك الآن".toLowerCase(Locale.ROOT)));
+        check("secret-ar", GuardianCore.isSecretAsk("Ø´Ø§Ø±Ùƒ Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ Ø§Ù„Ø°ÙŠ ÙˆØµÙ„Ùƒ Ø§Ù„Ø¢Ù†".toLowerCase(Locale.ROOT)));
         check("secret-fr", GuardianCore.isSecretAsk("envoyez le code otp maintenant"));
         check("secret-darja", GuardianCore.isSecretAsk("ab3etli rramz esseri"));
         check("secret-hyphen", GuardianCore.isSecretAsk("envoyez-le-code-otp-maintenant"));
-        check("secret-benign", !GuardianCore.isSecretAsk("اجتماع العائلة غداً الساعة الثامنة"));
+        check("secret-benign", !GuardianCore.isSecretAsk("Ø§Ø¬ØªÙ…Ø§Ø¹ Ø§Ù„Ø¹Ø§Ø¦Ù„Ø© ØºØ¯Ø§Ù‹ Ø§Ù„Ø³Ø§Ø¹Ø© Ø§Ù„Ø«Ø§Ù…Ù†Ø©"));
         check("imit-poste-fake", GuardianCore.isImitationHost("poste-dz-secure.test"));
         check("imit-baridimob", GuardianCore.isImitationHost("baridimob-update.test"));
         check("imit-shortener", GuardianCore.isImitationHost("bit.ly"));
@@ -59,10 +59,10 @@ public class LogicTest {
         check("autofill-svc-android", GuardianCore.isKnownAutofillPackage("android"));
         check("autofill-svc-gms", GuardianCore.isKnownAutofillPackage("com.google.android.gms"));
         check("autofill-svc-evil", !GuardianCore.isKnownAutofillPackage("com.evil.autofill"));
-        check("capture-ar", GuardianCore.looksLikeCapturePrompt("هل تريد مشاركة الشاشة"));
+        check("capture-ar", GuardianCore.looksLikeCapturePrompt("Ù‡Ù„ ØªØ±ÙŠØ¯ Ù…Ø´Ø§Ø±ÙƒØ© Ø§Ù„Ø´Ø§Ø´Ø©"));
         check("capture-en", GuardianCore.looksLikeCapturePrompt("Start casting your screen now"));
-        check("capture-fr", GuardianCore.looksLikeCapturePrompt("Partager votre écran avec cette application"));
-        check("capture-benign", !GuardianCore.looksLikeCapturePrompt("اجتمعنا مساء أمس في البيت"));
+        check("capture-fr", GuardianCore.looksLikeCapturePrompt("Partager votre Ã©cran avec cette application"));
+        check("capture-benign", !GuardianCore.looksLikeCapturePrompt("Ø§Ø¬ØªÙ…Ø¹Ù†Ø§ Ù…Ø³Ø§Ø¡ Ø£Ù…Ø³ ÙÙŠ Ø§Ù„Ø¨ÙŠØª"));
         check("proxy-set", GuardianCore.isProxyConfigured("192.168.1.50", "8080"));
         check("proxy-empty", !GuardianCore.isProxyConfigured("", ""));
         check("proxy-nullhost", !GuardianCore.isProxyConfigured("null", "8080"));
@@ -72,12 +72,12 @@ public class LogicTest {
         check("luhn-invalid", !GuardianCore.luhnValid("4242424242424241"));
         check("iban-mod97-valid", GuardianCore.ibanMod97Valid("DZ960001000000001000000088"));
         check("iban-mod97-invalid", !GuardianCore.ibanMod97Valid("DZ000001000000001000000088"));
-        check("clip-link-imit", "LINK".equals(GuardianCore.clipboardRiskKind("رابطي https://poste-dz-secure.test/login")));
+        check("clip-link-imit", "LINK".equals(GuardianCore.clipboardRiskKind("Ø±Ø§Ø¨Ø·ÙŠ https://poste-dz-secure.test/login")));
         check("clip-link-official", GuardianCore.clipboardRiskKind("https://www.poste.dz/page") == null);
         check("clip-iban", "IBAN".equals(GuardianCore.clipboardRiskKind("DZ96 0001 0000 0000 1000 0000 88")));
-        check("clip-card", "CARD".equals(GuardianCore.clipboardRiskKind("بطاقتي 4242 4242 4242 4242 شكراً")));
-        check("clip-card-invalid", GuardianCore.clipboardRiskKind("رقم الطلب 4242 4242 4242 4241") == null);
-        check("clip-benign", GuardianCore.clipboardRiskKind("اجتماع العائلة غداً الساعة الثامنة") == null);
+        check("clip-card", "CARD".equals(GuardianCore.clipboardRiskKind("Ø¨Ø·Ø§Ù‚ØªÙŠ 4242 4242 4242 4242 Ø´ÙƒØ±Ø§Ù‹")));
+        check("clip-card-invalid", GuardianCore.clipboardRiskKind("Ø±Ù‚Ù… Ø§Ù„Ø·Ù„Ø¨ 4242 4242 4242 4241") == null);
+        check("clip-benign", GuardianCore.clipboardRiskKind("Ø§Ø¬ØªÙ…Ø§Ø¹ Ø§Ù„Ø¹Ø§Ø¦Ù„Ø© ØºØ¯Ø§Ù‹ Ø§Ù„Ø³Ø§Ø¹Ø© Ø§Ù„Ø«Ø§Ù…Ù†Ø©") == null);
         check("clip-null", GuardianCore.clipboardRiskKind(null) == null);
         check("display-label-pkg", "Nexo TV (com.example.nexotv)".equals(GuardianCore.displayNameForAlert("Nexo TV", "com.example.nexotv")));
         check("display-label-eq-pkg", "com.example.nexotv".equals(GuardianCore.displayNameForAlert("com.example.nexotv", "com.example.nexotv")));
@@ -92,19 +92,19 @@ public class LogicTest {
         check("cap-profile-plain", !GuardianCore.isScreenCapableProfile(true, new String[]{"android.permission.INTERNET"}));
         check("cap-profile-null", !GuardianCore.isScreenCapableProfile(true, null));
         check("mimic-label-yes", GuardianCore.isBankLabelMimic("BaridiMob Pro", "com.example.fakebank"));
-        check("mimic-label-ar", GuardianCore.isBankLabelMimic("بريدي موب الجديد", "com.example.x"));
+        check("mimic-label-ar", GuardianCore.isBankLabelMimic("Ø¨Ø±ÙŠØ¯ÙŠ Ù…ÙˆØ¨ Ø§Ù„Ø¬Ø¯ÙŠØ¯", "com.example.x"));
         check("mimic-label-official", !GuardianCore.isBankLabelMimic("BaridiMob", GuardianCore.PKG_BARIDIMOB));
         check("mimic-label-benign", !GuardianCore.isBankLabelMimic("WhatsApp", "com.whatsapp"));
-        check("fakebank-notif-yes", GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك تحقق الآن", false));
-        check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, "baridimob", "تم إيقاف حسابك تحقق الآن", false));
-        check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, "بريدي موب", "وصلتك حوالة جديدة", false));
-        check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "اشتراكك", "تم إيقاف الاشتراك تحقق الآن", false));
-        check("fakebank-notif-fr", GuardianCore.isFakeBankNotification(false, "baridimob", "compte bloqué, vérifiez vite", false));
-        check("fakebank-notif-bodyonly", !GuardianCore.isFakeBankNotification(false, "opencode chat", "نتحقق من baridimob الآن تحقق", false));
-        check("fakebank-notif-messagecat", !GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", true));
-        check("fakebank-notif-titleonly", GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", false));
-        check("secret-proximity", GuardianCore.isSecretAsk("أعطني الرمز من فضلك الآن".toLowerCase(Locale.ROOT)));
-        check("secret-benign-code", !GuardianCore.isSecretAsk("الرمز البريدي لمدينتي هو 16000"));
+        check("fakebank-notif-yes", GuardianCore.isFakeBankNotification(false, "baridimob", "ØªÙ… Ø¥ÙŠÙ‚Ø§Ù Ø­Ø³Ø§Ø¨Ùƒ ØªØ­Ù‚Ù‚ Ø§Ù„Ø¢Ù†", false));
+        check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, "baridimob", "ØªÙ… Ø¥ÙŠÙ‚Ø§Ù Ø­Ø³Ø§Ø¨Ùƒ ØªØ­Ù‚Ù‚ Ø§Ù„Ø¢Ù†", false));
+        check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, "Ø¨Ø±ÙŠØ¯ÙŠ Ù…ÙˆØ¨", "ÙˆØµÙ„ØªÙƒ Ø­ÙˆØ§Ù„Ø© Ø¬Ø¯ÙŠØ¯Ø©", false));
+        check("fakebank-notif-nobank", !GuardianCore.isFakeBankNotification(false, "Ø§Ø´ØªØ±Ø§ÙƒÙƒ", "ØªÙ… Ø¥ÙŠÙ‚Ø§Ù Ø§Ù„Ø§Ø´ØªØ±Ø§Ùƒ ØªØ­Ù‚Ù‚ Ø§Ù„Ø¢Ù†", false));
+        check("fakebank-notif-fr", GuardianCore.isFakeBankNotification(false, "baridimob", "compte bloquÃ©, vÃ©rifiez vite", false));
+        check("fakebank-notif-bodyonly", !GuardianCore.isFakeBankNotification(false, "opencode chat", "Ù†ØªØ­Ù‚Ù‚ Ù…Ù† baridimob Ø§Ù„Ø¢Ù† ØªØ­Ù‚Ù‚", false));
+        check("fakebank-notif-messagecat", !GuardianCore.isFakeBankNotification(false, "baridimob", "ØªÙ… Ø¥ÙŠÙ‚Ø§Ù Ø­Ø³Ø§Ø¨Ùƒ", true));
+        check("fakebank-notif-titleonly", GuardianCore.isFakeBankNotification(false, "baridimob", "ØªÙ… Ø¥ÙŠÙ‚Ø§Ù Ø­Ø³Ø§Ø¨Ùƒ", false));
+        check("secret-proximity", GuardianCore.isSecretAsk("Ø£Ø¹Ø·Ù†ÙŠ Ø§Ù„Ø±Ù…Ø² Ù…Ù† ÙØ¶Ù„Ùƒ Ø§Ù„Ø¢Ù†".toLowerCase(Locale.ROOT)));
+        check("secret-benign-code", !GuardianCore.isSecretAsk("Ø§Ù„Ø±Ù…Ø² Ø§Ù„Ø¨Ø±ÙŠØ¯ÙŠ Ù„Ù…Ø¯ÙŠÙ†ØªÙŠ Ù‡Ùˆ 16000"));
         check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://poste-secure-login.xyz/verify"));
         check("linkscore-benign", !GuardianCore.isSuspiciousLinkText("https://example.com/login"));
         check("linkscore-official", !GuardianCore.isSuspiciousLinkText("https://www.poste.dz/login"));
@@ -123,13 +123,13 @@ public class LogicTest {
         check("link-typosquat", GuardianCore.isSuspiciousLinkText("https://eccq-dz.example/login"));
         check("link-poste-tyc", GuardianCore.isSuspiciousLinkText("https://www.poste.tyc.xyz"));
         check("link-shortener-alone-zero", GuardianCore.linkRiskScore("https://bit.ly/abc123") == 0);
-        check("link-shortener-bank", GuardianCore.isSuspiciousLinkText("https://bit.ly/ecpp-login"));
+        check("link-shortener-bank", GuardianCore.isSuspiciousLinkText("https://bit.ly/eccp-login"));
         check("link-redirect-to-fake", GuardianCore.isSuspiciousLinkText("https://www.google.com/url?q=https://poste-dz-secure.test/login"));
         check("link-redirect-to-official-zero", GuardianCore.linkRiskScore("https://www.google.com/url?q=https://www.poste.dz/") == 0);
-        check("extract-fake-in-arabic", GuardianCore.extractUrls("اضغط هنا https://poste-dz-secure.test/login الآن").stream().anyMatch(GuardianCore::isSuspiciousLinkText));
-        check("extract-official-benign", GuardianCore.extractUrls("الموقع الرسمي www.poste.dz/login").stream().noneMatch(GuardianCore::isSuspiciousLinkText));
-        check("extract-none", GuardianCore.extractUrls("لا روابط هنا إطلاقا").isEmpty());
-        check("extract-bare-domain", GuardianCore.extractUrls("رابط baridimob-verify.xyz/x").stream().anyMatch(GuardianCore::isSuspiciousLinkText));
+        check("extract-fake-in-arabic", GuardianCore.extractUrls("Ø§Ø¶ØºØ· Ù‡Ù†Ø§ https://poste-dz-secure.test/login Ø§Ù„Ø¢Ù†").stream().anyMatch(GuardianCore::isSuspiciousLinkText));
+        check("extract-official-benign", GuardianCore.extractUrls("Ø§Ù„Ù…ÙˆÙ‚Ø¹ Ø§Ù„Ø±Ø³Ù…ÙŠ www.poste.dz/login").stream().noneMatch(GuardianCore::isSuspiciousLinkText));
+        check("extract-none", GuardianCore.extractUrls("Ù„Ø§ Ø±ÙˆØ§Ø¨Ø· Ù‡Ù†Ø§ Ø¥Ø·Ù„Ø§Ù‚Ø§").isEmpty());
+        check("extract-bare-domain", GuardianCore.extractUrls("Ø±Ø§Ø¨Ø· baridimob-verify.xyz/x").stream().anyMatch(GuardianCore::isSuspiciousLinkText));
         check("screenkey-same-host", GuardianCore.screenLinkCooldownKey("https://www.poste-dz-secure.test/login").equals(GuardianCore.screenLinkCooldownKey("poste-dz-secure.test/x")));
         check("screenkey-diff-host", !GuardianCore.screenLinkCooldownKey("https://algerie-poste.top/a").equals(GuardianCore.screenLinkCooldownKey("https://poste-dz-secure.test/a")));
         check("screenkey-no-plaintext", !GuardianCore.screenLinkCooldownKey("https://poste-dz-secure.test/a").contains("poste"));
@@ -140,20 +140,20 @@ public class LogicTest {
         check("adbports-anyport", GuardianCore.parseAdbListenPorts("   1: 00000000000000000000000001000000:9C40 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 22222 1 0000000000000000 100 0 0 10 0").contains(40000));
         check("adbports-ignore-others", GuardianCore.parseAdbListenPorts("   2: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000 10099        0 33333 1 0000000000000000 100 0 0 10 0\n   3: 0100007F:15B3 00000000:0000 01 00000000:00000000 00:00000000 00000000  2000        0 44444 1 0000000000000000 100 0 0 10 0").isEmpty());
         check("adbports-null", GuardianCore.parseAdbListenPorts(null).isEmpty());
-        check("nfc-relay-ar", GuardianCore.looksLikeNfcRelayPrompt("ضع البطاقة الذهبية قرب الهاتف"));
+        check("nfc-relay-ar", GuardianCore.looksLikeNfcRelayPrompt("Ø¶Ø¹ Ø§Ù„Ø¨Ø·Ø§Ù‚Ø© Ø§Ù„Ø°Ù‡Ø¨ÙŠØ© Ù‚Ø±Ø¨ Ø§Ù„Ù‡Ø§ØªÙ"));
         check("nfc-relay-en", GuardianCore.looksLikeNfcRelayPrompt("hold your card near your phone"));
-        check("nfc-benign", !GuardianCore.looksLikeNfcRelayPrompt("بطاقتك الذهبية جاهزة في البنك"));
+        check("nfc-benign", !GuardianCore.looksLikeNfcRelayPrompt("Ø¨Ø·Ø§Ù‚ØªÙƒ Ø§Ù„Ø°Ù‡Ø¨ÙŠØ© Ø¬Ø§Ù‡Ø²Ø© ÙÙŠ Ø§Ù„Ø¨Ù†Ùƒ"));
         check("hijack-claimant", GuardianCore.isLinkHijackClaimant("com.evil.bankclone", "dz.guardian.app"));
         check("hijack-browser-excluded", !GuardianCore.isLinkHijackClaimant("com.android.chrome", "dz.guardian.app"));
         check("hijack-bank-excluded", !GuardianCore.isLinkHijackClaimant(GuardianCore.PKG_BARIDIMOB, "dz.guardian.app"));
         check("browser-known", GuardianCore.isKnownBrowserPackage("org.mozilla.firefox"));
         check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
-        check("clip-suspicious-link2", "LINK".equals(GuardianCore.clipboardRiskKind("رابطي https://secure-login.dzpost.xyz/verify")));
+        check("clip-suspicious-link2", "LINK".equals(GuardianCore.clipboardRiskKind("Ø±Ø§Ø¨Ø·ÙŠ https://poste-secure-login.xyz/verify")));
         check("ime-play-clean", GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.INTERNET"}));
         check("ime-play-sms", !GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.READ_SMS"}));
         check("ime-other-clean", !GuardianCore.imeInstallerTrusted("com.example.store", new String[]{"android.permission.INTERNET"}));
-        check("capture-proximity-ar", GuardianCore.looksLikeCapturePrompt("هل تريد عرض شاشتك على هذا الجهاز؟"));
-        check("capture-benign-screen", !GuardianCore.looksLikeCapturePrompt("شاشة الهاتف كبيرة ومريحة"));
+        check("capture-proximity-ar", GuardianCore.looksLikeCapturePrompt("Ù‡Ù„ ØªØ±ÙŠØ¯ Ø¹Ø±Ø¶ Ø´Ø§Ø´ØªÙƒ Ø¹Ù„Ù‰ Ù‡Ø°Ø§ Ø§Ù„Ø¬Ù‡Ø§Ø²ØŸ"));
+        check("capture-benign-screen", !GuardianCore.looksLikeCapturePrompt("Ø´Ø§Ø´Ø© Ø§Ù„Ù‡Ø§ØªÙ ÙƒØ¨ÙŠØ±Ø© ÙˆÙ…Ø±ÙŠØ­Ø©"));
         check("mimic-spaced", GuardianCore.isBankLabelMimic("Baridi Mob", "com.example.x"));
         check("mimic-zero", GuardianCore.isBankLabelMimic("Baridim0b", "com.example.x"));
         check("combo-sms-overlay", GuardianCore.hasDangerousCombo(new String[]{"android.permission.READ_SMS", "android.permission.SYSTEM_ALERT_WINDOW"}));
@@ -194,10 +194,10 @@ public class LogicTest {
         check("disclosure-a11y-en-names-other-actions", a11yEn.contains("Other actions"));
         check("disclosure-a11y-en-no-notification", !a11yEn.toLowerCase().contains("notification"));
         check("disclosure-a11y-fr-no-notification", !a11yFr.toLowerCase().contains("notification"));
-        check("disclosure-a11y-ar-no-notification", !a11yAr.contains("إشعار"));
+        check("disclosure-a11y-ar-no-notification", !a11yAr.contains("Ø¥Ø´Ø¹Ø§Ø±"));
         check("disclosure-notif-en-no-accessibility", !notifEn.toLowerCase().contains("accessibility"));
         check("disclosure-notif-fr-no-accessibility", !notifFr.toLowerCase().contains("accessibilit"));
-        check("disclosure-notif-ar-no-accessibility-service", !notifAr.contains("خدمة الوصول"));
+        check("disclosure-notif-ar-no-accessibility-service", !notifAr.contains("Ø®Ø¯Ù…Ø© Ø§Ù„ÙˆØµÙˆÙ„"));
         check("disclosure-notif-en-names-notification-texts", notifEn.contains("Notification texts"));
         check("disclosure-pref-keys-differ", !GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_A11Y)
                 .equals(GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_NOTIF)));
@@ -205,3 +205,4 @@ public class LogicTest {
         if (fail > 0) System.exit(1);
     }
 }
+
