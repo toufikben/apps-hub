@@ -1,4 +1,4 @@
-﻿package dz.guardian.app;
+package dz.guardian.app;
 
 import java.util.Locale;
 
