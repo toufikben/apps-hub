@@ -32,15 +32,38 @@ for i in 1 2 3 4 5; do
 done
 grep -a "Accessibility" ui.xml && echo "DASHBOARD_OK_FINAL" || echo "DASHBOARD_TEXT_DIFFERS"
 
-adb shell am start -n dz.guardian.app/.VictimActivity --es variant sensitive
-OK=0
+adb shell am start -n dz.guardian.app/.MainActivity >/dev/null 2>&1 || true
+UI_OK=0
 for i in 1 2 3 4 5; do
   sleep 2
   adb shell uiautomator dump /sdcard/ui2.xml && adb pull /sdcard/ui2.xml ui2.xml || true
-  if grep -aq "VICTIM" ui2.xml; then echo "VICTIM_OK"; OK=1; break; fi
+  # The simulation/victim screen was removed from the release build (round-1 audit):
+  # a synthetic "victim" activity and overlay service must never ship, so this gate now
+  # asserts the home dashboard renders its real cards instead.
+  if grep -aq "أخطار الجهاز" ui2.xml && ! grep -aq "للتجربة فقط" ui2.xml; then echo "NO_SIM_CARD_OK"; UI_OK=1; break; fi
   dismiss_anr ui2.xml
+  adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 || true
 done
-test "$OK" = "1"
+test "$UI_OK" = "1"
+
+# Every page the reviewer can reach must open without crashing and must be closed again.
+ui_page() {
+  local marker="$1" act="$2" pat="$3"
+  adb shell am start -n "dz.guardian.app/.$act" >/dev/null 2>&1 || true
+  sleep 3
+  adb shell uiautomator dump /sdcard/ui_"$marker".xml >/dev/null 2>&1 || true
+  adb pull /sdcard/ui_"$marker".xml ui_"$marker".xml >/dev/null 2>&1 || true
+  if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
+    echo "PAGE_CRASH $marker"; adb logcat -d 2>/dev/null | grep -A8 "FATAL EXCEPTION" | head -24; exit 1
+  fi
+  if grep -aq "$pat" ui_"$marker".xml; then echo "PAGE_OK $marker"; else echo "PAGE_WARN $marker"; fi
+  adb shell input keyevent 4 || true
+  sleep 1
+}
+ui_page FEATURES FeaturesActivity "GuardPay"
+ui_page WIZARD SeniorWizardActivity "خطوة"
+ui_page TIPS TipsActivity "نصائح"
+ui_page PAYWALL PaywallActivity "GuardPay"
 
 adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
 sleep 3

@@ -5,16 +5,24 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <queries>
         <package android:name="ru.bpc.mobilebank.bpc" />
         <package android:name="dz.poste.eccp" />
+        <package android:name="com.anydesk.anydeskandroid" />
         <package android:name="com.anydesk.anydesk" />
         <package android:name="com.teamviewer.teamviewer.market.mobile" />
         <package android:name="com.microsoft.rdp" />
         <package android:name="com.google.chromeremotedesktop" />
         <package android:name="com.airdroid.cast" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
@@ -30,11 +38,7 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".VictimActivity" android:exported="true" android:label="Victim synthetic (test)" />
-        <service android:name=".OverlayService" android:exported="true" />
-
-        <service
-            android:name=".GuardianA11yEvents"
+        <service android:name=".GuardianA11yEvents"
             android:label="الحارس: مراقبة فتح البنوك (أحداث فقط)"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
@@ -83,9 +87,24 @@
             </intent-filter>
         </receiver>
 
+        <activity android:name=".DisclosureActivity" android:exported="false" android:label="موافقتك مطلوبة قبل التفعيل" />
         <activity android:name=".TipsActivity" android:exported="false" android:label="نصائح الحماية" />
+        <activity android:name=".FeaturesActivity" android:exported="false" android:label="كل ميزات الحارس" />
         <activity android:name=".SeniorWizardActivity" android:exported="false" android:label="دليل التفعيل خطوة بخطوة" />
         <activity android:name=".PaywallActivity" android:exported="false" android:label="الاشتراك" />
+        <activity android:name=".ClipboardCheckActivity" android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true" android:label="فحص الحافظة" />
+
+        <service android:name=".ClipboardTileService" android:exported="true"
+            android:label="فحص الحافظة"
+            android:icon="@mipmap/ic_launcher"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
+        </service>
 
     </application>
 </manifest>
