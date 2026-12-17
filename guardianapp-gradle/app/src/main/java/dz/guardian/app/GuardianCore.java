@@ -111,6 +111,28 @@ public final class GuardianCore {
         OFFICIAL_DOMAINS.add("eccp.poste.dz");
     }
 
+    // Well-known benign hosts: a link on one of these is never itself a fake bank link.
+    // Only a bank-imitating URL embedded in a redirect parameter is unwrapped and judged.
+    public static final Set<String> SAFE_HOSTS = new HashSet<>();
+    static {
+        SAFE_HOSTS.add("google.com"); SAFE_HOSTS.add("gstatic.com");
+        SAFE_HOSTS.add("googleusercontent.com"); SAFE_HOSTS.add("youtube.com");
+        SAFE_HOSTS.add("googlevideo.com"); SAFE_HOSTS.add("android.com");
+        SAFE_HOSTS.add("wikipedia.org"); SAFE_HOSTS.add("wikimedia.org");
+        SAFE_HOSTS.add("facebook.com"); SAFE_HOSTS.add("fb.com");
+        SAFE_HOSTS.add("instagram.com"); SAFE_HOSTS.add("whatsapp.com");
+        SAFE_HOSTS.add("whatsapp.net"); SAFE_HOSTS.add("twitter.com");
+        SAFE_HOSTS.add("x.com"); SAFE_HOSTS.add("linkedin.com");
+        SAFE_HOSTS.add("microsoft.com"); SAFE_HOSTS.add("live.com");
+        SAFE_HOSTS.add("outlook.com"); SAFE_HOSTS.add("office.com");
+        SAFE_HOSTS.add("apple.com"); SAFE_HOSTS.add("icloud.com");
+        SAFE_HOSTS.add("github.com"); SAFE_HOSTS.add("amazon.com");
+        SAFE_HOSTS.add("netflix.com"); SAFE_HOSTS.add("tiktok.com");
+        SAFE_HOSTS.add("snapchat.com"); SAFE_HOSTS.add("telegram.org");
+        SAFE_HOSTS.add("viber.com"); SAFE_HOSTS.add("yahoo.com");
+        SAFE_HOSTS.add("bing.com"); SAFE_HOSTS.add("duckduckgo.com");
+    }
+
     private static final String[] SECRET_WORDS = {
             "رمز التحقق", "الرقم السري", "رمز otp", "كود التحقق", "كلمة سر تطبيقك",
             "code otp", "code-otp", "codeotp", "code de vérification", "code reçu", "envoyez le code",
@@ -188,40 +210,143 @@ public final class GuardianCore {
     private static final String[] SUS_TLDS = {".xyz", ".top", ".tk", ".click", ".buzz", ".site", ".online", ".live", ".fun", ".shop", ".store"};
     private static final String[] PATH_RISK = {"login", "verify", "secure", "update", "confirm", "signin", "sign-in", "wallet", "account", "blocked", "suspend"};
 
-    // Behavior scoring for links whose exact domain the attacker invents daily:
-    // no single feature condemns, the combination does. Official hosts always score 0.
+    // Host without scheme/userinfo/port/path, lowercased, leading www. stripped. Pure.
+    public static String hostOf(String urlLower) {
+        String u = urlLower == null ? "" : urlLower.toLowerCase(java.util.Locale.ROOT);
+        int sc = u.indexOf("://");
+        if (sc >= 0) u = u.substring(sc + 3);
+        else if (u.startsWith("//")) u = u.substring(2);
+        int at = u.indexOf('@');
+        if (at >= 0) u = u.substring(at + 1);
+        int slash = u.indexOf('/');
+        if (slash >= 0) u = u.substring(0, slash);
+        int q = u.indexOf('?');
+        if (q >= 0) u = u.substring(0, q);
+        int hash = u.indexOf('#');
+        if (hash >= 0) u = u.substring(0, hash);
+        int colon = u.indexOf(':');
+        if (colon > 0) u = u.substring(0, colon);
+        while (u.endsWith(".")) u = u.substring(0, u.length() - 1);
+        if (u.startsWith("www.")) u = u.substring(4);
+        return u;
+    }
+
+    // The invariant bank brand tokens, matched as WHOLE tokens on the normalized text —
+    // so "poste-dz-secure" matches but "compostelle" does not. This is the constant that
+    // separates a bank imitation (the attacker's variable) from any other odd-looking URL.
+    private static final java.util.regex.Pattern BANK_TOKEN_RE = java.util.regex.Pattern.compile(
+            "(?:^|[^a-z])(baridimob|algerieposte|edahabia|poste|eccp|ccp)(?:[^a-z]|$)");
+
+    private static boolean hasBankToken(String normalizedText) {
+        return normalizedText != null && BANK_TOKEN_RE.matcher(normalizedText).find();
+    }
+
+    public static boolean isOfficialOrSafeHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        for (String off : OFFICIAL_DOMAINS) {
+            if (host.equals(off) || host.endsWith("." + off)) return true;
+        }
+        for (String safe : SAFE_HOSTS) {
+            if (host.equals(safe) || host.endsWith("." + safe)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isShortenerOrIpOrPuny(String host) {
+        for (String sh : SHORTENERS) if (host.equals(sh) || host.startsWith(sh + "/")) return true;
+        if (host.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) return true;
+        return host.contains("xn--");
+    }
+
+    // Near-miss typosquat of a bank token, label by label (e.g. "eccq", "baridim0b").
+    public static boolean isTyposquatOfBankToken(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String[] tokens = {"poste", "algerieposte", "eccp", "baridimob", "edahabia"};
+        for (String part : host.split("[^a-z0-9]+")) {
+            if (part.length() < 4) continue;
+            for (String tok : tokens) {
+                if (part.equals(tok)) continue;
+                int maxDist = tok.length() >= 8 ? 2 : 1;
+                if (Math.abs(part.length() - tok.length()) <= maxDist
+                        && editDistance(part, tok) <= maxDist) return true;
+            }
+        }
+        return false;
+    }
+
+    // Redirect wrappers on otherwise benign hosts (Google/Facebook/... href wrappers):
+    // judge the embedded target instead of the wrapper host. Pure.
+    private static final String[] REDIRECT_PARAMS = {"url=", "q=", "u=", "to=", "target=", "continue=", "redirect=", "link=", "next=", "r="};
+
+    public static String unwrapRedirectTarget(String url) {
+        if (url == null) return null;
+        int q = url.indexOf('?');
+        if (q < 0) return null;
+        String query = url.substring(q + 1);
+        for (String p : REDIRECT_PARAMS) {
+            int i = query.indexOf(p);
+            while (i >= 0) {
+                String v = query.substring(i + p.length());
+                int amp = v.indexOf('&');
+                if (amp >= 0) v = v.substring(0, amp);
+                try { v = java.net.URLDecoder.decode(v, "UTF-8"); } catch (Exception ignored) { }
+                if (v.startsWith("//")) v = "https:" + v;
+                if (v.length() > 8 && (v.startsWith("http://") || v.startsWith("https://"))) return v;
+                i = query.indexOf(p, i + 1);
+            }
+        }
+        return null;
+    }
+
+    // Behavior scoring for links whose exact domain the attacker invents daily. The
+    // PREREQUISITE is bank resemblance: the host imitates a bank (brand token or a
+    // near-miss typosquat) or, on a shortener/IP, the path/query carries a bank token.
+    // A URL that does not resemble a bank NEVER scores, however odd it looks:
+    // google.com/search?q=poste, mail.google.com/account or orange.dz/login2 are not
+    // fake bank links. Official and known-benign hosts always score 0.
     public static int linkRiskScore(String urlLower) {
         if (urlLower == null || urlLower.isEmpty()) return 0;
         String u = normalizeConfusables(urlLower.toLowerCase(java.util.Locale.ROOT));
-        String h = u;
-        int sc = h.indexOf("://");
-        if (sc >= 0) h = h.substring(sc + 3);
-        int slash = h.indexOf('/');
-        String hostOnly = slash >= 0 ? h.substring(0, slash) : h;
-        int colon = hostOnly.indexOf(':');
-        if (colon > 0) hostOnly = hostOnly.substring(0, colon);
-        String hh = hostOnly.startsWith("www.") ? hostOnly.substring(4) : hostOnly;
-        for (String off : OFFICIAL_DOMAINS) {
-            if (hh.equals(off) || hh.endsWith("." + off)) return 0;
-        }
+        String inner = unwrapRedirectTarget(u);
+        if (inner != null) u = normalizeConfusables(inner.toLowerCase(java.util.Locale.ROOT));
+        return scoreResolvedLink(u);
+    }
+
+    // Scores an already-unwrapped URL exactly once (no recursive redirect unwrapping),
+    // so a redirect that embeds itself cannot loop.
+    private static int scoreResolvedLink(String u) {
+        String host = hostOf(u);
+        if (host.isEmpty()) return 0;
+        if (isOfficialOrSafeHost(host)) return 0;
+
+        boolean hostBank = hasBankToken(host);
+        boolean pathBank = false;
+        int hIdx = u.indexOf(host);
+        if (hIdx >= 0) pathBank = hasBankToken(u.substring(hIdx + host.length()));
+        boolean squat = isTyposquatOfBankToken(host);
+        if (!(hostBank || pathBank || squat)) return 0;
+
         int score = 0;
-        if (u.contains("poste") || u.contains("baridi") || u.contains("eccp") || u.contains("edahabia")) score += 2;
+        if (hostBank) score += 2;
+        if (pathBank) score += 2;
+        if (squat) score += 2;
+        if (isShortenerOrIpOrPuny(host)) score += 2;
         for (String tld : SUS_TLDS) {
-            if (hh.endsWith(tld)) { score += 1; break; }
+            if (host.endsWith(tld)) { score += 1; break; }
         }
         for (String kw : PATH_RISK) {
             if (u.contains(kw)) { score += 1; break; }
         }
         int hyphens = 0;
         boolean digit = false;
-        for (int i = 0; i < hh.length(); i++) {
-            char c = hh.charAt(i);
+        for (int i = 0; i < host.length(); i++) {
+            char c = host.charAt(i);
             if (c == '-') hyphens++;
-            if (c >= '0' && c <= '9') digit = true;
+            if (c >= '2' && c <= '9') digit = true;
         }
         if (hyphens >= 2) score += 1;
         if (digit) score += 1;
-        if (hh.split("\\.").length >= 3) score += 1;
+        if (host.split("\\.").length >= 3) score += 1;
         return score;
     }
 

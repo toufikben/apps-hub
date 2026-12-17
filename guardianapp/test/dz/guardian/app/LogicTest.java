@@ -105,9 +105,27 @@ public class LogicTest {
         check("fakebank-notif-titleonly", GuardianCore.isFakeBankNotification(false, "baridimob", "تم إيقاف حسابك", false));
         check("secret-proximity", GuardianCore.isSecretAsk("أعطني الرمز من فضلك الآن".toLowerCase(Locale.ROOT)));
         check("secret-benign-code", !GuardianCore.isSecretAsk("الرمز البريدي لمدينتي هو 16000"));
-        check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://secure-login.dzpost.xyz/verify"));
+        check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://poste-secure-login.xyz/verify"));
         check("linkscore-benign", !GuardianCore.isSuspiciousLinkText("https://example.com/login"));
         check("linkscore-official", !GuardianCore.isSuspiciousLinkText("https://www.poste.dz/login"));
+        // False-positive guards: non-bank URLs must never be labelled fake bank links.
+        check("link-google-search-bankword-zero", GuardianCore.linkRiskScore("https://www.google.com/search?q=poste+login") == 0);
+        check("link-google-account-zero", GuardianCore.linkRiskScore("https://mail.google.com/account") == 0);
+        check("link-orange-login-digit-zero", GuardianCore.linkRiskScore("https://webmail.orange.dz/login2") == 0);
+        check("link-random-account-zero", GuardianCore.linkRiskScore("https://example.com/account/1234") == 0);
+        check("link-compostelle-zero", GuardianCore.linkRiskScore("https://compostelle.fr/login") == 0);
+        check("link-whatsapp-zero", GuardianCore.linkRiskScore("https://chat.whatsapp.com/abc123") == 0);
+        check("link-youtube-zero", GuardianCore.linkRiskScore("https://m.youtube.com/watch?v=abc") == 0);
+        // Bank imitations (the attacker's variable) must still be caught.
+        check("link-fake-bank", GuardianCore.isSuspiciousLinkText("https://poste-dz-secure.test/login"));
+        check("link-bank-sus-tld", GuardianCore.isSuspiciousLinkText("https://poste.xyz/login"));
+        check("link-bank-in-subdomain", GuardianCore.isSuspiciousLinkText("https://poste.dz.evil.example/login"));
+        check("link-typosquat", GuardianCore.isSuspiciousLinkText("https://eccq-dz.example/login"));
+        check("link-poste-tyc", GuardianCore.isSuspiciousLinkText("https://www.poste.tyc.xyz"));
+        check("link-shortener-alone-zero", GuardianCore.linkRiskScore("https://bit.ly/abc123") == 0);
+        check("link-shortener-bank", GuardianCore.isSuspiciousLinkText("https://bit.ly/ecpp-login"));
+        check("link-redirect-to-fake", GuardianCore.isSuspiciousLinkText("https://www.google.com/url?q=https://poste-dz-secure.test/login"));
+        check("link-redirect-to-official-zero", GuardianCore.linkRiskScore("https://www.google.com/url?q=https://www.poste.dz/") == 0);
         check("extract-fake-in-arabic", GuardianCore.extractUrls("اضغط هنا https://poste-dz-secure.test/login الآن").stream().anyMatch(GuardianCore::isSuspiciousLinkText));
         check("extract-official-benign", GuardianCore.extractUrls("الموقع الرسمي www.poste.dz/login").stream().noneMatch(GuardianCore::isSuspiciousLinkText));
         check("extract-none", GuardianCore.extractUrls("لا روابط هنا إطلاقا").isEmpty());
