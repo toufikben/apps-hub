@@ -88,9 +88,10 @@ public final class GuardianCore {
     // payment failure or simply the user cancelling. The purchase state lives in Play,
     // and the only place that read it used to be PaywallActivity — so a stale
     // `premium_store` flag kept alerts running forever for someone who no longer pays.
-    // A subscription flag older than 7 days is not trusted: BillingRefresh re-verifies
-    // it every time the app is opened, and until it does the trial/expiry rules apply.
-    private static final long PREMIUM_TRUST_MS = 7L * 24 * 60 * 60 * 1000;
+    // BillingRefresh re-verifies on every app open. The window below is deliberately
+    // long: a PAYING user who simply did not open the app for a month must never lose
+    // their alerts, so only a flag nobody confirmed for 30 days stops being trusted.
+    private static final long PREMIUM_TRUST_MS = 30L * 24 * 60 * 60 * 1000;
 
     public static boolean isStorePremium(Context c) {
         SharedPreferences p = prefs(c);

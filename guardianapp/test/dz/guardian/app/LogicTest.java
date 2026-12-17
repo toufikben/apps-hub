@@ -207,7 +207,8 @@ public class LogicTest {
         long dayMs = 24L * 60 * 60 * 1000;
         check("premium-off", !GuardianCore.premiumTrusted(false, false, nowMs, nowMs));
         check("premium-fresh-sub", GuardianCore.premiumTrusted(true, false, nowMs - dayMs, nowMs));
-        check("premium-stale-sub", !GuardianCore.premiumTrusted(true, false, nowMs - 8 * dayMs, nowMs));
+        check("premium-stale-sub", !GuardianCore.premiumTrusted(true, false, nowMs - 31 * dayMs, nowMs));
+        check("premium-month-old-sub-still-trusted", GuardianCore.premiumTrusted(true, false, nowMs - 20 * dayMs, nowMs));
         check("premium-lifetime-never-expires", GuardianCore.premiumTrusted(true, true, nowMs - 400 * dayMs, nowMs));
         check("premium-never-checked", !GuardianCore.premiumTrusted(true, false, 0, nowMs));
         check("premium-lifetime-off-still-off", !GuardianCore.premiumTrusted(false, true, nowMs, nowMs));
