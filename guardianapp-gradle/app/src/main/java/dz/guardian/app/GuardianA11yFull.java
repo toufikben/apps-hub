@@ -21,6 +21,19 @@ public class GuardianA11yFull extends AccessibilityService {
     private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
     private static volatile int lastSimState = -1;
     private static android.content.Context appCtx = null;
+    private android.telephony.TelephonyManager tmRef = null;
+    private CallCb cbRef = null;
+
+    // After onDestroy the executor is shut down; any delayed main-thread task or a
+    // late framework callback would make execute() throw RejectedExecutionException on
+    // the main thread (process crash). Every submission goes through here.
+    private void submit(Runnable r) {
+        try {
+            exec.execute(r);
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // service already stopped
+        }
+    }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
@@ -59,7 +72,7 @@ public class GuardianA11yFull extends AccessibilityService {
                 && System.currentTimeMillis() - lastBankSeenMs < 60 * 1000) {
             // Overlay appeared AFTER the bank was already open: re-check windows now.
             final String bp = lastBankPkg;
-            exec.execute(() -> checkOverlay(bp));
+            submit(() -> checkOverlay(bp));
             return;
         }
         if (!bank && !pkg.equals(getPackageName()) && !pkg.startsWith("com.android.systemui")
@@ -73,9 +86,9 @@ public class GuardianA11yFull extends AccessibilityService {
                     // Typed/pasted text (search boxes, address bars): the event text itself
                     // carries the full value, even when the active-window root is a dropdown.
                     final String et = eventText(e);
-                    exec.execute(() -> scanTextForLink(et));
+                    submit(() -> scanTextForLink(et));
                 } else {
-                    exec.execute(this::scanScreenLinks);
+                    submit(this::scanScreenLinks);
                 }
             } else {
                 // Trailing edge: typing bursts end with the COMPLETE text, which the throttle
@@ -92,11 +105,11 @@ public class GuardianA11yFull extends AccessibilityService {
                         String etTrail = pendingText;
                         pendingText = null;
                         if (etTrail != null) {
-                            exec.execute(() -> scanTextForLink(etTrail));
+                            submit(() -> scanTextForLink(etTrail));
                         }
                         // Always also scan the live tree: some OEM event texts carry only the
                         // inserted delta, while the field node holds the full typed text.
-                        exec.execute(this::scanScreenLinks);
+                        submit(this::scanScreenLinks);
                     }, 1600);
                 }
             }
@@ -184,7 +197,7 @@ public class GuardianA11yFull extends AccessibilityService {
                         10 * 60 * 1000);
             }
             // Enumeration ALWAYS off the callback thread (measured: ~5s stalls on secure bank windows).
-            exec.execute(() -> checkOverlay(pkg));
+            submit(() -> checkOverlay(pkg));
         }
     }
 
@@ -317,7 +330,9 @@ public class GuardianA11yFull extends AccessibilityService {
             if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     && android.os.Build.VERSION.SDK_INT >= 31) {
                 TelephonyManager tm = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
-                tm.registerTelephonyCallback(exec, new CallCb());
+                cbRef = new CallCb();
+                tmRef = tm;
+                tm.registerTelephonyCallback(exec, cbRef);
             }
         } catch (Exception ignored) {
         }
@@ -353,6 +368,17 @@ public class GuardianA11yFull extends AccessibilityService {
     @Override
     public void onDestroy() {
         GuardianCore.unregisterClipboardWatch(this);
+        mainHandler.removeCallbacksAndMessages(null);
+        scanPending = false;
+        pendingText = null;
+        // A framework-registered callback survives service teardown and keeps a reference
+        // to this instance; leaving it registered leaked the service on every restart.
+        try {
+            if (tmRef != null && cbRef != null) tmRef.unregisterTelephonyCallback(cbRef);
+        } catch (Exception ignored) {
+        }
+        tmRef = null;
+        cbRef = null;
         exec.shutdown();
         super.onDestroy();
     }
