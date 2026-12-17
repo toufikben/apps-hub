@@ -237,6 +237,8 @@ public class SeniorWizardActivity extends Activity {
         sv.setBackgroundColor(Color.rgb(246, 247, 249));
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        // Locale-independent page tag read by the CI page gate (device may be FR or EN).
+        root.setContentDescription("GuardPayWizard");
         int p = dp(22);
         root.setPadding(p, p, p, p);
         sv.addView(root);

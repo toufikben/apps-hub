@@ -3,7 +3,6 @@ package dz.guardian.app;
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.Activity;
-import android.app.AppOpsManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -16,7 +15,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Process;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -53,7 +51,9 @@ public class MainActivity extends Activity {
     private static final int OK_BG = Color.rgb(227, 242, 238);
     private static final int BAD_BG = Color.rgb(253, 236, 234);
     // QR/share currently uses the internal-test link; replace with the public store URL when production is published.
-    private static final String OPTIN_URL = "https://play.google.com/apps/internaltest/4701474081259830497";
+    // Real store listing, not the internal-test track: once the production build is live a
+    // tester-only link shows "not found" to everyone the user shares it with.
+    private static final String OPTIN_URL = "https://play.google.com/store/apps/details?id=dz.guardian.app";
     private static final String PRIVACY_URL = "https://toufikben.github.io/guardianpay-privacy/";
 
     private LinearLayout onboardBox;
@@ -459,9 +459,14 @@ public class MainActivity extends Activity {
         bar.setElevation(dp(6));
         int p = dp(8);
         bar.setPadding(p, p, p, p);
-        String[] labels = {L.t(this, "nav_home"), L.t(this, "nav_perms"), L.t(this, "nav_tips"), L.t(this, "nav_settings")};
-        for (int i = 0; i < 4; i++) {
-            final int idx = i;
+        // Display order is home, perms, settings, tips — so the labels and the destination
+        // are built from the same array. Previously the label array was in tab order while
+        // the click index and the "selected" highlight used page order, so the two middle
+        // tabs were labelled and highlighted as each other.
+        final int[] pages = {0, 1, 2, 3};
+        String[] labels = {L.t(this, "nav_home"), L.t(this, "nav_perms"), L.t(this, "nav_settings"), L.t(this, "nav_tips")};
+        for (int i = 0; i < pages.length; i++) {
+            final int target = pages[i];
             Button b = new Button(this);
             b.setText(labels[i]);
             b.setTextSize(13 * GuardianCore.fontScale(this));
@@ -471,7 +476,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(56), 1f);
             lp.setMargins(dp(4), 0, dp(4), 0);
             b.setLayoutParams(lp);
-            b.setOnClickListener(v -> showPage(idx == 2 ? 3 : (idx == 3 ? 2 : idx)));
+            b.setOnClickListener(v -> showPage(target));
             navBtns[i] = b;
             bar.addView(b);
         }
@@ -538,8 +543,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < navBtns.length; i++) {
             Button b = navBtns[i];
             if (b == null) continue;
-            int shownIdx = (i == 2) ? 3 : (i == 3) ? 2 : i;
-            boolean sel = shownIdx == p;
+            boolean sel = i == p;
             b.setBackground(rounded(sel ? ACCENT : Color.TRANSPARENT, 14));
             b.setTextColor(sel ? Color.WHITE : SUB);
             b.setTypeface(b.getTypeface(), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
@@ -797,20 +801,6 @@ public class MainActivity extends Activity {
                         }
                     }
                 }));
-        boolean overlayOk = false;
-        try {
-            AppOpsManager am = (AppOpsManager) getSystemService(APP_OPS_SERVICE);
-            overlayOk = am.checkOpNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, Process.myUid(), getPackageName()) == AppOpsManager.MODE_ALLOWED;
-        } catch (Exception ignored) {
-        }
-        permsBox.addView(permCard(
-                pick("النوافذ فوق التطبيقات (للمحاكاة فقط)", "Fenêtres superposées (simulation seulement)"),
-                pick("يحتاجها وضع محاكاة المتراكبة في صفحة الاختبار فقط، لا للحماية الأساسية.",
-                        "Utilisée seulement par la simulation de superposition, pas par la protection de base."),
-                pick("افتح إعدادات الظهور فوق التطبيقات واسمح بها مؤقتاً عند الحاجة للمحاكاة.",
-                        "Ouvrez les réglages de superposition et autorisez temporairement pour la simulation."),
-                overlayOk ? L.t(this, "granted") : L.t(this, "not_granted"), overlayOk, L.t(this, "open_settings"),
-                v -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())))));
     }
 
     private Bitmap makeQr(String text) {

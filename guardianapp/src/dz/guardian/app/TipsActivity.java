@@ -51,7 +51,17 @@ public class TipsActivity extends Activity {
         lp.bottomMargin = dp(12);
         c.setLayoutParams(lp);
         c.addView(head(title));
-        c.addView(body(text));
+        // Each tip on its own separated block, one idea at a time.
+        for (String raw : text.split("\n")) {
+            String line = raw.trim();
+            if (line.isEmpty()) continue;
+            TextView b = body(line);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            blp.bottomMargin = dp(10);
+            b.setLayoutParams(blp);
+            c.addView(b);
+        }
         root.addView(c);
         return c;
     }
@@ -64,6 +74,9 @@ public class TipsActivity extends Activity {
         sv.setBackgroundColor(Color.rgb(246, 247, 249));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        // Locale-independent page tag: both the UI dump and the CI page gate read it, so a
+        // French or English device still proves the tips page rendered its real content.
+        root.setContentDescription("GuardPayTips");
         int p = dp(20);
         root.setPadding(p, p, p, p);
         sv.addView(root);
@@ -94,7 +107,8 @@ public class TipsActivity extends Activity {
                             + "7) Mot de passe unique par banque, ne le sauvegardez pas dans le navigateur.\n"
                             + "8) Mettez à jour téléphone et applications.\n"
                             + "9) Après un changement de SIM, surveillez votre compte immédiatement.\n"
-                            + "10) Vérifiez que vous payez avant tout paiement QR.");
+                            + "10) Vérifiez que vous payez avant tout paiement QR.\n"
+                            + "11) Redémarrez votre téléphone au moins une fois par semaine (arrêt complet puis rallumage, pas juste l'écran éteint) : le redémarrage coupe les sessions de contrôle à distance et les processus malveillants qui ne vivent qu'en mémoire, et applique les mises à jour en attente. Il n'efface pas une application malveillante installée : si le Gardien signale une application suspecte, supprimez-la au lieu de compter sur le redémarrage seul.");
             sv.setAlpha(0f);
             sv.animate().alpha(1f).setDuration(300).start();
             setContentView(sv);
@@ -126,10 +140,10 @@ public class TipsActivity extends Activity {
                         + "• رابط مقلد: ينبّه قبل النقر إن قلّد نطاقاً رسمياً أو كان مختصراً مشبوهاً.\n"
                         + "• نافذة فوق البنك: يرصدها وينسبها لصاحبها وينبّه بسببها.\n"
                         + "• تحكم عن بعد قبل البنك: تنبيه تتابع خلال 5 دقائق.\n"
-                        + "• مكالمة + بنك مفتوح: تنبيه سياقي (بإذن الهاتف).\n"
+                        + "• مكالمة + بنك مفتوح: تنبيه حماية (بإذن الهاتف).\n"
                         + "• لوحة مفاتيح غريبة: تنبيه عند فتح البنك بها.\n"
                         + "• تطبيق مقلد: فحص توقيع الرسمي في صفحة الفحص.\n"
-                        + "• VPN أثناء فتح البنك: تنبيه سياقي، والشبكة الحالية وقفل الشاشة في الصحة.\n"
+                        + "• VPN أثناء فتح البنك: تنبيه حماية، والشبكة الحالية وقفل الشاشة في الصحة.\n"
                         + "• تطبيقات بث جانبية وقارئو إشعارات غرباء: سطور في صفحة الفحص.\n"
                         + "• SIM swap / SS7 / خوادم: لا يدّعي كشفها — خارج قدرة أي تطبيق مستقل، مذكورة هنا للصدق.");
         section(root, "نصائح ذهبية",
@@ -142,7 +156,8 @@ public class TipsActivity extends Activity {
                         + "7) كلمة فريدة لكل حساب مالي، ولا تحفظ كلمة سر البنك في المتصفح.\n"
                         + "8) حدّث هاتفك وتطبيقاتك دائماً، وتجنب APK من خارج المتجر.\n"
                         + "9) عند تبديل الشريحة أو فقدان الشبكة فجأة راقب حسابك فوراً وأبلغ مشغّلك.\n"
-                        + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف.");
+                        + "10) تأكد أنك دافع أم قابض قبل أي دفع QR — «استلم جائزتك» أسلوب خداع معروف.\n"
+                        + "11) أعد تشغيل هاتفك مرة كل أسبوع على الأقل (إطفاء وتشغيل كامل، لا إطفاء الشاشة فقط): إعادة التشغيل تقطع جلسات التحكم عن بُعد والعمليات الخبيثة التي تعيش في الذاكرة فقط وتطبّق تحديثات النظام المعلّقة. لكنها لا تمحو تطبيقاً خبيثاً مثبتاً دائماً: إن نبّهك الحارس عن تطبيق مشبوه فاحذفه ولا تعتمد على إعادة التشغيل وحدها.");
 
         sv.setAlpha(0f);
         sv.animate().alpha(1f).setDuration(300).start();

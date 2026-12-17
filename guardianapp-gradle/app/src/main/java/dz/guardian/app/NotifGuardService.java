@@ -22,12 +22,26 @@ public class NotifGuardService extends NotificationListenerService {
         if (text == null || text.isEmpty()) return;
         String low = text.toLowerCase(Locale.ROOT);
         boolean secretAsk = GuardianCore.isSecretAsk(low);
+        // A message can carry several links: a benign one first and the bank-looking one
+        // after it. Scanning only the first URL (or only the first few characters) let an
+        // attacker prepend "https://example.com" and slip the imitation past the check.
+        String url = "";
+        String host = "";
+        boolean imitation = false;
         Matcher m = URL_RE.matcher(text);
-        String url = m.find() ? m.group() : "";
-        String host = hostOf(url);
-        boolean imitation = !url.isEmpty() && (host.isEmpty() || GuardianCore.isImitationHost(host)
-                || GuardianCore.isSuspiciousLinkText(url.toLowerCase(Locale.ROOT)));
-        Log.i("GuardianNls", pkg + " secret=" + secretAsk + " imit=" + imitation);
+        while (m.find()) {
+            String cand = m.group();
+            String candHost = hostOf(cand);
+            if (GuardianCore.isImitationHost(candHost)
+                    || GuardianCore.isSuspiciousLinkText(cand.toLowerCase(Locale.ROOT))) {
+                url = cand;
+                host = candHost;
+                imitation = true;
+                break;
+            }
+            if (url.isEmpty()) { url = cand; host = candHost; }
+        }
+        Log.i("GuardianNls", pkg + " secret=" + secretAsk + " imit=" + imitation + " host=" + host);
         boolean fired = false;
         String titleText = "";
         try {
@@ -39,8 +53,8 @@ public class NotifGuardService extends NotificationListenerService {
         boolean trustedSender = GuardianCore.PKG_BARIDIMOB.equals(pkg) || GuardianCore.PKG_ECCP.equals(pkg)
                 || "android".equals(pkg) || pkg.startsWith("com.android.systemui");
         boolean isMsg = Notification.CATEGORY_MESSAGE.equals(sbn.getNotification().category);
-        boolean fakeBank = GuardianCore.isFakeBankNotification(trustedSender,
-                titleText.toLowerCase(Locale.ROOT), low, isMsg);
+        boolean fakeBank = GuardianCore.isFakeBankNotification(trustedSender, isMsg,
+                titleText.toLowerCase(Locale.ROOT), low);
         if (secretAsk && imitation) {
             fired = true;
             GuardianCore.alertCooldown(this, "secretlink_" + host, "تنبيه: رسالة سرّ ورابط مشبوه",

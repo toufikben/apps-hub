@@ -65,8 +65,8 @@ ui_page() {
   sleep 1
 }
 ui_page FEATURES FeaturesActivity "GuardPay"
-ui_page WIZARD SeniorWizardActivity "خطوة"
-ui_page TIPS TipsActivity "نصائح"
+ui_page WIZARD SeniorWizardActivity "GuardPayWizard"
+ui_page TIPS TipsActivity "GuardPayTips"
 ui_page PAYWALL PaywallActivity "GuardPay"
 
 adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true

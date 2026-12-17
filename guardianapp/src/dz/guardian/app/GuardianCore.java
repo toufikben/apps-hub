@@ -1666,8 +1666,12 @@ public final class GuardianCore {
     // is in the notification TITLE and a strong urgency phrase is present. Chat messages
     // merely discussing the bank (any messenger) must never trip this — false positives
     // there destroy trust in every real alert.
-    public static boolean isFakeBankNotification(boolean trustedSender, String titleLower,
-                                                 String textLower, boolean isMessageCategory) {
+    // The category check comes FIRST on purpose: it used to sit in the second position
+    // while notification titles are passed next, so every call site was silently
+    // comparing a title against `true`. The signature is now (…, isMessageCategory,
+    // titleLower, textLower) with the boolean never adjacent to a String.
+    public static boolean isFakeBankNotification(boolean trustedSender, boolean isMessageCategory,
+                                                 String titleLower, String textLower) {
         if (trustedSender || isMessageCategory || titleLower == null) return false;
         boolean titleBank = titleLower.contains("baridimob") || titleLower.contains("بريدي موب")
                 || titleLower.contains("eccp") || titleLower.contains("البطاقة الذهبية")

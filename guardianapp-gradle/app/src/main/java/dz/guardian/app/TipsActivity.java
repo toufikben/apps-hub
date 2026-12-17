@@ -74,6 +74,9 @@ public class TipsActivity extends Activity {
         sv.setBackgroundColor(Color.rgb(246, 247, 249));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        // Locale-independent page tag: both the UI dump and the CI page gate read it, so a
+        // French or English device still proves the tips page rendered its real content.
+        root.setContentDescription("GuardPayTips");
         int p = dp(20);
         root.setPadding(p, p, p, p);
         sv.addView(root);

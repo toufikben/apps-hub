@@ -22,7 +22,6 @@ public final class L {
         AR.put("tips_btn", "نصائح الحماية وطرق السرقة");
         AR.put("sub_btn", "الاشتراك والتجربة المجانية");
         AR.put("reonboard_btn", "إعادة شرح البداية");
-        AR.put("sim_title", "محاكاة اختبار (للتجربة فقط)");
         AR.put("perm_title", "تفعيل الصلاحيات خطوة بخطوة");
         AR.put("perm_intro", "كل صلاحية هنا مشروحة: لماذا نحتاجها، كيف تفعّلها، وحالتها الحقيقية على جهازك الآن. لا شيء يعمل في الخفاء.");
         AR.put("why", "لماذا؟");
@@ -60,7 +59,6 @@ public final class L {
         FR.put("tips_btn", "Conseils et méthodes des voleurs");
         FR.put("sub_btn", "Abonnement et essai gratuit");
         FR.put("reonboard_btn", "Revoir la présentation");
-        FR.put("sim_title", "Simulation de test (uniquement)");
         FR.put("perm_title", "Activer les autorisations pas à pas");
         FR.put("perm_intro", "Chaque autorisation est expliquée : pourquoi, comment l'activer, et son état réel sur votre appareil.");
         FR.put("why", "Pourquoi ?");
