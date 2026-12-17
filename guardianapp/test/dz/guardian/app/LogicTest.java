@@ -159,8 +159,9 @@ public class LogicTest {
         check("disclosure-lang-ar-device", "ar".equals(GuardianCore.disclosureLang(null, "ar")));
         check("disclosure-lang-pref-fr-wins", "fr".equals(GuardianCore.disclosureLang("fr", "en")));
         check("disclosure-lang-pref-ar-wins", "ar".equals(GuardianCore.disclosureLang("ar", "en")));
-        check("disclosure-lang-other-device-ar", "ar".equals(GuardianCore.disclosureLang(null, "de")));
-        check("disclosure-lang-null-safe", "ar".equals(GuardianCore.disclosureLang(null, null)));
+        check("disclosure-lang-other-device-en", "en".equals(GuardianCore.disclosureLang(null, "de")));
+        check("disclosure-lang-unknown-device-en", "en".equals(GuardianCore.disclosureLang(null, "es")));
+        check("disclosure-lang-null-safe-en", "en".equals(GuardianCore.disclosureLang(null, null)));
         // Play requires the AccessibilityService disclosure to be SEPARATE from any
         // other sensitive-data disclosure: the accessibility copy must never mention
         // the notification listener, and the notification copy must never mention the

@@ -436,11 +436,13 @@ public class MainActivity extends Activity {
 
         setContentView(rootCol);
 
-        // First-launch prominent disclosure BEFORE onboarding and any permission request
-        // (Play User Data policy): fresh installs see the two-choice consent dialog first.
+        // First-launch prominent disclosure BEFORE onboarding and any permission
+        // request (Play User Data policy). Shown on EVERY launch until the user
+        // affirmatively consents, so a reviewer who declined/backed out still sees it
+        // again before any accessibility permission can be requested.
         // Accept -> onboarding pager (already behind); decline/back -> enter limited
         // (onboarding marked seen; request-point gates re-show this dialog later).
-        if (!seen && !GuardianCore.isA11yDisclosureAccepted(this)) {
+        if (!GuardianCore.isA11yDisclosureAccepted(this)) {
             rootCol.post(() -> GuardianCore.showA11yDisclosure(this,
                     () -> { },
                     () -> {

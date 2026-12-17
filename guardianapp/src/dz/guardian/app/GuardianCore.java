@@ -1795,14 +1795,15 @@ public final class GuardianCore {
     public static Runnable pendingDisclosureDecline = null;
 
     // Disclosure language: explicit in-app choice (ar/fr) wins; otherwise follow the
-    // device language, including English — so reviewers on English devices read the
-    // disclosure in English. Pure function (JVM-testable).
+    // device language. English is the fallback for any unsupported device language, so
+    // a Play reviewer on e.g. Spanish/German still reads the disclosure in English
+    // (with the literal data-type names) instead of Arabic. Pure function.
     public static String disclosureLang(String prefLang, String deviceLang) {
         if ("fr".equals(prefLang)) return "fr";
         if ("ar".equals(prefLang)) return "ar";
-        if ("en".equals(deviceLang)) return "en";
+        if ("ar".equals(deviceLang)) return "ar";
         if ("fr".equals(deviceLang)) return "fr";
-        return "ar";
+        return "en";
     }
 
     // Disclosure copy, pure and JVM-testable. Index map:
