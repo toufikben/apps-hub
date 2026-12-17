@@ -49,13 +49,17 @@ test "$UI_OK" = "1"
 # Every page the reviewer can reach must open without crashing and must be closed again.
 ui_page() {
   local marker="$1" act="$2" pat="$3"
-  adb shell am start -n "dz.guardian.app/.$act" >/dev/null 2>&1 || true
+  # NEW_TASK|CLEAR_TASK: without it `am start` only brings the existing task forward,
+  # so the dump below would re-read the previous page and the gate would be meaningless.
+  adb shell am start -n "dz.guardian.app/.$act" -f 0x10008000 >/dev/null 2>&1 || true
   sleep 3
   adb shell uiautomator dump /sdcard/ui_"$marker".xml >/dev/null 2>&1 || true
   adb pull /sdcard/ui_"$marker".xml ui_"$marker".xml >/dev/null 2>&1 || true
   if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
     echo "PAGE_CRASH $marker"; adb logcat -d 2>/dev/null | grep -A8 "FATAL EXCEPTION" | head -24; exit 1
   fi
+  # Top-of-screen evidence so a WARN is diagnosable from the log alone.
+  echo "PAGE_TEXT $marker: $(grep -ao 'text="[^"]\{3,40\}"' ui_"$marker".xml 2>/dev/null | head -4 | tr '\n' ' ')"
   if grep -aq "$pat" ui_"$marker".xml; then echo "PAGE_OK $marker"; else echo "PAGE_WARN $marker"; fi
   adb shell input keyevent 4 || true
   sleep 1
