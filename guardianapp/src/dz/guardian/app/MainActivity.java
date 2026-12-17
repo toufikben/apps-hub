@@ -589,12 +589,6 @@ public class MainActivity extends Activity {
         learn.addView(bigBtn(L.t(this, "tips_btn"), true, v -> showPage(3)));
         learn.addView(bigBtn(L.t(this, "sub_btn"), false, v -> startActivity(new Intent(this, PaywallActivity.class))));
         c.addView(learn);
-
-        LinearLayout sim = card(L.t(this, "sim_title"));
-        sim.addView(bigBtn(pick("فتح الضحية الاصطناعية العادية", "Ouvrir la victime synthétique"), false, v -> startVictim("normal")));
-        sim.addView(bigBtn(pick("ضحية بشاشة حساسة", "Victime écran sensible"), false, v -> startVictim("sensitive")));
-        sim.addView(bigBtn(pick("نافذة متراكبة فوق الضحية", "Fenêtre superposée sur la victime"), false, v -> startVictim("overlay")));
-        c.addView(sim);
         return c;
     }
 
@@ -948,12 +942,6 @@ public class MainActivity extends Activity {
         navBar.setVisibility(View.VISIBLE);
         showPage(0);
         refreshStatus();
-    }
-
-    private void startVictim(String variant) {
-        Intent i = new Intent(this, VictimActivity.class);
-        i.putExtra("variant", variant);
-        startActivity(i);
     }
 
     private void refreshStatus() {

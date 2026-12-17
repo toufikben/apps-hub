@@ -38,11 +38,7 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".VictimActivity" android:exported="true" android:label="Victim synthetic (test)" />
-        <service android:name=".OverlayService" android:exported="true" />
-
-        <service
-            android:name=".GuardianA11yEvents"
+        <service android:name=".GuardianA11yEvents"
             android:label="الحارس: مراقبة فتح البنوك (أحداث فقط)"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">

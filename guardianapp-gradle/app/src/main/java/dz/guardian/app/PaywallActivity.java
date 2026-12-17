@@ -475,6 +475,7 @@ public class PaywallActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { handler.removeCallbacksAndMessages(null); } catch (Exception ignored) { }
         if (billingClient != null) billingClient.endConnection();
         super.onDestroy();
     }

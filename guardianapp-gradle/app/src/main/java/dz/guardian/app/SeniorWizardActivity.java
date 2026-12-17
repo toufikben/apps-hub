@@ -209,7 +209,9 @@ public class SeniorWizardActivity extends Activity {
         root.addView(d);
         root.addView(statusPill(stepDone(step)));
         root.addView(bigButton(actionLabel, Color.rgb(47, 127, 193), action));
-        root.addView(bigButton(step == STEPS - 1 ? pick("التالي ←", "Suivant →") : pick("التالي ←", "Suivant →"),
+        root.addView(bigButton(step == STEPS - 1
+                        ? pick("عرض الحالة النهائية ←", "Voir l'état final →")
+                        : pick("التالي ←", "Suivant →"),
                 Color.rgb(10, 95, 78), v -> { step++; showStep(); }));
         TextView skip = bigText(pick("رجوع", "Retour"), 16, true, Color.rgb(110, 120, 130));
         skip.setGravity(Gravity.CENTER);
