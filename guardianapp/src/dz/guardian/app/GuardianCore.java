@@ -84,8 +84,29 @@ public final class GuardianCore {
                 .apply();
     }
 
+    // A Play subscription can end without the app ever running: refund, chargeback,
+    // payment failure or simply the user cancelling. The purchase state lives in Play,
+    // and the only place that read it used to be PaywallActivity — so a stale
+    // `premium_store` flag kept alerts running forever for someone who no longer pays.
+    // A subscription flag older than 7 days is not trusted: BillingRefresh re-verifies
+    // it every time the app is opened, and until it does the trial/expiry rules apply.
+    private static final long PREMIUM_TRUST_MS = 7L * 24 * 60 * 60 * 1000;
+
     public static boolean isStorePremium(Context c) {
-        return prefs(c).getBoolean("premium_store", false);
+        SharedPreferences p = prefs(c);
+        return premiumTrusted(p.getBoolean("premium_store", false),
+                p.getBoolean("premium_lifetime", false),
+                p.getLong("premium_checked_at", 0),
+                System.currentTimeMillis());
+    }
+
+    // Pure decision so the expiry rule is JVM-testable (no Context, no clock inside).
+    public static boolean premiumTrusted(boolean flag, boolean lifetime, long checkedAt, long now) {
+        if (!flag) return false;
+        // Lifetime purchases never expire and are not re-checked against Play.
+        if (lifetime) return true;
+        if (checkedAt <= 0) return false;
+        return now - checkedAt < PREMIUM_TRUST_MS;
     }
 
     public static boolean isLifetimePremium(Context c) {
@@ -1503,8 +1524,7 @@ public final class GuardianCore {
 
     private static synchronized void alertInternal(Context ctx, String title, String body, String iconPkg) {
         try {
-            if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {
-                SharedPreferences p = prefs(ctx);
+            if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {                SharedPreferences p = prefs(ctx);
                 long now = System.currentTimeMillis();
                 if (now - p.getLong("trial_reminder", 0) > 24 * 60 * 60 * 1000) {
                     p.edit().putLong("trial_reminder", now).apply();

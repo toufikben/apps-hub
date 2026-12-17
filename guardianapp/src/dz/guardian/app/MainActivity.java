@@ -355,6 +355,9 @@ public class MainActivity extends Activity {
         handler.postDelayed(() -> {
             GuardianCore.registerClipboardWatch(this);
             HealthJobService.schedule(this);
+            // Re-check the Play purchase here AND only here once per app open, so a
+            // refunded subscription actually stops the paid alerts.
+            BillingRefresh.verifyAsync(this);
         }, 1500);
 
         LinearLayout rootCol = new LinearLayout(this);

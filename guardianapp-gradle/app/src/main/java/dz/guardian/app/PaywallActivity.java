@@ -465,8 +465,14 @@ public class PaywallActivity extends Activity {
                                         }
                                     }
                                 }
-                                GuardianCore.setStorePremium(this, subA || lifeActive, lifeActive, subPid);
-                                if (subA || lifeActive) {
+                                // Never downgrade on a Play error: if either purchase query
+                                // failed, the answer is unknown and the previous state stands.
+                                boolean subOk = subBillingResult.getResponseCode() == BillingClient.BillingResponseCode.OK;
+                                boolean lifeOk = lifeBillingResult.getResponseCode() == BillingClient.BillingResponseCode.OK;
+                                if (!subOk && !lifeOk) return;
+                                boolean lifetime = lifeActive || GuardianCore.isLifetimePremium(PaywallActivity.this);
+                                GuardianCore.setStorePremium(PaywallActivity.this, subA || lifetime, lifetime, subPid);
+                                if (subA || lifetime) {
                                     setStatus(pick("اشتراك المتجر نشط ✓ — شكراً لدعمك.", "Abonnement Play actif ✓ — merci de votre soutien."));
                                 }
                             });

@@ -201,6 +201,16 @@ public class LogicTest {
         check("disclosure-notif-en-names-notification-texts", notifEn.contains("Notification texts"));
         check("disclosure-pref-keys-differ", !GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_A11Y)
                 .equals(GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_NOTIF)));
+        // Paid state must be re-verified against Play: a refunded/cancelled subscriber
+        // used to keep paid alerts forever because only the paywall screen refreshed it.
+        long nowMs = 1_700_000_000_000L;
+        long dayMs = 24L * 60 * 60 * 1000;
+        check("premium-off", !GuardianCore.premiumTrusted(false, false, nowMs, nowMs));
+        check("premium-fresh-sub", GuardianCore.premiumTrusted(true, false, nowMs - dayMs, nowMs));
+        check("premium-stale-sub", !GuardianCore.premiumTrusted(true, false, nowMs - 8 * dayMs, nowMs));
+        check("premium-lifetime-never-expires", GuardianCore.premiumTrusted(true, true, nowMs - 400 * dayMs, nowMs));
+        check("premium-never-checked", !GuardianCore.premiumTrusted(true, false, 0, nowMs));
+        check("premium-lifetime-off-still-off", !GuardianCore.premiumTrusted(false, true, nowMs, nowMs));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
