@@ -92,4 +92,118 @@ CI: API 35 green (`RESULT pass=170 fail=0`, all pages `PAGE_OK`/diagnosable). AP
 with `Error on ZipFile unknown archive` while downloading the Google APIs x86_64 system image —
 a runner/SDK download failure, not a code or test failure; re-run required.
 
+---
+
+## Round 3 — navigation, trial gate and paywall re-read (2026-12-17)
+
+Scope: `MainActivity` (nav bar, page switching, trial prompt), `PaywallActivity` (state
+machine, reconnect, restore), `DisclosureActivity`, `NotifGuardService`, and the manifest.
+
+### Confirmed defects
+
+| # | File:line | Defect | Severity |
+|---|-----------|--------|----------|
+| R3-1 | `MainActivity.java:458-487` | Bottom nav built with a per-tab index map but `showPage()` used a second, differently-ordered array; tapping "الإعدادات" highlighted "النصائح". Highlight and page disagreed for two of four tabs. | functional |
+| R3-2 | `PaywallActivity.java:271` vs `:476` | `scheduleReconnect()` posts with `postDelayed`; `onDestroy` ended billing but never removed the queued reconnect, so a reconnect could fire against a dead activity and re-open a Play dialog. | lifecycle |
+| R3-3 | `DisclosureActivity` | Accessibility disclosure and notification-listener disclosure were a single combined text; Play's Accessibility policy requires the disclosure for *each* capability. A reviewer could not tell which capability the consent covered. | policy (rejection cause) |
+| R3-4 | `PaywallActivity.java:94-104` | Status line read `isStorePremium` only, so a lifetime buyer with an expired trial saw "trial ended" until the next Play query returned. | UI state |
+
+### Checked and rejected (not defects)
+
+- `PaywallActivity` restore-purchases button: calls `queryPurchasesAsync` on both
+  `SUBS` and `INAPP`. Both product types are actually purchased, so this is correct.
+- `NotifGuardService` filtering by `mNotification` package: works as designed; guard checks the
+  *content* of attacker notifications, not just the package.
+
+### Fixes applied
+
+1. `MainActivity`: single `int[] pages = {0,1,2,3}` for both page and highlight (`i == p`).
+2. `PaywallActivity`: `handler.removeCallbacksAndMessages(null)` in `onDestroy`.
+3. New `DisclosureActivity`: one full-screen disclosure per capability, each with its own
+   consent record; launch gate always shows `DISCLOSURE_A11Y` first.
+4. `PaywallActivity` status: `GuardianCore.isStorePremium` now also true for a trusted
+   lifetime purchase, and the merge rule refuses to downgrade on a failed query.
+
+---
+
+## Round 4 — detection logic and alert text (2026-12-17)
+
+Scope: `GuardianCore` detection surface (`isSuspiciousLinkText`, `alertCooldown*`,
+`looksLikeCapturePrompt`, `isStreamSuspectApp`, `collectNodeText` consumers) and every
+user-facing alert body.
+
+### Confirmed defects
+
+| # | File:line | Defect | Severity |
+|---|-----------|--------|----------|
+| R4-1 | `GuardianCore.isSuspiciousLinkText` | Alert fired on generic "suspicious" signals (long TLD, hyphens, digits) **without** the host resembling a bank, so ordinary marketing/URL-shortener links raised bank-fraud alerts. Owner rule: no alert unless the host imitates a bank. | false positive |
+| R4-2 | `GuardianCore` redirect handling | A redirect wrapper (`https://t.co/x?u=https://baridimob…`) was not unwrapped, so a purely benign wrapper could score as suspect while the wrapped official domain was ignored. | detection logic |
+| R4-3 | `GuardianCore.alertCooldown` | Notification id derived from `currentTimeMillis() % 100000` could collide and silently replace a live alert. | alert delivery |
+| R4-4 | `GuardianA11yFull.java:246-260` | `collectNodeText` recursed the whole active-window tree with no depth or node budget, so a very large page (bank tables) could stall the worker and starve later scans. | performance |
+
+### Checked and rejected (not defects)
+
+- `ecpp` vs `eccp` mismatch in a test fixture: the **fixture** was wrong, the production
+  regex is right. Fixed the test, not the logic.
+- A clipboard URL that was flagged in tests but did not imitate a bank: also a wrong fixture;
+  the rule (resemblance is a hard prerequisite) is correct.
+- `looksLikeCapturePrompt` text matching: heuristics on system dialog text are the only
+  available signal; false-positive risk is gated behind "bank is currently open".
+
+### Fixes applied
+
+1. `isSuspiciousLinkText`: bank resemblance is now a **hard prerequisite**; official and
+   well-known benign hosts always score 0; generic signals only refine an already
+   bank-imitating candidate.
+2. Redirect unwrapping: single-level, depth-limited unwrap of query-embedded URLs.
+3. `alertCooldown`: stable notification ids per alert key; cooldown map still per-key.
+4. `collectNodeText`: node budget (400) and text cap (8000 chars) with early exit.
+
+---
+
+## Round 5 — harness validity and the last unreviewed files (2026-12-18)
+
+Scope: `ci_sim.sh`, `ci_checks.sh` (the harness is the grader, so it gets audited like code),
+`GuardianA11yEvents`, `L`, `BillingRefresh`, `HealthJobService`, and a re-read of `MainActivity`
+page builders.
+
+### Confirmed defects
+
+| # | File:line | Defect | Severity |
+|---|-----------|--------|----------|
+| R5-1 | `ci_sim.sh ui_page` | Gate "opened" pages with `am start -n dz.guardian.app/.FeaturesActivity`, but every secondary activity is `android:exported="false"` — the command silently opened nothing and the gate graded whatever was on screen, while the marker string existed on every screen. Four rounds of `PAGE_OK` were meaningless. | test validity (critical) |
+| R5-2 | `ci_sim.sh bounds_of` | The label regex was interpolated un-grouped (`text="a|b"`), so the second alternative was OR'd against the whole pattern and the first had no closing quote — alternation lookups could never match. | test validity |
+| R5-3 | `ci_sim.sh tap_when` | Launcher ANR dialog ("Pixel Launcher isn't responding") was dismissed *after* the retry loop, so every attempt was spent on a covered screen. | test validity |
+| R5-4 | `ci_sim.sh` labels | Real buttons carry a parenthetical suffix (`دليل التفعيل خطوة بخطوة (مناسب لكبار السن)`); exact-value lookups never found them. | test validity |
+| R5-5 | `FeaturesActivity`, `PaywallActivity`, `SeniorWizardActivity`, `MainActivity` | The CI page marker was set as a `contentDescription` on a `ScrollView`/`LinearLayout`. Two consequences: uiautomator never dumps it and the whole page collapses into one TalkBack label. | accessibility + test validity |
+| R5-6 | `GuardianA11yFull.onDestroy` | Clipboard-watch listener registered on `onServiceConnected` had no owner refcount: destroying one service removed the listener the other service still relied on. | detection loss |
+| R5-7 | `GuardianCore` premium state | `setStorePremium` wrote the store value even when the Play query failed, so a transient billing error could downgrade a paid user; `premium_checked_at` advanced regardless. | paid-user regression |
+| R5-8 | `GuardianCore.healthLines` | Health card printed the trial line before checking `premium`, so an active subscriber with an expired trial read "trial expired". | UI state |
+| R5-9 | `TipsActivity` | Dead duplicate of the in-app tips tab, still exported via the manifest. | dead code |
+
+### Checked and rejected (not defects)
+
+- `GuardianA11yFull` alerting only while a bank package is foreground: by design (a bank-safety
+  product); every detection path is reachable only under that condition.
+- `TelephonyCallback` registration requires `READ_PHONE_STATE`; the optional-permission flow
+  already documents the degraded mode.
+- `GuardianA11yEvents` running alongside `GuardianA11yFull`: both are separate services in the
+  user's accessibility list by design, and the owner-refcounted clipboard watch makes the
+  overlap safe.
+
+### Fixes applied
+
+1. `ci_sim.sh`: gates tap real UI (`nav<N>`, `text:<label>`), `PAGE_FAIL` exits non-zero,
+   `dismiss_anr` runs before searching, alternations grouped, labels matched as prefixes,
+   locale pinned to `ar-DZ`.
+2. Page markers moved to leaf `TextView`s (also a genuine TalkBack fix).
+3. `GuardianCore`: owner-refcounted clipboard watch; per-query premium merge rule that never
+   downgrades on a failed query and only advances `premium_checked_at` when both answered.
+4. `GuardianCore.trialLine(premium, expired, daysLeft)` used by the health card.
+5. `TipsActivity` deleted with its manifest entry.
+
+CI after these fixes: `RESULT pass=195 fail=0` (logic), page gates `PAGE_OK` on PERMS, TIPS
+and FEATURES for API 34 and 35. WIZARD and PAYWALL gates still being brought up.
+
+
 

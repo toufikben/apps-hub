@@ -173,7 +173,10 @@ ui_page() {
   IFS=';' read -r -a _list <<< "$steps"
   for step in "${_list[@]}"; do
     case "$step" in
-      nav*) tap_when "content-desc=\"GuardPayNav${step#nav}\"" 1 || true ;;
+      # Nav taps get retries too: with a single attempt, a launcher ANR dialog that appears
+      # between the force-stop and the tap covered the nav bar and the gate failed before it
+      # ever looked again (API 34 died exactly there while API 35 passed).
+      nav*) tap_when "content-desc=\"GuardPayNav${step#nav}\"" 3 || true ;;
       # The label is matched as a PREFIX, not an exact value: real button text carries a
       # parenthetical suffix ("دليل التفعيل خطوة بخطوة (مناسب لكبار السن)"), and requiring the
       # closing quote immediately after the label made that button unfindable.
