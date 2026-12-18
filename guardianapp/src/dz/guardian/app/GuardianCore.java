@@ -2515,7 +2515,10 @@ public final class GuardianCore {
             ClipData clip = cm.getPrimaryClip();
             if (clip == null || clip.getItemCount() == 0) return null;
             CharSequence cs = clip.getItemAt(0).coerceToText(ctx);
-            if (cs == null) return null;
+            // An item we cannot convert to text is NOT an empty clipboard. Returning null here
+            // told the user "no dangerous pattern" about content the app never read - the same
+            // false reassurance the CLIP_UNREADABLE branch exists to prevent.
+            if (cs == null) { Log.i("GuardianClip", "ondemand item not readable as text"); return CLIP_UNREADABLE; }
             String kind = clipboardRiskKind(cs.toString());
             Log.i("GuardianClip", "ondemand kind=" + kind);
             if (kind != null) alertClipboardRisk(ctx, kind);

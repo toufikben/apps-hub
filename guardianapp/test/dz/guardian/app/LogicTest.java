@@ -324,6 +324,8 @@ public class LogicTest {
         check("clip-unreadable-fr", GuardianCore.clipboardVerdict(GuardianCore.CLIP_UNREADABLE, true).contains("impossible"));
         check("clip-clean-ar", GuardianCore.clipboardVerdict(null, false).contains("لا نمط خطير"));
         check("clip-clean-not-unreadable", !GuardianCore.clipboardVerdict(null, false).contains("تعذّرت"));
+        check("clip-unreadable-distinct", !GuardianCore.clipboardVerdict(GuardianCore.CLIP_UNREADABLE, false)
+                .equals(GuardianCore.clipboardVerdict(null, false)));
         check("clip-risk-ar", GuardianCore.clipboardVerdict("http_link", false).contains("تنبيه"));
         check("clip-risk-fr", GuardianCore.clipboardVerdict("http_link", true).contains("Alerte"));
         // The bank-open sentence must describe what was actually detected: three stamps used
