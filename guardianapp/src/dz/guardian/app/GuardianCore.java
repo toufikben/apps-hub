@@ -1846,11 +1846,20 @@ public final class GuardianCore {
         return cap;
     }
 
+    // Latin brand tokens must be WHOLE words on the app label, for the same reason they are
+    // whole words on a host: "MyBaridiMobBackup" is worth a look, but a label that merely
+    // carries the letters is not. The Arabic side is stricter still — "بريدي" ("my mail") and
+    // "الذهبية" ("the golden") are ordinary words, so a mail or loyalty app was accused of
+    // copying the bank. Only the full bank phrases count.
+    private static final java.util.regex.Pattern BANK_LABEL_TOKEN_RE = java.util.regex.Pattern.compile(
+            "(?:^|[^a-z])(baridimob|edahabia|eccp)(?:[^a-z]|$)");
+
     public static boolean isBankLabelMimic(String labelLower, String pkg) {
         if (pkg == null || labelLower == null || isBank(pkg)) return false;
         String l = normalizeConfusables(labelLower.toLowerCase(java.util.Locale.ROOT));
-        if (l.contains("baridimob") || l.contains("بريدي")
-                || l.contains("eccp") || l.contains("الذهبية") || l.contains("edahabia")) return true;
+        if (BANK_LABEL_TOKEN_RE.matcher(l).find()) return true;
+        if (l.contains("بريدي موب") || l.contains("البطاقة الذهبية")
+                || l.contains("بريد الجزائر")) return true;
         // Fuzzy: spacing tricks ("Baridi Mob") and one-letter variants ("Baridim0b" normalized above).
         String slug = l.replaceAll("[^a-z0-9\u0600-\u06FF]+", " ");
         String joined = slug.replace(" ", "");

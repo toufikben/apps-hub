@@ -92,6 +92,14 @@ public class LogicTest {
         check("mimic-label-ar", GuardianCore.isBankLabelMimic("بريدي موب الجديد", "com.example.x"));
         check("mimic-label-official", !GuardianCore.isBankLabelMimic("BaridiMob", GuardianCore.PKG_BARIDIMOB));
         check("mimic-label-benign", !GuardianCore.isBankLabelMimic("WhatsApp", "com.whatsapp"));
+        // A label must NAME the bank. Substrings of ordinary words (accept, mail) are not
+        // an imitation, and the two common Arabic words no longer accuse a mail or loyalty app.
+        check("mimic-label-substring-no", !GuardianCore.isBankLabelMimic("Accept Pro", "com.example.accept"));
+        check("mimic-label-ar-common-no", !GuardianCore.isBankLabelMimic("بريدي", "com.example.mail"));
+        check("mimic-label-ar-gold-no", !GuardianCore.isBankLabelMimic("الذهبية", "com.example.gold"));
+        check("mimic-label-ar-full-yes", GuardianCore.isBankLabelMimic("بريدي موب", "com.example.f"));
+        check("mimic-label-null", !GuardianCore.isBankLabelMimic(null, "com.example.f"));
+        check("mimic-label-null-pkg", !GuardianCore.isBankLabelMimic("BaridiMob", null));
         check("fakebank-notif-yes", GuardianCore.isFakeBankNotification(false, false, "baridimob", "تم إيقاف حسابك تحقق الآن"));
         check("fakebank-notif-trusted", !GuardianCore.isFakeBankNotification(true, false, "baridimob", "تم إيقاف حسابك تحقق الآن"));
         check("fakebank-notif-benign", !GuardianCore.isFakeBankNotification(false, false, "بريدي موب", "وصلتك حوالة جديدة"));
