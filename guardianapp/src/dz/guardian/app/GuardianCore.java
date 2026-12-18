@@ -957,7 +957,7 @@ public final class GuardianCore {
         if (pkg == null) return false;
         boolean system = isSystemApp(c, pkg);
         if (system) return true;
-        String prefixed = pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+        boolean prefixed = pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
                 || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
                 || pkg.startsWith("com.coloros.");
         if (!prefixed) return false;
