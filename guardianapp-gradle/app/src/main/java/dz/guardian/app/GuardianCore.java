@@ -1922,13 +1922,23 @@ public final class GuardianCore {
     // while notification titles are passed next, so every call site was silently
     // comparing a title against `true`. The signature is now (…, isMessageCategory,
     // titleLower, textLower) with the boolean never adjacent to a String.
+    // Brand matching on the TITLE: latin brand tokens must be whole words, so an ordinary
+    // notification that merely contains the letters (an English or French word, a product
+    // code) cannot be accused of impersonating the bank. The multi-word Arabic names are
+    // unambiguous and stay plain matches.
+    private static final java.util.regex.Pattern BANK_BRAND_TITLE_RE = java.util.regex.Pattern.compile(
+            "(?:^|[^a-z])(baridimob|eccp|ccp)(?:[^a-z]|$)");
+
+    public static boolean titleNamesBank(String titleLower) {
+        if (titleLower == null) return false;
+        if (BANK_BRAND_TITLE_RE.matcher(titleLower).find()) return true;
+        return titleLower.contains("بريدي موب") || titleLower.contains("البطاقة الذهبية");
+    }
+
     public static boolean isFakeBankNotification(boolean trustedSender, boolean isMessageCategory,
                                                  String titleLower, String textLower) {
         if (trustedSender || isMessageCategory || titleLower == null) return false;
-        boolean titleBank = titleLower.contains("baridimob") || titleLower.contains("بريدي موب")
-                || titleLower.contains("eccp") || titleLower.contains("البطاقة الذهبية")
-                || titleLower.contains("ccp");
-        if (!titleBank) return false;
+        if (!titleNamesBank(titleLower)) return false;
         String combined = titleLower + " " + (textLower == null ? "" : textLower);
         for (String u : FAKE_BANK_URGENCY) {
             if (combined.contains(u)) return true;

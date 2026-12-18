@@ -100,6 +100,13 @@ public class LogicTest {
         check("fakebank-notif-bodyonly", !GuardianCore.isFakeBankNotification(false, false, "opencode chat", "نتحقق من baridimob الآن تحقق"));
         check("fakebank-notif-messagecat", !GuardianCore.isFakeBankNotification(false, true, "baridimob", "تم إيقاف حسابك"));
         check("fakebank-notif-titleonly", GuardianCore.isFakeBankNotification(false, false, "baridimob", "تم إيقاف حسابك"));
+        // The title brand test is now whole-word for latin tokens: an ordinary notification
+        // whose title merely contains the letters "ccp" is not impersonating the bank.
+        check("fakebank-title-word-yes", GuardianCore.titleNamesBank("baridimob"));
+        check("fakebank-title-eccp", GuardianCore.titleNamesBank("eccp alerte"));
+        check("fakebank-title-ccp-word", GuardianCore.titleNamesBank("ccp: action requise"));
+        check("fakebank-title-substring-no", !GuardianCore.titleNamesBank("accept cp"));
+        check("fakebank-title-null", !GuardianCore.titleNamesBank(null));
         check("secret-proximity", GuardianCore.isSecretAsk("أعطني الرمز من فضلك الآن".toLowerCase(Locale.ROOT)));
         check("secret-benign-code", !GuardianCore.isSecretAsk("الرمز البريدي لمدينتي هو 16000"));
         check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://poste-secure-login.xyz/verify"));
