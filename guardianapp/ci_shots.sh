@@ -66,7 +66,8 @@ shot "04_wizard"
 adb shell input keyevent 4 || true
 sleep 2
 
-# Tips via bottom nav (3rd button opens TipsActivity).
+# Tips via the bottom nav (last tab switches to the in-app tips page; the standalone
+# TipsActivity was deleted in round 5e because nothing could reach it any more).
 tap_frac 62 96
 sleep 3
 shot "03_tips"
