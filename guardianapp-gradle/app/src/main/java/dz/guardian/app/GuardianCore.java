@@ -920,14 +920,17 @@ public final class GuardianCore {
         KNOWN_IME.add("com.google.android.inputmethod.pinyin");
     }
 
+    // Exact identities only. The keyboard is the seat that sees every keystroke typed into
+    // the bank, so an open prefix such as com.google.android.inputmethod. is not proof:
+    // a Play listing can publish com.google.android.inputmethod.anything and be excused
+    // from the alarm by its name alone. Unknown keyboards are not accused either - the
+    // Context overload accepts one that Play installed with a clean permission profile.
     public static boolean isKnownImePackage(String pkg) {
         if (pkg == null) return false;
         String p = pkg;
         int s = p.indexOf('/');
         if (s > 0) p = p.substring(0, s);
-        return KNOWN_IME.contains(p)
-                || p.startsWith("com.google.android.inputmethod")
-                || p.startsWith("com.android.inputmethod.");
+        return KNOWN_IME.contains(p);
     }
 
     public static boolean isSystemApp(Context c, String pkg) {

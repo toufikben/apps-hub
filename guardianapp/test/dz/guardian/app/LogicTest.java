@@ -48,6 +48,8 @@ public class LogicTest {
         check("ime-null", !GuardianCore.isKnownImePackage(null));
         check("ime-aosp", GuardianCore.isKnownImePackage("com.android.inputmethod.latin"));
         check("ime-samsung-evil-prefix", !GuardianCore.isKnownImePackage("com.samsung.evil.keyboard"));
+        check("ime-google-prefix-spoof", !GuardianCore.isKnownImePackage("com.google.android.inputmethod.anything"));
+        check("ime-aosp-prefix-spoof", !GuardianCore.isKnownImePackage("com.android.inputmethod.evil"));
         check("trial-fresh", !GuardianCore.trialExpired(0, 99999999999L));
         check("trial-day5", !GuardianCore.trialExpired(1000000L, 1000000L + 5L * 24 * 3600 * 1000));
         check("trial-day11", GuardianCore.trialExpired(1000000L, 1000000L + 11L * 24 * 3600 * 1000));
