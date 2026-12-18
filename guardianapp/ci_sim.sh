@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Guardian emulator simulation (run from repo root). Lines are kept in a file
 # because the emulator-runner executes each `script:` line separately.
+# NOTE: this script runs with `set -e` OFF by design (a failed tap must not kill the run),
+# so every assertion below exits non-zero explicitly instead of relying on errexit.
 adb wait-for-device
+# Pin the locale: every label this script taps is Arabic or French, and the app falls back
+# to the device language. A leftover EN locale (or the emulator's default) would make all
+# Arabic text lookups miss. Set before install so the first launch already renders AR.
+adb shell settings put system system_locales ar-DZ || true
+adb shell setprop persist.sys.locale ar-DZ || true
 sleep 10
 adb shell input keyevent 82 || true
 adb shell settings put global window_animation_scale 0 || true
@@ -83,9 +90,12 @@ ui_dump() {
 }
 
 # Center point of the first node matching a regex fragment, or non-zero if absent.
+# The fragment is used as a grep PATTERN, so an alternation must come in grouped by the
+# caller: `text="(a|b)"`, not `text="a|b"` — ungrouped, the second branch is OR'd against
+# the whole line pattern and the first branch has no closing quote, so nothing ever matched.
 bounds_of() {
   local b
-  b=$(grep -aoE "<node[^>]*$2[^>]*>" "$1" | head -1 \
+  b=$(grep -aoE "<node[^>]*($2)[^>]*>" "$1" | sed -n "${3:-1}p" \
       | grep -ao 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 \
       | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
   [ -z "$b" ] && return 1
@@ -96,10 +106,19 @@ bounds_of() {
 # Tap the first node matching a fragment, scrolling down between attempts. A scroll is
 # needed because these entry points sit below the fold on the dashboard.
 tap_when() {
-  local pat="$1" tries="${2:-1}" i xy
+  local pat="$1" tries="${2:-1}" occ="${3:-1}" i xy
   for i in $(seq 1 "$tries"); do
     ui_dump nav.xml
-    if xy=$(bounds_of nav.xml "$pat"); then
+    # A launcher/system ANR dialog covers the app and makes every tap miss. Clear it
+    # FIRST, before deciding the target is absent — dismissing it after the loop (the
+    # earlier order) meant all attempts were spent on a covered screen.
+    if grep -aq "isn&#39;t responding\|ne répond pas" nav.xml; then
+      echo "ANR_COVERED tap"
+      dismiss_anr nav.xml
+      sleep 3
+      continue
+    fi
+    if xy=$(bounds_of nav.xml "$pat" "$occ"); then
       echo "TAP_$pat $xy"
       set -- $xy
       adb shell input tap "$1" "$2" || true
@@ -155,7 +174,8 @@ ui_page() {
   for step in "${_list[@]}"; do
     case "$step" in
       nav*) tap_when "content-desc=\"GuardPayNav${step#nav}\"" 1 || true ;;
-      text:*) tap_when "text=\"${step#text:}" 8 || true ;;
+      text:*) tap_when "text=\"(${step#text:})\"" 8 || true ;;
+      text2:*) tap_when "text=\"(${step#text2:})\"" 8 2 || true ;;
     esac
   done
   sleep 2
@@ -189,11 +209,14 @@ ui_page PERMS   "nav1"                                            "GuardPayPerms
 # Tips marker is the page's first section heading, not "نصائح ذهبية" (that section is
 # further down and off-screen, so it never appears in the dump until you scroll).
 ui_page TIPS    "nav3"                                "كيف يسرقون|Comment volent"
-# Each entry point is tapped from the page it actually lives on: the features card sits on
-# the SETTINGS tab (nav2), not the dashboard, so leaving out the nav step always missed it.
+# Each entry point is tapped from the page it actually lives on: the features and
+# subscription cards sit on the SETTINGS tab (nav2), not the dashboard, so leaving out the
+# nav step always missed them. Alternations are grouped by ui_page so the quote closes.
 ui_page FEATURES "nav2;text:عرض كل الميزات|Voir toutes les fonctionnalit"  "GuardPayFeatures"
 ui_page WIZARD  "nav1;text:دليل التفعيل|Guide pas à pas"           "GuardPayWizard"
-ui_page PAYWALL "nav2;text:اختر خطتك|اشتراك|Abonnement"            "GuardPayPaywall"
+# The subscription card's title and its button carry the SAME label, so the header is the
+# first match and the tappable button is the second (text2).
+ui_page PAYWALL "nav2;text2:الاشتراك والتجربة المجانية|Abonnement et essai" "GuardPayPaywall"
 
 adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
 sleep 3
