@@ -177,6 +177,10 @@ public class LogicTest {
         check("adbports-anyport", GuardianCore.parseAdbListenPorts("   1: 00000000000000000000000001000000:9C40 00000000000000000000000000000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 22222 1 0000000000000000 100 0 0 10 0").contains(40000));
         check("adbports-ignore-others", GuardianCore.parseAdbListenPorts("   2: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000 10099        0 33333 1 0000000000000000 100 0 0 10 0\n   3: 0100007F:15B3 00000000:0000 01 00000000:00000000 00:00000000 00000000  2000        0 44444 1 0000000000000000 100 0 0 10 0").isEmpty());
         check("adbports-null", GuardianCore.parseAdbListenPorts(null).isEmpty());
+        check("adbport-5555-own-alert", !GuardianCore.adbPortNeedsOwnAlert(5555));
+        check("adbport-other-alert", GuardianCore.adbPortNeedsOwnAlert(4444));
+        check("adbport-40000-alert", GuardianCore.adbPortNeedsOwnAlert(40000));
+        check("adbport-0-alert", GuardianCore.adbPortNeedsOwnAlert(0));
         check("nfc-relay-ar", GuardianCore.looksLikeNfcRelayPrompt("ضع البطاقة الذهبية قرب الهاتف"));
         check("nfc-relay-en", GuardianCore.looksLikeNfcRelayPrompt("hold your card near your phone"));
         check("nfc-benign", !GuardianCore.looksLikeNfcRelayPrompt("بطاقتك الذهبية جاهزة في البنك"));

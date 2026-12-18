@@ -627,6 +627,15 @@ public final class GuardianCore {
         return parseAdbListenPorts(sb.toString());
     }
 
+    // One event must not arrive as two notifications. Port 5555 has its own richer alert
+    // (it names the TZRat tunnel), and the generic "a new debugging port is listening"
+    // alert used to fire for it as well - so a single activation produced two warnings and
+    // the second one re-listed the very port the first had already explained. Only ports
+    // without a dedicated alert need the generic one.
+    public static boolean adbPortNeedsOwnAlert(int port) {
+        return port != 5555;
+    }
+
     // A browser is recognised by IDENTITY, not by a substring of its package name. The old
     // `p.contains("browser")` excused any package that merely carried the word, so
     // com.evil.browser was struck off the link-hijack witness list by its own name. The
@@ -1649,7 +1658,11 @@ public final class GuardianCore {
                 java.util.List<Integer> freshPorts = new ArrayList<>();
                 for (String s : portsNow) {
                     if (!prevPortsSet.contains(s)) {
-                        try { freshPorts.add(Integer.parseInt(s.substring(1))); } catch (Exception ignored) { }
+                        try {
+                            int fp = Integer.parseInt(s.substring(1));
+                            // 5555 already has its own dedicated alert below/above.
+                            if (adbPortNeedsOwnAlert(fp)) freshPorts.add(fp);
+                        } catch (Exception ignored) { }
                     }
                 }
                 if (!freshPorts.isEmpty()) {
