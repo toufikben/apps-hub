@@ -979,6 +979,17 @@ public final class GuardianCore {
         return KNOWN_IME.contains(p);
     }
 
+    // An unreadable keyboard setting is not an unknown keyboard. currentImePackage() returns
+    // null when the secure setting cannot be read (restricted profile, OEM quirks), and the
+    // bank-open check passed that null straight to isKnownImePackage, which is false for null
+    // - so the app accused "a keyboard we do not recognise" and printed an empty name, on a
+    // device whose keyboard it simply could not see. Alert only on a package that was read.
+    public static boolean shouldAlertUnknownIme(String imePkg, boolean knownIme) {
+        if (imePkg == null) return false;
+        if (imePkg.trim().isEmpty()) return false;
+        return !knownIme;
+    }
+
     public static boolean isSystemApp(Context c, String pkg) {
         if (c == null || pkg == null) return false;
         String p = pkg;

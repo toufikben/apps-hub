@@ -50,6 +50,11 @@ public class LogicTest {
         check("ime-samsung-evil-prefix", !GuardianCore.isKnownImePackage("com.samsung.evil.keyboard"));
         check("ime-google-prefix-spoof", !GuardianCore.isKnownImePackage("com.google.android.inputmethod.anything"));
         check("ime-aosp-prefix-spoof", !GuardianCore.isKnownImePackage("com.android.inputmethod.evil"));
+        check("ime-unreadable-no-alert", !GuardianCore.shouldAlertUnknownIme(null, false));
+        check("ime-empty-no-alert", !GuardianCore.shouldAlertUnknownIme("", false));
+        check("ime-blank-no-alert", !GuardianCore.shouldAlertUnknownIme("   ", false));
+        check("ime-unknown-alerts", GuardianCore.shouldAlertUnknownIme("com.evil.keyboard", false));
+        check("ime-known-no-alert", !GuardianCore.shouldAlertUnknownIme("com.google.android.inputmethod.latin", true));
         check("trial-fresh", !GuardianCore.trialExpired(0, 99999999999L));
         check("trial-day5", !GuardianCore.trialExpired(1000000L, 1000000L + 5L * 24 * 3600 * 1000));
         check("trial-day11", GuardianCore.trialExpired(1000000L, 1000000L + 11L * 24 * 3600 * 1000));
