@@ -154,7 +154,7 @@ ui_page() {
   IFS=';' read -r -a _list <<< "$steps"
   for step in "${_list[@]}"; do
     case "$step" in
-      nav*) tap_when _ "content-desc=\"GuardPayNav${step#nav}\"" 1 || true ;;
+      nav*) tap_when "content-desc=\"GuardPayNav${step#nav}\"" 1 || true ;;
       text:*) tap_when "text=\"${step#text:}" 8 || true ;;
     esac
   done
@@ -167,7 +167,7 @@ ui_page() {
   echo "PAGE_TEXT $marker: $(grep -ao 'text="[^"]\{3,40\}"' ui_"$marker".xml 2>/dev/null | head -4 | tr '\n' ' ')"
   # A page gate must be able to FAIL the job. `PAGE_WARN` only warned, which is how dead
   # pages survived four rounds. Strong, locale-independent markers + a hard exit.
-  if grep -aq "$pat" ui_"$marker".xml; then
+  if grep -aEq "$pat" ui_"$marker".xml; then
     echo "PAGE_OK $marker"
   else
     echo "PAGE_FAIL $marker (marker: $pat)"
@@ -176,11 +176,11 @@ ui_page() {
   adb shell input keyevent 4 || true
   sleep 1
 }
-ui_page PERMS   "nav1"                                                                   "GuardPayPermsPage"
-ui_page TIPS    "nav3"                                                                   "GuardPayTipsPage"
-ui_page FEATURES "text:(عرض كل الميزات|Voir toutes les fonctionnalités)"                   "GuardPayFeatures"
-ui_page WIZARD  "nav1;text:دليل التفعيل خطوة بخطوة|Guide pas à pas"                       "GuardPayWizard"
-ui_page PAYWALL "text:(الاشتراك والتجربة المجانية|Abonnement et essai gratuit)"           "GuardPayPaywall"
+ui_page PERMS   "nav1"                                            "GuardPayPermsPage"
+ui_page TIPS    "nav3"                                            "نصائح ذهبية|Conseils d&#39;or|Golden rules"
+ui_page FEATURES "text:عرض كل الميزات|Voir toutes les fonctionnalit"  "GuardPayFeatures"
+ui_page WIZARD  "nav1;text:دليل التفعيل|Guide pas à pas"           "GuardPayWizard"
+ui_page PAYWALL "text:الاشتراك والتجربة المجانية|Abonnement et essai" "GuardPayPaywall"
 
 adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
 sleep 3

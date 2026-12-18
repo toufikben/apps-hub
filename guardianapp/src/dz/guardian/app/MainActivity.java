@@ -646,7 +646,6 @@ public class MainActivity extends Activity {
 
     private LinearLayout buildTipsPage() {
         LinearLayout c = pageBox();
-        c.setContentDescription("GuardPayTipsPage");
         if (L.isFr(this)) {
             tipsSection(c, "Comment volent-ils votre argent ?",
                     "1) Usurpation + code OTP : un faux employé demande le code, change votre numéro enregistré et transfère vos fonds CCP. Cas algérien documenté : 740 victimes.\n\n"
@@ -725,8 +724,12 @@ public class MainActivity extends Activity {
 
     private LinearLayout buildPermsPage() {
         LinearLayout c = pageBox();
-        c.setContentDescription("GuardPayPermsPage");
-        c.addView(txt(L.t(this, "perm_title"), 20, TEXT, true));
+        TextView title = txt(L.t(this, "perm_title"), 20, TEXT, true);
+        // Marker lives on a real child, not on the page box: the lazily built pages are
+        // moved into their slot with moveChildren(), which moves children and drops the
+        // container's own content description.
+        title.setContentDescription("GuardPayPermsPage");
+        c.addView(title);
         TextView intro = txt(L.t(this, "perm_intro"), 14, SUB, false);
         intro.setPadding(0, dp(8), 0, dp(12));
         c.addView(intro);
