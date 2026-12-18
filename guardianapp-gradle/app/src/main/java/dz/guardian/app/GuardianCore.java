@@ -2469,7 +2469,11 @@ public final class GuardianCore {
         }
         boolean nlsOn = nlsList != null && nlsList.contains(ctx.getPackageName());
         lines.add("فحص روابط ورسائل الإشعارات: " + (nlsOn ? "مفعّل" : "غير مفعّل — فعّله من إعدادات الإشعارات"));
-        boolean notif = ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        // POST_NOTIFICATIONS only exists from API 33; calling checkSelfPermission with that
+        // name on API 26-32 always returns DENIED, so the health card told users on older
+        // phones that alerts were blocked when nothing was blocked.
+        boolean notif = Build.VERSION.SDK_INT < 33
+                || ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         lines.add("إذن عرض التنبيهات: " + (notif ? "ممنوح" : "غير ممنوح — التنبيهات قد لا تظهر"));
         try {
             android.os.PowerManager pm2 = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);

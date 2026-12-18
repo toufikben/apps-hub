@@ -775,7 +775,8 @@ public class MainActivity extends Activity {
                         "Ouvrez les réglages du listener et activez le Gardien."),
                 GuardianCore.isNlsListed(this) ? L.t(this, "listed_on") : L.t(this, "listed_off"), GuardianCore.isNlsListed(this), L.t(this, "open_settings"),
                 v -> GuardianCore.showNotifDisclosure(this, () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)), null)));
-        boolean notifOk = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        boolean notifOk = Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         permsBox.addView(permCard(
                 pick("عرض التنبيهات على الشاشة", "Affichage des alertes à l'écran"),
                 pick("التنبيهات لا تصل إن لم يُمنح إذن الإشعارات.", "Les alertes n'arrivent pas sans cette permission."),
@@ -955,7 +956,8 @@ public class MainActivity extends Activity {
         boolean ev = listedContains("GuardianA11yEvents");
         boolean full = listedContains("GuardianA11yFull");
         boolean nls = GuardianCore.isNlsListed(this);
-        boolean notif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        boolean notif = Build.VERSION.SDK_INT < 33
+                || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
         boolean phone = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
         boolean batt = GuardianCore.isIgnoringBattery(this);
         String patch = Build.VERSION.SECURITY_PATCH == null ? "" : Build.VERSION.SECURITY_PATCH;
@@ -1016,9 +1018,18 @@ public class MainActivity extends Activity {
 
     private boolean isDangerLine(String l) {
         if (l.contains("لا شيء")) return false;
+        // Localized danger wording, so a French device gets the same attention section as
+        // an Arabic one. Before this, only the Arabic phrases were recognised, so every
+        // line of a French audit — including "à revoir", "supprimez-la" and the proxy
+        // warning — was filed under "other details" and never reached "points d'attention".
         return l.contains("تحذير") || l.contains("يقلّد") || l.contains("غير معروفة")
                 || l.contains("غير معروف") || l.contains("احذفها") || l.contains("REBOOT")
-                || l.contains("مشبوه") || l.contains("راجعها") || l.contains("احذفه");
+                || l.contains("مشبوه") || l.contains("راجعها") || l.contains("احذفه")
+                || l.contains("à revoir") || l.contains("à examiner")
+                || l.contains("supprimez") || l.contains("supprimer")
+                || l.contains("suspect") || l.contains("imité") || l.contains("imitée")
+                || l.contains("inconnu") || l.contains("inconnue")
+                || l.contains("Vérifiez") || l.contains("danger");
     }
 
     private void renderAudit(List<String> lines) {
