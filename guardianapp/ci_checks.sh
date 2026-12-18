@@ -236,12 +236,27 @@ for pat in "بروكسي النظام العام" "تبدأ تلقائياً ع�
 done
 
 # --- S7: tips UI content (separated tips + weekly restart tip) ---
-adb shell input tap 672 2304 || true
-sleep 3
-adb shell uiautomator dump /sdcard/ui_chk.xml >/dev/null 2>&1 || true
-adb pull /sdcard/ui_chk.xml ui_chk.xml >/dev/null 2>&1 || true
+# Opened by nav tag, not by a hard-coded pixel: the old tap targeted "دليل التفعيل" (tab 1)
+# by coordinate, then asserted tip text that only exists on tab 3, so this check could not
+# pass on any device. The restart tip is item 11 of the golden list, well below the fold, so
+# scroll to the end before asserting it instead of assuming it is in the first viewport.
+adb shell input swipe 540 1500 540 700 300 || true
+sleep 1
+tap_text "GuardPayNav3" || true
+sleep 4
+dump_ui() {
+  adb shell uiautomator dump /sdcard/ui_chk.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/ui_chk.xml ui_chk.xml >/dev/null 2>&1 || true
+}
+dump_ui
 if grep -aq "نصائح ذهبية" ui_chk.xml; then echo "TIPS_UI OK golden"; else echo "TIPS_UI WARN golden missing"; fi
-if grep -aq "إعادة تشغيل هاتفك" ui_chk.xml; then echo "TIPS_UI OK restart tip"; else echo "TIPS_UI WARN restart tip not in first viewport (may need scroll)"; fi
+for _i in 1 2 3 4 5 6 7 8; do
+  if grep -aq "أعد تشغيل هاتفك" ui_chk.xml; then break; fi
+  adb shell input swipe 540 1700 540 500 250 || true
+  sleep 1
+  dump_ui
+done
+if grep -aq "أعد تشغيل هاتفك" ui_chk.xml; then echo "TIPS_UI OK restart tip"; else echo "TIPS_UI WARN restart tip missing after scroll"; fi
 
 # --- S8: clipboard soft check (platform may block background reads) ---
 CLIP_BEFORE=$(guardian_alerts)

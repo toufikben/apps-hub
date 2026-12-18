@@ -76,6 +76,9 @@
         <receiver android:name=".InstallWatchReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <!-- Removals invalidate the per-package verdict caches; without this a
+                     reinstalled app kept its stale "not recent" verdict. -->
+                <action android:name="android.intent.action.PACKAGE_REMOVED" />
                 <data android:scheme="package" />
             </intent-filter>
         </receiver>
@@ -87,7 +90,6 @@
         </receiver>
 
         <activity android:name=".DisclosureActivity" android:exported="false" android:label="موافقتك مطلوبة قبل التفعيل" />
-        <activity android:name=".TipsActivity" android:exported="false" android:label="نصائح الحماية" />
         <activity android:name=".FeaturesActivity" android:exported="false" android:label="كل ميزات الحارس" />
         <activity android:name=".SeniorWizardActivity" android:exported="false" android:label="دليل التفعيل خطوة بخطوة" />
         <activity android:name=".PaywallActivity" android:exported="false" android:label="الاشتراك" />

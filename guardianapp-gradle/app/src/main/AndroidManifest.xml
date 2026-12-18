@@ -76,6 +76,9 @@
         <receiver android:name=".InstallWatchReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <!-- Removals invalidate the per-package verdict caches; without this a
+                     reinstalled app kept its stale "not recent" verdict. -->
+                <action android:name="android.intent.action.PACKAGE_REMOVED" />
                 <data android:scheme="package" />
             </intent-filter>
         </receiver>

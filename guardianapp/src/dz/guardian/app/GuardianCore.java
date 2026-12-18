@@ -1215,6 +1215,12 @@ public final class GuardianCore {
 
     public static void onPackageInstalled(Context ctx, String pkg) {
         if (pkg == null || pkg.equals(ctx.getPackageName())) return;
+        // Invalidate first, before any branch can return: this package may have had its
+        // verdicts cached by the running accessibility service, and a reinstall changes
+        // firstInstallTime and can change its declared capabilities.
+        a11yDeclarersCache = null;
+        capCache.remove(pkg);
+        forgetInstallCache(pkg);
         try {
             if (isBank(pkg)) {
                 String pin = PKG_BARIDIMOB.equals(pkg) ? PIN_BARIDIMOB : PIN_ECCP;
@@ -1232,8 +1238,6 @@ public final class GuardianCore {
                         10 * 60 * 1000, pkg);
                 return;
             }
-            a11yDeclarersCache = null;
-            capCache.remove(pkg);
             if (isScreenCapableCached(ctx, pkg) && !isTrustedKnownPackage(ctx, pkg)) {
                 alertCooldownApp(ctx, "capinstall_" + pkg, "تنبيه: تطبيق قادر على رؤية شاشتك والتحكم بها",
                         "ثُبّت للتو تطبيق يملك قدرة رؤية الشاشة والتحكم بها (خدمة وصول + ظهور فوق التطبيقات/بدء تلقائي): " + displayName(ctx, pkg) + ". هكذا تعمل تطبيقات مشاركة الشاشة والتحكم عن بعد مهما اختلف اسمها. إن لم تثبّته بنفسك لغرض تعرفه فاحذفه، ولا تفتح البنك أثناء استخدامه." + FIND_APP_HINT,
@@ -1549,16 +1553,17 @@ public final class GuardianCore {
         alertInternal(ctx, title, body, null);
     }
 
-    private static synchronized void alertInternal(Context ctx, String title, String body, String iconPkg) {
+    private static synchronized boolean alertInternal(Context ctx, String title, String body, String iconPkg) {
         try {
-            if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {                SharedPreferences p = prefs(ctx);
+            if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {
+                SharedPreferences p = prefs(ctx);
                 long now = System.currentTimeMillis();
                 if (now - p.getLong("trial_reminder", 0) > 24 * 60 * 60 * 1000) {
                     p.edit().putLong("trial_reminder", now).apply();
                     title = "انتهت التجربة المجانية";
                     body = "انتهت تجربة GuardPay المجانية (10 أيام). اشترك من صفحة الاشتراك داخل التطبيق لاستعادة التنبيهات.";
                 } else {
-                    return;
+                    return false;
                 }
             }
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -1584,7 +1589,9 @@ public final class GuardianCore {
             }
             Notification n = nb.build();
             nm.notify((int) (System.currentTimeMillis() % 100000), n);
+            return true;
         } catch (Exception ignored) {
+            return false;
         }
     }
 
@@ -1597,8 +1604,13 @@ public final class GuardianCore {
         long now = System.currentTimeMillis();
         long last = p.getLong("cd_" + key, 0);
         if (now - last < cooldownMs) return;
-        p.edit().putLong("cd_" + key, now).apply();
-        alertInternal(ctx, title, body, iconPkg);
+        // The stamp must only be written when an alert was really posted. It used to be
+        // written first, so a subscription that had just ended swallowed the alert and then
+        // blocked every retry for the whole cooldown window - the user lost the warning
+        // entirely instead of seeing the trial-over notice.
+        if (alertInternal(ctx, title, body, iconPkg)) {
+            p.edit().putLong("cd_" + key, now).apply();
+        }
     }
 
     public static void stampRat(Context ctx) {
@@ -1684,23 +1696,39 @@ public final class GuardianCore {
         return sms && overlay;
     }
 
-    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> recentCache =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    // This cache is read from the accessibility service, which can stay alive for days. A
+    // plain Boolean cached "recent install = true" forever, so an app stopped being recent
+    // and kept being treated as one, and a package cached as "not recent" stayed that way
+    // long after a reinstall. Entries now carry the moment they were computed and expire.
+    private static final long RECENT_CACHE_TTL_MS = 6L * 3600 * 1000;
+    private static final java.util.concurrent.ConcurrentHashMap<String, long[]> recentCache =
+            new java.util.concurrent.ConcurrentHashMap<>(); // pkg -> {flag, computedAt}
 
     public static boolean isRecentInstallCached(Context ctx, String pkg) {
         if (pkg == null || pkg.equals(ctx.getPackageName()) || isBank(pkg)) return false;
-        Boolean hit = recentCache.get(pkg);
-        if (hit != null) return hit;
+        long now = System.currentTimeMillis();
+        long[] hit = recentCache.get(pkg);
+        if (hit != null && now - hit[1] < RECENT_CACHE_TTL_MS) return hit[0] == 1L;
         boolean recent = false;
         try {
             if (!isSystemApp(ctx, pkg) && !isTrustedKnownPackage(ctx, pkg)) {
                 PackageInfo pi = ctx.getPackageManager().getPackageInfo(pkg, 0);
-                recent = pi != null && pi.firstInstallTime > System.currentTimeMillis() - 7L * 24 * 3600 * 1000;
+                recent = pi != null && pi.firstInstallTime > now - 7L * 24 * 3600 * 1000;
             }
         } catch (Exception ignored) {
         }
-        recentCache.put(pkg, recent);
+        recentCache.put(pkg, new long[]{recent ? 1L : 0L, now});
         return recent;
+    }
+
+    // Install/uninstall changes firstInstallTime, so any cached verdict for that package is
+    // no longer the truth. Called from the install hook and the package broadcast path.
+    public static void forgetInstallCache(String pkg) {
+        if (pkg == null) {
+            recentCache.clear();
+            return;
+        }
+        recentCache.remove(pkg);
     }
 
     private static final String[] FAKE_BANK_URGENCY = {
