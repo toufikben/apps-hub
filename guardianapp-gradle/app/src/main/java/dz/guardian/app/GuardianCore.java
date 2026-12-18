@@ -1362,7 +1362,7 @@ public final class GuardianCore {
             String labNow = String.valueOf(pm.getApplicationLabel(ai));
             if (isBankLabelMimic(labNow, pkg)) {
                 alertCooldownApp(ctx, "mimicinstall_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
-                        "ثُبّت للتو تطبيق يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayNameForAlert(labNow, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
+                        "ثُبّت للتو تطبيق يحمل اسم بنك (BaridiMob / بريدي موب / البطاقة الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayNameForAlert(labNow, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                         10 * 60 * 1000, pkg);
                 return;
             }
