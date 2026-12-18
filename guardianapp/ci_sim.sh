@@ -177,7 +177,9 @@ ui_page() {
   sleep 1
 }
 ui_page PERMS   "nav1"                                            "GuardPayPermsPage"
-ui_page TIPS    "nav3"                                            "نصائح ذهبية|Conseils d&#39;or|Golden rules"
+# Tips marker is the page's first section heading, not "نصائح ذهبية" (that section is
+# further down and off-screen, so it never appears in the dump until you scroll).
+ui_page TIPS    "nav3"                                "كيف يسرقون|Comment volent"
 ui_page FEATURES "text:عرض كل الميزات|Voir toutes les fonctionnalit"  "GuardPayFeatures"
 ui_page WIZARD  "nav1;text:دليل التفعيل|Guide pas à pas"           "GuardPayWizard"
 ui_page PAYWALL "text:الاشتراك والتجربة المجانية|Abonnement et essai" "GuardPayPaywall"
