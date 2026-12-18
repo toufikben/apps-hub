@@ -2586,6 +2586,22 @@ public final class GuardianCore {
                 || line.contains("غير مستثنى") || line.contains("معطلة");
     }
 
+    // Post-boot nudge, decided purely. The receiver used to alert after EVERY boot with
+    // "make sure monitoring is still on", whether or not anything had been switched off.
+    // An alert that fires on a healthy device teaches people to swipe the ones that matter
+    // away unread, so the message is now sent only when a core service really is off.
+    public static boolean shouldNudgeAfterBoot(boolean a11yOn, boolean nlsOn) {
+        return !a11yOn || !nlsOn;
+    }
+
+    // Pure: is our package listed in one of the settings' component lists? Both
+    // enabled_accessibility_services and enabled_notification_listeners use the same
+    // colon-separated "pkg/cls" form, and the list is null when the feature was never used.
+    public static boolean serviceListed(String settingValue, String pkg) {
+        if (settingValue == null || pkg == null || pkg.isEmpty()) return false;
+        return settingValue.contains(pkg);
+    }
+
     public static List<String> healthLines(Context ctx) {
         List<String> lines = new ArrayList<>();
         String a11yList = null;

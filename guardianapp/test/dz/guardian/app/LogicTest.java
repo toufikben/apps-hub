@@ -305,6 +305,17 @@ public class LogicTest {
         check("disc-lang-device-fallback", GuardianCore.disclosureLang(null, "de").equals("en"));
         check("disc-pref-key-a11y", GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_A11Y).equals("a11y_disclosure_ok"));
         check("disc-pref-key-notif", GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_NOTIF).equals("notif_disclosure_ok"));
+        // The post-boot nudge must stay silent on a healthy phone: an alert that fires after
+        // every reboot, even when nothing is off, is the one people learn to swipe away.
+        check("boot-nudge-healthy-silent", !GuardianCore.shouldNudgeAfterBoot(true, true));
+        check("boot-nudge-a11y-off", GuardianCore.shouldNudgeAfterBoot(false, true));
+        check("boot-nudge-nls-off", GuardianCore.shouldNudgeAfterBoot(true, false));
+        check("boot-nudge-both-off", GuardianCore.shouldNudgeAfterBoot(false, false));
+        check("svc-listed-empty-null", !GuardianCore.serviceListed(null, "dz.guardian.app"));
+        check("svc-listed-empty-str", !GuardianCore.serviceListed("", "dz.guardian.app"));
+        check("svc-listed-null-pkg", !GuardianCore.serviceListed("dz.guardian.app/.X", null));
+        check("svc-listed-yes", GuardianCore.serviceListed("other.svc/.A:dz.guardian.app/.GuardianA11yFull", "dz.guardian.app"));
+        check("svc-listed-no", !GuardianCore.serviceListed("other.svc/.A", "dz.guardian.app"));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
