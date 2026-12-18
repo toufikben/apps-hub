@@ -116,8 +116,14 @@ bounds_of() {
 # Tap the first node matching a fragment, scrolling down between attempts. A scroll is
 # needed because these entry points sit below the fold on the dashboard.
 tap_when() {
-  local pat="$1" tries="${2:-1}" occ="${3:-1}" i xy
-  for i in $(seq 1 "$tries"); do
+  local pat="$1" tries="${2:-1}" occ="${3:-1}" i xy gates anrs
+  i=0; gates=0; anrs=0
+  # Clearing a gate must NOT spend a retry. On a fresh install the disclosure and the
+  # onboarding carousel both open after launch and both swallow taps; they used to consume
+  # two of the three attempts, so the tap itself never happened (run 50285628062: consent
+  # accepted, carousel still standing, TAP_MISS GuardPayNav1, page FAIL). Counters are
+  # separate and bounded so a gate that keeps reappearing cannot spin forever.
+  while [ "$i" -lt "$tries" ]; do
     ui_dump nav.xml
     # A launcher/system ANR dialog covers the app and makes every tap miss. Clear it
     # FIRST, before deciding the target is absent — dismissing it after the loop (the
@@ -126,13 +132,19 @@ tap_when() {
       echo "ANR_COVERED tap"
       dismiss_anr nav.xml
       sleep 3
+      anrs=$((anrs+1))
+      [ "$anrs" -ge 6 ] && i=$((i+1))
       continue
     fi
     # The consent gate opens before anything else and swallows every tap, including the
     # bottom-nav tag this function is looking for. Accepting it here means the gate is
     # cleared whenever it actually appears, not only in the one attempt consent() makes
-    # three seconds after launch.
+    # three seconds after launch. The carousel that follows it is handled by the same
+    # helper, so the two gates cost nothing.
     if clear_gates nav.xml; then
+      gates=$((gates+1))
+      [ "$gates" -ge 8 ] && i=$((i+1))
+      sleep 2
       continue
     fi
     if xy=$(bounds_of nav.xml "$pat" "$occ"); then
@@ -144,6 +156,7 @@ tap_when() {
     fi
     adb shell input swipe 540 1750 540 650 250 || true
     sleep 1
+    i=$((i+1))
   done
   echo "TAP_MISS $pat"
   return 1
