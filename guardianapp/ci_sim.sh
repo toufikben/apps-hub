@@ -174,8 +174,11 @@ ui_page() {
   for step in "${_list[@]}"; do
     case "$step" in
       nav*) tap_when "content-desc=\"GuardPayNav${step#nav}\"" 1 || true ;;
-      text:*) tap_when "text=\"(${step#text:})\"" 8 || true ;;
-      text2:*) tap_when "text=\"(${step#text2:})\"" 8 2 || true ;;
+      # The label is matched as a PREFIX, not an exact value: real button text carries a
+      # parenthetical suffix ("دليل التفعيل خطوة بخطوة (مناسب لكبار السن)"), and requiring the
+      # closing quote immediately after the label made that button unfindable.
+      text:*) tap_when "text=\"(${step#text:})[^\"]*\"" 8 || true ;;
+      text2:*) tap_when "text=\"(${step#text2:})[^\"]*\"" 8 2 || true ;;
     esac
   done
   sleep 2
