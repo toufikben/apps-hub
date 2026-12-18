@@ -331,6 +331,17 @@ public class LogicTest {
         // A package that merely CONTAINS a system name is not a system package: the real
         // overlay malware naming itself com.android.packageinstaller.evil must still be caught.
         check("sysdlg-prefix-spoof", !GuardianCore.isSystemDialogPackage("com.android.packageinstaller.evil"));
+        // A vendor-looking package name is not a proof of origin. These four cases decide
+        // whether an app that CALLS itself com.android.* gets every install alert skipped.
+        String[] clean = {"android.permission.INTERNET", "android.permission.VIBRATE"};
+        String[] smsOverlay = {"android.permission.READ_SMS", "android.permission.SYSTEM_ALERT_WINDOW"};
+        String[] a11ySink = {"android.permission.BIND_ACCESSIBILITY_SERVICE"};
+        check("prefix-trust-systemapp", GuardianCore.prefixTrustIsEnough("com.android.foo", true, null, smsOverlay));
+        check("prefix-trust-play-clean", GuardianCore.prefixTrustIsEnough("com.android.foo", false, "com.android.vending", clean));
+        check("prefix-trust-play-danger", !GuardianCore.prefixTrustIsEnough("com.android.foo", false, "com.android.vending", smsOverlay));
+        check("prefix-trust-sideload", !GuardianCore.prefixTrustIsEnough("com.android.foo", false, null, clean));
+        check("prefix-trust-a11y-sink", !GuardianCore.prefixTrustIsEnough("com.google.android.foo", false, "com.android.vending", a11ySink));
+        check("prefix-trust-null-pkg", !GuardianCore.prefixTrustIsEnough(null, false, "com.android.vending", clean));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

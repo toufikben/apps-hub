@@ -931,12 +931,49 @@ public final class GuardianCore {
         }
     }
 
+    // Vendor prefixes are a naming convention, not a proof of origin: a Play listing can
+    // publish under com.android.* or com.samsung.* and become "trusted" for free, which is
+    // exactly the name the malware picks. A prefix therefore only SKIPS the alarm when the
+    // package is a real system app, or when Play installed it AND it asks for nothing
+    // dangerous. Pure: the installer and the permission list are the inputs.
+    public static boolean prefixTrustIsEnough(String pkg, boolean systemApp, String installerPkg,
+                                              String[] requestedPerms) {
+        if (pkg == null) return false;
+        if (systemApp) return true;
+        if (requestedPerms != null) {
+            for (String p : requestedPerms) {
+                if (p != null && (p.contains("READ_SMS") || p.contains("RECEIVE_SMS")
+                        || p.contains("SEND_SMS") || p.contains("SYSTEM_ALERT_WINDOW")
+                        || p.contains("BIND_ACCESSIBILITY_SERVICE")
+                        || p.contains("CAPTURE_VIDEO_OUTPUT"))) {
+                    return false;
+                }
+            }
+        }
+        return "com.android.vending".equals(installerPkg);
+    }
+
     public static boolean isTrustedKnownPackage(Context c, String pkg) {
         if (pkg == null) return false;
-        if (isSystemApp(c, pkg)) return true;
-        return pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
+        boolean system = isSystemApp(c, pkg);
+        if (system) return true;
+        String prefixed = pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
                 || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
                 || pkg.startsWith("com.coloros.");
+        if (!prefixed) return false;
+        if (c == null) return false;
+        String[] perms = null;
+        String installer = null;
+        try {
+            PackageManager pm = c.getPackageManager();
+            installer = installerOf(pm, pkg);
+            PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS);
+            perms = pi == null ? null : pi.requestedPermissions;
+        } catch (Exception ignored) {
+        }
+        // An unreadable package is not a trusted one.
+        if (installer == null && perms == null) return false;
+        return prefixTrustIsEnough(pkg, false, installer, perms);
     }
 
     public static String currentImePackage(Context c) {
