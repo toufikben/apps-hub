@@ -159,7 +159,16 @@ ui_page() {
     esac
   done
   sleep 2
+  # The launcher's own "isn't responding" dialog is a SYSTEM window that covers the app and
+  # hijacks the dump: API 34 failed PAGE_FAIL PERMS while the dashboard was on screen behind
+  # it. Dismiss it and re-dump once before judging the page.
   ui_dump ui_"$marker".xml
+  if grep -aq "isn&#39;t responding\|ne répond pas" ui_"$marker".xml; then
+    echo "ANR_COVERED $marker"
+    dismiss_anr ui_"$marker".xml
+    sleep 3
+    ui_dump ui_"$marker".xml
+  fi
   if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
     echo "PAGE_CRASH $marker"; adb logcat -d 2>/dev/null | grep -A8 "FATAL EXCEPTION" | head -24; exit 1
   fi
@@ -180,9 +189,11 @@ ui_page PERMS   "nav1"                                            "GuardPayPerms
 # Tips marker is the page's first section heading, not "نصائح ذهبية" (that section is
 # further down and off-screen, so it never appears in the dump until you scroll).
 ui_page TIPS    "nav3"                                "كيف يسرقون|Comment volent"
-ui_page FEATURES "text:عرض كل الميزات|Voir toutes les fonctionnalit"  "GuardPayFeatures"
+# Each entry point is tapped from the page it actually lives on: the features card sits on
+# the SETTINGS tab (nav2), not the dashboard, so leaving out the nav step always missed it.
+ui_page FEATURES "nav2;text:عرض كل الميزات|Voir toutes les fonctionnalit"  "GuardPayFeatures"
 ui_page WIZARD  "nav1;text:دليل التفعيل|Guide pas à pas"           "GuardPayWizard"
-ui_page PAYWALL "text:الاشتراك والتجربة المجانية|Abonnement et essai" "GuardPayPaywall"
+ui_page PAYWALL "nav2;text:اختر خطتك|اشتراك|Abonnement"            "GuardPayPaywall"
 
 adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
 sleep 3

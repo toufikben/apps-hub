@@ -162,6 +162,10 @@ public class FeaturesActivity extends Activity {
         TextView header = new TextView(this);
         header.setText(pick("كل ما يفعله GuardPay DZ", "Tout ce que fait GuardPay DZ"));
         header.setTextSize(senior ? 24 : 21);
+        // Locale-independent page marker for the CI gate. It must sit on a leaf that is
+        // actually rendered inside the ScrollView: a description set on the ScrollView
+        // itself never appears in a uiautomator dump, so the gate would always fail.
+        header.setContentDescription("GuardPayFeatures");
         header.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         header.setTextColor(Color.WHITE);
         header.setGravity(Gravity.CENTER);
@@ -216,9 +220,9 @@ public class FeaturesActivity extends Activity {
 
         ScrollView sv = new ScrollView(this);
         sv.addView(root);
-        // Locale-independent page marker for the CI page gate: the header text differs
-        // between Arabic and French, so a text marker can never be stable.
-        sv.setContentDescription("GuardPayFeatures");
+        // No content description on the ScrollView itself: a description on a container
+        // replaces its children for TalkBack, so the whole feature list read as a single
+        // label. The CI marker lives on the header TextView instead.
         setContentView(sv);
     }
 }

@@ -199,6 +199,9 @@ public class SeniorWizardActivity extends Activity {
                 break;
         }
         TextView t = bigText(title, 26, true, Color.rgb(10, 95, 78));
+        // Locale-independent page marker on a leaf view, so the CI gate can prove the
+        // wizard itself is on screen without breaking TalkBack's reading of the page.
+        t.setContentDescription("GuardPayWizard");
         t.setPadding(0, dp(10), 0, 0);
         root.addView(t);
         TextView w = bigText(why, 18, false, Color.rgb(23, 32, 42));
@@ -237,8 +240,9 @@ public class SeniorWizardActivity extends Activity {
         sv.setBackgroundColor(Color.rgb(246, 247, 249));
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        // Locale-independent page tag read by the CI page gate (device may be FR or EN).
-        root.setContentDescription("GuardPayWizard");
+        // Marker goes on a real TextView after the step is built (see showStep): a
+        // content description on this container would both hide the whole page from
+        // TalkBack and fail the uiautomator page gate.
         int p = dp(22);
         root.setPadding(p, p, p, p);
         sv.addView(root);

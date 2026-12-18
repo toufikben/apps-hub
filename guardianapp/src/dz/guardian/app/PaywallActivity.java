@@ -90,7 +90,9 @@ public class PaywallActivity extends Activity {
         root.setPadding(p, p, p, p);
         sv.addView(root);
 
-        root.addView(txt(pick("اشتراك GuardPay DZ", "Abonnement GuardPay DZ"), 24, Color.rgb(23, 32, 42), true));
+        TextView ptitle = txt(pick("اشتراك GuardPay DZ", "Abonnement GuardPay DZ"), 24, Color.rgb(23, 32, 42), true);
+        ptitle.setContentDescription("GuardPayPaywall");
+        root.addView(ptitle);
         boolean expired = GuardianCore.isTrialExpired(this);
         String status = GuardianCore.isStorePremium(this)
                 ? pick("اشتراك المتجر نشط ✓ — شكراً لدعمك.", "Abonnement Play actif ✓ — merci de votre soutien.")
@@ -155,8 +157,9 @@ public class PaywallActivity extends Activity {
 
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(300).start();
-        // Locale-independent page marker for the CI page gate (see FeaturesActivity).
-        sv.setContentDescription("GuardPayPaywall");
+        // Marker sits on the title TextView (set above), not on the ScrollView: a
+        // description on a scroll container hides its children from TalkBack and never
+        // appears in a uiautomator dump.
         setContentView(sv);
         connectBilling();
     }
