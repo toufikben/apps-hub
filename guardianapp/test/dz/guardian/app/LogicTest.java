@@ -148,6 +148,12 @@ public class LogicTest {
         check("hijack-bank-excluded", !GuardianCore.isLinkHijackClaimant(GuardianCore.PKG_BARIDIMOB, "dz.guardian.app"));
         check("browser-known", GuardianCore.isKnownBrowserPackage("org.mozilla.firefox"));
         check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
+        // The notification listener feeds URLs that still carry their scheme; the pure scorer
+        // expects a bare host. Both entry points must normalize identically, or a prefixed
+        // URL scores its own scheme and can never match the official/benign lists.
+        check("host-prefixed-strips-scheme", "poste.dz".equals(GuardianCore.hostOf("https://poste.dz/home")));
+        check("host-prefixed-official-benign", GuardianCore.isOfficialOrSafeHost(GuardianCore.hostOf("https://www.poste.dz/a")));
+        check("host-prefixed-imitation", GuardianCore.isImitationHost(GuardianCore.hostOf("https://poste-dz-secure.xyz/verify")));
         check("clip-suspicious-link2", "LINK".equals(GuardianCore.clipboardRiskKind("رابطي https://poste-secure-login.xyz/verify")));
         check("ime-play-clean", GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.INTERNET"}));
         check("ime-play-sms", !GuardianCore.imeInstallerTrusted("com.android.vending", new String[]{"android.permission.READ_SMS"}));

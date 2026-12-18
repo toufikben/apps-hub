@@ -106,12 +106,10 @@ public class NotifGuardService extends NotificationListenerService {
     }
 
     private String hostOf(String url) {
-        try {
-            java.net.URI u = new java.net.URI(url);
-            String h = u.getHost();
-            return h == null ? "" : h.toLowerCase(Locale.ROOT);
-        } catch (Exception e) {
-            return "";
-        }
+        // Delegates to the same normalizer the detector uses: a notification URL still carries
+        // its "https://" prefix here, while every pure-logic test feeds linkRiskScore a bare
+        // host. A private java.net.URI copy meant a prefixed URL was scored with its scheme as
+        // part of the "host" and could never match the official/benign lists.
+        return GuardianCore.hostOf(url);
     }
 }
