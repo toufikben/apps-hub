@@ -276,6 +276,21 @@ public class LogicTest {
         check("clip-clean-not-unreadable", !GuardianCore.clipboardVerdict(null, false).contains("تعذّرت"));
         check("clip-risk-ar", GuardianCore.clipboardVerdict("http_link", false).contains("تنبيه"));
         check("clip-risk-fr", GuardianCore.clipboardVerdict("http_link", true).contains("Alerte"));
+        // The bank-open sentence must describe what was actually detected: three stamps used
+        // to collapse into "an app that can see your screen", which is false for an app that
+        // merely asked for SMS+overlay.
+        String ratCap = GuardianCore.ratReasonWording("screencap", "AppX");
+        String ratPerm = GuardianCore.ratReasonWording("dangerperms", "AppX");
+        String ratCtl = GuardianCore.ratReasonWording("ratcontrol", "AppX");
+        check("rat-cap-says-screen", ratCap.contains("رؤية الشاشة"));
+        check("rat-cap-not-sms", !ratCap.contains("رسائل SMS"));
+        check("rat-perm-says-sms", ratPerm.contains("رسائل SMS"));
+        check("rat-perm-not-screen", !ratPerm.contains("رؤية الشاشة"));
+        check("rat-ctl-says-remote", ratCtl.contains("تحكم عن بعد"));
+        check("rat-ctl-no-sms", !ratCtl.contains("رسائل SMS"));
+        check("rat-unknown-defaults", GuardianCore.ratReasonWording("weird", "AppX").contains("تحكم عن بعد"));
+        check("rat-label-included", ratCtl.contains("AppX"));
+        check("rat-null-label-ok", !GuardianCore.ratReasonWording("ratcontrol", null).contains("()"));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

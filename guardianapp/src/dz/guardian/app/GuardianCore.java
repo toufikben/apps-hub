@@ -1241,7 +1241,7 @@ public final class GuardianCore {
                 return;
             }
             if (RAT_PACKAGES.contains(pkg)) {
-                stampRat(ctx);
+                stampRat(ctx, pkg, "ratcontrol");
                 alertCooldownApp(ctx, "ratinstall_" + pkg, "تنبيه: ثُبّت تطبيق تحكم عن بُعد",
                         "ثُبّت للتو تطبيق تحكم/مشاركة شاشة: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فاحذفه فوراً، ولا تفتح التطبيق المالي أثناء أي جلسة فيه." + FIND_APP_HINT,
                         10 * 60 * 1000, pkg);
@@ -1251,7 +1251,7 @@ public final class GuardianCore {
                 alertCooldownApp(ctx, "capinstall_" + pkg, "تنبيه: تطبيق قادر على رؤية شاشتك والتحكم بها",
                         "ثُبّت للتو تطبيق يملك قدرة رؤية الشاشة والتحكم بها (خدمة وصول + ظهور فوق التطبيقات/بدء تلقائي): " + displayName(ctx, pkg) + ". هكذا تعمل تطبيقات مشاركة الشاشة والتحكم عن بعد مهما اختلف اسمها. إن لم تثبّته بنفسك لغرض تعرفه فاحذفه، ولا تفتح البنك أثناء استخدامه." + FIND_APP_HINT,
                         10 * 60 * 1000, pkg);
-                stampRat(ctx);
+                stampRat(ctx, pkg, "screencap");
                 return;
             }
             PackageManager pm = ctx.getPackageManager();
@@ -1276,7 +1276,7 @@ public final class GuardianCore {
                     alertCooldownApp(ctx, "dangerinstall_" + pkg, "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
                             "ثُبّت للتو تطبيق يجمع صلاحيات خطرة (رسائل SMS + ظهور فوق التطبيقات): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
-                    stampRat(ctx);
+                    stampRat(ctx, pkg, "dangerperms");
                     return;
                 }
             } catch (Exception ignored) {
@@ -1655,7 +1655,40 @@ public final class GuardianCore {
     }
 
     public static void stampRat(Context ctx) {
-        prefs(ctx).edit().putLong("last_rat_fg", System.currentTimeMillis()).apply();
+        stampRat(ctx, null, "ratcontrol");
+    }
+
+    // The stamp used to carry only a timestamp, so three very different events - a known
+    // remote-control package, an app with screen-control capability, and an app with a
+    // dangerous permission combo - all produced the same sentence at bank open: "an app
+    // that can see your screen". Accusing an SMS+overlay app of watching the screen is
+    // simply false, and false specifics are what make people stop trusting the alerts.
+    public static void stampRat(Context ctx, String pkg, String reason) {
+        SharedPreferences.Editor e = prefs(ctx).edit()
+                .putLong("last_rat_fg", System.currentTimeMillis());
+        if (pkg != null && !pkg.isEmpty()) e.putString("last_rat_pkg", pkg);
+        if (reason != null && !reason.isEmpty()) e.putString("last_rat_reason", reason);
+        e.apply();
+    }
+
+    public static String lastRatPkg(Context ctx) {
+        return prefs(ctx).getString("last_rat_pkg", "");
+    }
+
+    public static String lastRatReason(Context ctx) {
+        return prefs(ctx).getString("last_rat_reason", "ratcontrol");
+    }
+
+    // Pure: the sentence the user reads must match what was actually detected.
+    public static String ratReasonWording(String reason, String appLabel) {
+        String who = appLabel == null || appLabel.isEmpty() ? "" : (" (" + appLabel + ")");
+        if ("screencap".equals(reason)) {
+            return "تطبيق يملك رؤية الشاشة والتحكم بها" + who + " كان مفتوحاً قبل فتح التطبيق المالي مباشرة";
+        }
+        if ("dangerperms".equals(reason)) {
+            return "تطبيق بصلاحيات خطرة مجتمعة (رسائل SMS + ظهور فوق التطبيقات)" + who + " ثُبّت أو عمل قبل فتح التطبيق المالي مباشرة";
+        }
+        return "تطبيق تحكم عن بعد أو مشاركة شاشة" + who + " كان مفتوحاً قبل فتح التطبيق المالي مباشرة";
     }
 
     // Behavior profile (name-independent): an app that DECLARES an accessibility service and

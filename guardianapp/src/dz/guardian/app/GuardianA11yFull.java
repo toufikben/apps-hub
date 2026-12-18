@@ -42,11 +42,11 @@ public class GuardianA11yFull extends AccessibilityService {
         int type = e.getEventType();
         boolean bank = GuardianCore.isBank(pkg);
         if (GuardianCore.RAT_PACKAGES.contains(pkg)) {
-            GuardianCore.stampRat(this);
+            GuardianCore.stampRat(this, pkg, "ratcontrol");
         } else if (GuardianCore.isScreenCapableCached(this, pkg)) {
-            GuardianCore.stampRat(this);
+            GuardianCore.stampRat(this, pkg, "screencap");
         } else if (GuardianCore.isRecentInstallCached(this, pkg)) {
-            GuardianCore.stampRat(this);
+            GuardianCore.stampRat(this, pkg, "dangerperms");
         }
         if (GuardianCore.isVoipPackage(pkg)) {
             GuardianCore.stampVoip(this, pkg);
