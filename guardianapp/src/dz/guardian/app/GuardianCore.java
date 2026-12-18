@@ -627,13 +627,59 @@ public final class GuardianCore {
         return parseAdbListenPorts(sb.toString());
     }
 
+    // A browser is recognised by IDENTITY, not by a substring of its package name. The old
+    // `p.contains("browser")` excused any package that merely carried the word, so
+    // com.evil.browser was struck off the link-hijack witness list by its own name. The
+    // exact set is the spine; a browser-segment match is accepted only under a known
+    // browser vendor prefix, so a package cannot buy that status by naming itself.
+    private static final java.util.Set<String> KNOWN_BROWSERS = new java.util.HashSet<>();
+    static {
+        KNOWN_BROWSERS.add("com.android.chrome");
+        KNOWN_BROWSERS.add("com.chrome.beta");
+        KNOWN_BROWSERS.add("com.chrome.dev");
+        KNOWN_BROWSERS.add("com.chrome.canary");
+        KNOWN_BROWSERS.add("org.mozilla.firefox");
+        KNOWN_BROWSERS.add("org.mozilla.firefox_beta");
+        KNOWN_BROWSERS.add("org.mozilla.focus");
+        KNOWN_BROWSERS.add("com.opera.browser");
+        KNOWN_BROWSERS.add("com.opera.mini.native");
+        KNOWN_BROWSERS.add("com.brave.browser");
+        KNOWN_BROWSERS.add("com.microsoft.emmx");
+        KNOWN_BROWSERS.add("com.sec.android.app.sbrowser");
+        KNOWN_BROWSERS.add("com.android.webview");
+        KNOWN_BROWSERS.add("com.google.android.webview");
+        KNOWN_BROWSERS.add("com.duckduckgo.mobile.android");
+        KNOWN_BROWSERS.add("com.vivaldi.browser");
+        KNOWN_BROWSERS.add("com.kiwibrowser.browser");
+        KNOWN_BROWSERS.add("com.ucmobile.intl");
+        KNOWN_BROWSERS.add("com.uc.browser.en");
+        KNOWN_BROWSERS.add("org.chromium.android_webview");
+        KNOWN_BROWSERS.add("com.ecosia.android");
+    }
+
+    private static final String[] BROWSER_VENDOR_PREFIXES = {
+            "com.android.", "com.google.android.", "org.mozilla.", "com.opera.",
+            "com.brave.", "com.microsoft.", "com.sec.android.", "com.samsung.android.",
+            "com.duckduckgo.", "com.vivaldi.", "com.kiwibrowser.", "com.ucmobile.",
+            "org.chromium."};
+
+    private static final java.util.Set<String> BROWSER_SEGMENTS = new java.util.HashSet<>(
+            java.util.Arrays.asList("chrome", "chromium", "firefox", "browser", "opera",
+                    "brave", "edge", "sbrowser", "webview", "vivaldi", "focus"));
+
     public static boolean isKnownBrowserPackage(String pkg) {
         if (pkg == null) return false;
         String p = pkg.toLowerCase(java.util.Locale.ROOT);
-        return p.contains("chrome") || p.contains("chromium") || p.contains("firefox")
-                || p.contains("browser") || p.contains("opera") || p.contains("brave")
-                || p.contains(".edge") || p.equals("com.sec.android.app.sbrowser")
-                || p.equals("com.android.webview");
+        if (KNOWN_BROWSERS.contains(p)) return true;
+        boolean vendor = false;
+        for (String v : BROWSER_VENDOR_PREFIXES) {
+            if (p.startsWith(v)) { vendor = true; break; }
+        }
+        if (!vendor) return false;
+        for (String seg : p.split("\\.")) {
+            if (BROWSER_SEGMENTS.contains(seg)) return true;
+        }
+        return false;
     }
 
     // Pure claimant filter: anything that is not the bank, not us, and not a browser.

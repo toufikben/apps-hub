@@ -179,6 +179,12 @@ public class LogicTest {
         check("hijack-browser-excluded", !GuardianCore.isLinkHijackClaimant("com.android.chrome", "dz.guardian.app"));
         check("hijack-bank-excluded", !GuardianCore.isLinkHijackClaimant(GuardianCore.PKG_BARIDIMOB, "dz.guardian.app"));
         check("browser-known", GuardianCore.isKnownBrowserPackage("org.mozilla.firefox"));
+        check("browser-chrome", GuardianCore.isKnownBrowserPackage("com.android.chrome"));
+        check("browser-vendor-segment", GuardianCore.isKnownBrowserPackage("com.google.android.browser"));
+        check("browser-spoof-substring-no", !GuardianCore.isKnownBrowserPackage("com.evil.browser"));
+        check("browser-spoof-chrome-no", !GuardianCore.isKnownBrowserPackage("com.evil.chrome"));
+        check("browser-spoof-opera-no", !GuardianCore.isKnownBrowserPackage("net.fake.opera.app"));
+        check("browser-spoof-hijack", GuardianCore.isLinkHijackClaimant("com.evil.browser", "dz.guardian.app"));
         check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
         // A Cyrillic р is a latin p. Mapping it to x made "роste.dz" normalize to "xoste.dz"
         // and the brand token vanished - the exact substitution an attacker uses.
