@@ -218,6 +218,16 @@ public class LogicTest {
         check("premium-lifetime-never-expires", GuardianCore.premiumTrusted(true, true, nowMs - 400 * dayMs, nowMs));
         check("premium-never-checked", !GuardianCore.premiumTrusted(true, false, 0, nowMs));
         check("premium-lifetime-off-still-off", !GuardianCore.premiumTrusted(false, true, nowMs, nowMs));
+        // Merge rule for a Play re-check where the two queries fail independently. The old
+        // rule bailed out only when BOTH failed, so a failed subscription query plus a
+        // successful lifetime query wrote a paying monthly subscriber down as free.
+        check("merge-subs-failed-keeps-premium", GuardianCore.refreshedPremium(false, false, false, true));
+        check("merge-subs-failed-lifetime-wins", GuardianCore.refreshedPremium(false, false, true, false));
+        check("merge-subs-ok-downgrades", !GuardianCore.refreshedPremium(true, false, false, true));
+        check("merge-subs-ok-active", GuardianCore.refreshedPremium(true, true, false, false));
+        check("merge-lifetime-failed-keeps", GuardianCore.refreshedLifetime(false, false, true));
+        check("merge-lifetime-ok-downgrades", !GuardianCore.refreshedLifetime(true, false, true));
+        check("merge-lifetime-ok-active", GuardianCore.refreshedLifetime(true, true, false));
         // Clipboard listener is shared by MainActivity + both accessibility services; it must
         // survive until the LAST owner releases it, not the first one torn down.
         java.util.Set<String> owners = new java.util.HashSet<>();

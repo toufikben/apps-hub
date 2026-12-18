@@ -472,8 +472,12 @@ public class PaywallActivity extends Activity {
                                 boolean subOk = subBillingResult.getResponseCode() == BillingClient.BillingResponseCode.OK;
                                 boolean lifeOk = lifeBillingResult.getResponseCode() == BillingClient.BillingResponseCode.OK;
                                 if (!subOk && !lifeOk) return;
-                                boolean lifetime = lifeActive || GuardianCore.isLifetimePremium(PaywallActivity.this);
-                                GuardianCore.setStorePremium(PaywallActivity.this, subA || lifetime, lifetime, subPid);
+                                boolean lifetime = GuardianCore.refreshedLifetime(lifeOk, lifeActive,
+                                        GuardianCore.isLifetimePremium(PaywallActivity.this));
+                                boolean premium = GuardianCore.refreshedPremium(subOk, subA, lifetime,
+                                        GuardianCore.rawStorePremium(PaywallActivity.this));
+                                GuardianCore.setStorePremium(PaywallActivity.this, premium, lifetime, subPid,
+                                        subOk && lifeOk);
                                 if (subA || lifetime) {
                                     setStatus(pick("اشتراك المتجر نشط ✓ — شكراً لدعمك.", "Abonnement Play actif ✓ — merci de votre soutien."));
                                 }

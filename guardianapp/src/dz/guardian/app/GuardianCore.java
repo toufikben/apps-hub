@@ -76,12 +76,25 @@ public final class GuardianCore {
     public static final String LICENSE_PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj8pTP8B12u2ltPWH/Epdxpdwf7sfQEhBZF9geJjOQzlPRZNOMq7qjvJehFoHAg40dqmbeMv58yo2SodiEmZNcLuC0TQgW6CZ/eXacv1KIibH5FdGxiUnhslzFRmh96zGpNxpB7HtErRR3+svzkPhxBCtnij6jv/7k2DB7VPlfDC6QditlC54jkQKlrYmknrsOLA8bp0tkeDTQzKmyv04GnGl++w0Ho8vVx33UGCoEhIyX+N4OvrE9IeLnjbzed+wfWYcWcWXDg/dFgSb3FJbxww7RYTNs4YZuaHYSIgB3PR3cQRl9S9yh3O33r8hp0ZtWidXudBSz5qHDiL9k6ROrwIDAQAB";
 
     public static void setStorePremium(Context c, boolean premium, boolean lifetime, String productId) {
-        prefs(c).edit()
+        setStorePremium(c, premium, lifetime, productId, true);
+    }
+
+    // verifiedNow=false means the state was carried over because a Play query failed. Such a
+    // carry-over must not stamp `premium_checked_at`: a failed query proves nothing, and
+    // bumping the stamp would let an unverified (possibly refunded) purchase stay trusted
+    // for another 30 days on every app open.
+    public static void setStorePremium(Context c, boolean premium, boolean lifetime, String productId, boolean verifiedNow) {
+        SharedPreferences.Editor e = prefs(c).edit()
                 .putBoolean("premium_store", premium)
                 .putBoolean("premium_lifetime", lifetime)
-                .putString("premium_product", productId == null ? "" : productId)
-                .putLong("premium_checked_at", System.currentTimeMillis())
-                .apply();
+                .putString("premium_product", productId == null ? "" : productId);
+        if (verifiedNow) e.putLong("premium_checked_at", System.currentTimeMillis());
+        e.apply();
+    }
+
+    // Raw flag, ignoring the trust window: used only as the "previous" side of a refresh.
+    public static boolean rawStorePremium(Context c) {
+        return prefs(c).getBoolean("premium_store", false);
     }
 
     // A Play subscription can end without the app ever running: refund, chargeback,
@@ -108,6 +121,19 @@ public final class GuardianCore {
         if (lifetime) return true;
         if (checkedAt <= 0) return false;
         return now - checkedAt < PREMIUM_TRUST_MS;
+    }
+
+    // Merge rule for a Play re-check where each query can fail independently. When a query
+    // answered, its verdict wins; when it failed, the previous value survives. Written as a
+    // pure function because the browser-facing version of this rule (return only when BOTH
+    // queries failed) silently downgraded paying subscribers.
+    public static boolean refreshedLifetime(boolean inappOk, boolean inappActive, boolean previousLifetime) {
+        return inappOk ? inappActive : previousLifetime;
+    }
+
+    public static boolean refreshedPremium(boolean subsOk, boolean subsActive, boolean lifetime, boolean previousPremium) {
+        if (subsOk) return subsActive || lifetime;
+        return lifetime || previousPremium;
     }
 
     public static boolean isLifetimePremium(Context c) {

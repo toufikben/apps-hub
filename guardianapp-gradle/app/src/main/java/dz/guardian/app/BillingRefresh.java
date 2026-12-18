@@ -81,10 +81,16 @@ public final class BillingRefresh {
                     }
                 }
             }
-            // Only write when the answer is trustworthy: a lifetime purchase already on
-            // record stays on record even if the INAPP query failed (Play hiccup).
-            boolean lifetime = lifeActive || GuardianCore.isLifetimePremium(app);
-            GuardianCore.setStorePremium(app, subActive || lifetime, lifetime, pid);
+            // Each side is only trusted when its own query answered. Checking "both failed"
+            // instead let a failed subscription query plus a successful one-time-product
+            // query overwrite a paying subscriber as free — the exact case the guard was
+            // written for. A side with no answer keeps its previous value, and the pair is
+            // only stamped as freshly verified when BOTH answered.
+            boolean prevPremium = GuardianCore.rawStorePremium(app);
+            boolean prevLifetime = GuardianCore.isLifetimePremium(app);
+            boolean lifetime = GuardianCore.refreshedLifetime(lifeOk, lifeActive, prevLifetime);
+            boolean premium = GuardianCore.refreshedPremium(subOk, subActive, lifetime, prevPremium);
+            GuardianCore.setStorePremium(app, premium, lifetime, pid, subOk && lifeOk);
         } catch (Exception ignored) {
         } finally {
             try { client.endConnection(); } catch (Exception ignored) { }
