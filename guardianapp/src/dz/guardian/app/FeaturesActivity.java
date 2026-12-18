@@ -216,6 +216,9 @@ public class FeaturesActivity extends Activity {
 
         ScrollView sv = new ScrollView(this);
         sv.addView(root);
+        // Locale-independent page marker for the CI page gate: the header text differs
+        // between Arabic and French, so a text marker can never be stable.
+        sv.setContentDescription("GuardPayFeatures");
         setContentView(sv);
     }
 }

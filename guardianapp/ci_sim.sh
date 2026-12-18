@@ -47,12 +47,46 @@ done
 test "$UI_OK" = "1"
 
 # Every page the reviewer can reach must open without crashing and must be closed again.
+# Gives the accessibility/notification-listener consent the way a user does: by reading the
+# real disclosure screen and tapping its FIRST button (accept), which is emitted before the
+# decline button. The secondary pages cannot open until this consent exists — inside
+# MainActivity the disclosure gate comes before every other screen — so without this step
+# the page gates below were grading the disclosure screen and reported false PAGE_OK.
+# (The APK is a signed release build: `run-as` is unavailable, so seeding prefs is not an
+# option, and tapping is also better evidence that the flow itself works.)
+grant_disclosure() {
+  for n in 1 2 3; do
+    adb shell uiautomator dump /sdcard/disc.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/disc.xml disc.xml >/dev/null 2>&1 || true
+    if ! grep -aq "I agree and continue" disc.xml && ! grep -aq "أوافق" disc.xml \
+       && ! grep -aq "J'accepte" disc.xml && ! grep -aq "Accessibility" disc.xml; then
+      return 0
+    fi
+    B=$(grep -ao 'class="android.widget.Button"[^>]*' disc.xml | head -1)
+    B=$(grep -ao 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' <<< "$B" | head -1 | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
+    if [ -n "$B" ]; then
+      set -- $B
+      X=$((($1+$3)/2)); Y=$((($2+$4)/2))
+      echo "DISCLOSURE_TAP $X $Y"
+      adb shell input tap $X $Y || true
+      sleep 2
+    else
+      adb shell input keyevent 4 || true
+      sleep 1
+    fi
+  done
+}
+
 ui_page() {
   local marker="$1" act="$2" pat="$3"
+  grant_disclosure
+  adb shell am force-stop dz.guardian.app >/dev/null 2>&1 || true
   # NEW_TASK|CLEAR_TASK: without it `am start` only brings the existing task forward,
   # so the dump below would re-read the previous page and the gate would be meaningless.
   adb shell am start -n "dz.guardian.app/.$act" -f 0x10008000 >/dev/null 2>&1 || true
   sleep 3
+  grant_disclosure
+  sleep 1
   adb shell uiautomator dump /sdcard/ui_"$marker".xml >/dev/null 2>&1 || true
   adb pull /sdcard/ui_"$marker".xml ui_"$marker".xml >/dev/null 2>&1 || true
   if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
@@ -60,14 +94,23 @@ ui_page() {
   fi
   # Top-of-screen evidence so a WARN is diagnosable from the log alone.
   echo "PAGE_TEXT $marker: $(grep -ao 'text="[^"]\{3,40\}"' ui_"$marker".xml 2>/dev/null | head -4 | tr '\n' ' ')"
-  if grep -aq "$pat" ui_"$marker".xml; then echo "PAGE_OK $marker"; else echo "PAGE_WARN $marker"; fi
+  # A page gate must be able to FAIL the job. `PAGE_WARN` used to only warn, which is how
+  # two dead pages went unnoticed across four rounds: the marker fell back to a generic
+  # string ("GuardPay") that the disclosure header also contains, so a page that never
+  # opened reported PAGE_OK. Strong markers + a hard exit.
+  if grep -aq "$pat" ui_"$marker".xml; then
+    echo "PAGE_OK $marker"
+  else
+    echo "PAGE_FAIL $marker (marker: $pat)"
+    exit 1
+  fi
   adb shell input keyevent 4 || true
   sleep 1
 }
-ui_page FEATURES FeaturesActivity "GuardPay"
+ui_page FEATURES FeaturesActivity "GuardPayFeatures"
 ui_page WIZARD SeniorWizardActivity "GuardPayWizard"
 ui_page TIPS TipsActivity "GuardPayTips"
-ui_page PAYWALL PaywallActivity "GuardPay"
+ui_page PAYWALL PaywallActivity "GuardPayPaywall"
 
 adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
 sleep 3

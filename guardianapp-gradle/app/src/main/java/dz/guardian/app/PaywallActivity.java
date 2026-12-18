@@ -155,6 +155,8 @@ public class PaywallActivity extends Activity {
 
         root.setAlpha(0f);
         root.animate().alpha(1f).setDuration(300).start();
+        // Locale-independent page marker for the CI page gate (see FeaturesActivity).
+        sv.setContentDescription("GuardPayPaywall");
         setContentView(sv);
         connectBilling();
     }
