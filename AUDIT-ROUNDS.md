@@ -207,3 +207,80 @@ and FEATURES for API 34 and 35. WIZARD and PAYWALL gates still being brought up.
 
 
 
+
+---
+
+## Round 6 — alert delivery and premium truth
+
+Scope: the alert pipeline end to end (lertInternal, lertCooldownApp, the trial-over
+branch) and the Play purchase state (PaywallActivity, BillingRefresh, GuardianCore
+premium flags).
+
+### Findings
+
+1. **A blocked notification counted as delivered.** 
+otify() returns normally when
+   POST_NOTIFICATIONS was denied (API 33+) or the user switched the app's notifications off.
+   lertInternal reported success, lertCooldownApp then stamped the cooldown, and the
+   user lost the warning for the whole window while the app believed it had warned him.
+2. **The daily trial reminder had the same defect** one level deeper: the trial-over branch
+   wrote 	rial_reminder before the delivery check, so a swallowed notice spent the day's
+   reminder and the user saw nothing for 24 h.
+3. **A signed purchase unlocked any purchase.** The RSA check proves Play signed the payload,
+   not which SKU was bought. A renamed base plan, a removed product or a leftover test purchase
+   arrives correctly signed and PURCHASED, and handlePurchase granted premium on signature
+   alone.
+4. **An unreadable clipboard was reported as clean.** Clipboard reads throw unless the calling
+   window has focus; the catch returned null, and null rendered as "no dangerous pattern
+   detected" — a false reassurance inside a security app, on the screen whose whole purpose is
+   the answer to "is it safe to paste this?".
+
+### Fixes applied
+
+1. GuardianCore.canDeliverAlert(permissionGranted, notificationsEnabled) is the single pure
+   gate; lertInternal returns false before writing any state, so no cooldown is stamped.
+2. lertInternal records 	rialOverride and stamps 	rial_reminder only after 
+otify().
+3. GuardianCore.productsGrantPremium(List<String>) decides membership of PRODUCT_SUBS /
+   PRODUCT_LIFETIME; handlePurchase, queryExisting and BillingRefresh all require it.
+4. GuardianCore.CLIP_UNREADABLE + clipboardVerdict(kind, fr) give three distinct outcomes
+   (unreadable / clean / risky). Both the home scan button and ClipboardCheckActivity render
+   through it — the message had been duplicated in two places and had already drifted.
+
+Tests: RESULT pass=205 fail=0 (logic), five page gates PAGE_OK on API 34 and 35.
+
+## Round 7 — truthfulness of what the app claims
+
+Scope: everything the app tells the user or the store, against what the code actually does —
+the Features page, the health alarm, the bank-open alert wording, the disclosure screens.
+
+### Findings
+
+1. **The health alarm cried wolf about an optional extra.** The 6-hourly check matched any
+   line containing "not enabled", so the call-context permission — an opt-in extra a user may
+   simply not want — was reported as a broken protection on every run. Recurring alarms about
+   a feature nobody enabled are exactly how people learn to dismiss the ones that matter.
+2. **A shipped detection was missing from the Features page.** SIM-change-during-banking
+   existed in GuardianCore and never appeared on the page, so the app under-reported itself.
+3. **The bank-open alert named the wrong cause.** stampRat stored only a timestamp, so three
+   unrelated events — a known remote-control package, an app with screen-control capability,
+   and an app that merely holds an SMS+overlay permission combo — all produced the same
+   sentence: "an app that can see your screen". That sentence is false for the third case, and
+   false specifics are what make a security app lose credibility.
+4. **The disclosure arrays were guarded only by care.** DisclosureActivity indexes
+   	x[0..13] directly; an array one element short would crash the mandatory consent screen
+   for one language and one capability only — a case no single-locale emulator run reaches.
+
+### Fixes applied
+
+1. GuardianCore.healthNeedsAttention(line) — one pure predicate that skips lines marked
+   optional and alarms only on real gaps (a11y off, NLS off, notifications denied, battery not
+   exempt). HealthJobService uses it instead of an inline contains() list.
+2. Features page: added the SIM-change row; every row now maps to shipped code.
+3. stampRat(ctx, pkg, reason) records last_rat_pkg / last_rat_reason;
+   atReasonWording(reason, label) returns the sentence matching the actual detection. All
+   call sites (both accessibility services, the install path) pass the real reason.
+4. 15 new assertions pin the three clipboard outcomes, the three alert reasons, the 2×3
+   disclosure array lengths and the dedicated-disclosure separation.
+
+Tests: RESULT pass=233 fail=0 expected after this round; page gates unchanged.

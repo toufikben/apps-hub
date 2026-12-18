@@ -77,36 +77,10 @@ for i in 1 2 3 4 5; do
 done
 test "$UI_OK" = "1"
 
-# Every page the reviewer can reach must open without crashing and must be closed again.
-# Gives the accessibility/notification-listener consent the way a user does: by reading the
-# real disclosure screen and tapping its FIRST button (accept), which is emitted before the
-# decline button. The secondary pages cannot open until this consent exists — inside
-# MainActivity the disclosure gate comes before every other screen — so without this step
-# the page gates below were grading the disclosure screen and reported false PAGE_OK.
-# (The APK is a signed release build: `run-as` is unavailable, so seeding prefs is not an
-# option, and tapping is also better evidence that the flow itself works.)
-grant_disclosure() {
-  for n in 1 2 3; do
-    adb shell uiautomator dump /sdcard/disc.xml >/dev/null 2>&1 || true
-    adb pull /sdcard/disc.xml disc.xml >/dev/null 2>&1 || true
-    if ! grep -aq "I agree and continue" disc.xml && ! grep -aq "أوافق" disc.xml \
-       && ! grep -aq "J'accepte" disc.xml && ! grep -aq "Accessibility" disc.xml; then
-      return 0
-    fi
-    B=$(grep -ao 'class="android.widget.Button"[^>]*' disc.xml | head -1)
-    B=$(grep -ao 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' <<< "$B" | head -1 | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
-    if [ -n "$B" ]; then
-      set -- $B
-      X=$((($1+$3)/2)); Y=$((($2+$4)/2))
-      echo "DISCLOSURE_TAP $X $Y"
-      adb shell input tap $X $Y || true
-      sleep 2
-    else
-      adb shell input keyevent 4 || true
-      sleep 1
-    fi
-  done
-}
+# The accept label of the dedicated disclosure screen, in every language the app can
+# render it in. Matched as a pattern so one definition serves every caller.
+DISCLOSURE_ACCEPT='text="(I agree and continue|J&#39;accepte et je continue|أوافق وأكمل)"'
+DISCLOSURE_OTHER='(I agree and continue|J&#39;accepte|أوافق)'
 
 ui_dump() {
   adb shell uiautomator dump "/sdcard/$1" >/dev/null 2>&1 || true
@@ -142,6 +116,14 @@ tap_when() {
       sleep 3
       continue
     fi
+    # The consent gate opens before anything else and swallows every tap, including the
+    # bottom-nav tag this function is looking for. Accepting it here means the gate is
+    # cleared whenever it actually appears, not only in the one attempt consent() makes
+    # three seconds after launch.
+    if on_disclosure nav.xml; then
+      accept_disclosure nav.xml
+      continue
+    fi
     if xy=$(bounds_of nav.xml "$pat" "$occ"); then
       echo "TAP_$pat $xy"
       set -- $xy
@@ -164,7 +146,7 @@ consent() {
   local i xy
   for i in 1 2 3 4; do
     ui_dump disc.xml
-    if xy=$(bounds_of disc.xml 'text="(I agree and continue|J&#39;accepte et je continue|أوافق وأكمل)"'); then
+    if xy=$(bounds_of disc.xml "$DISCLOSURE_ACCEPT"); then
       echo "CONSENT_TAP $xy"
       set -- $xy
       adb shell input tap "$1" "$2" || true
@@ -180,6 +162,29 @@ consent() {
     fi
     return 0
   done
+}
+
+# True when the dump is the consent screen rather than the app behind it. The disclosure is
+# drawn on top of the dashboard and swallows every tap, so a gate that never clears it grades
+# the disclosure screen and reports PAGE_FAIL for a page it never opened (API 34 run 50280298095:
+# CONSENT_TAP never printed, the nav tap read only the disclosure labels).
+on_disclosure() {
+  grep -aqE "$DISCLOSURE_OTHER" "$1" 2>/dev/null
+}
+
+# Tap the disclosure's accept button from an already-dumped screen. Kept separate from
+# consent() because the gate can appear later than the initial consent attempt - after a
+# force-stop, or when the accessibility disclosure is requested a second time.
+accept_disclosure() {
+  local xy
+  if xy=$(bounds_of "$1" "$DISCLOSURE_ACCEPT"); then
+    echo "CONSENT_TAP $xy (late)"
+    set -- $xy
+    adb shell input tap "$1" "$2" || true
+    sleep 2
+    return 0
+  fi
+  return 1
 }
 
 # A page gate opens the page the way a user does — the secondary activities are all
@@ -220,6 +225,15 @@ ui_page() {
     echo "ANR_COVERED $marker"
     dismiss_anr ui_"$marker".xml
     sleep 3
+    ui_dump ui_"$marker".xml
+  done
+  # The permissions page asks for the notification-listener capability as soon as it opens,
+  # which raises the dedicated disclosure ON TOP of the page being graded. Accept it and
+  # re-dump before judging: otherwise the gate reads the disclosure's own labels and reports
+  # the page as dead.
+  for _k in 1 2 3; do
+    on_disclosure ui_"$marker".xml || break
+    accept_disclosure ui_"$marker".xml || break
     ui_dump ui_"$marker".xml
   done
   if anr_present ui_"$marker".xml; then
