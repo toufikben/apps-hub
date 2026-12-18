@@ -1571,11 +1571,17 @@ public final class GuardianCore {
 
     public static synchronized boolean alertInternal(Context ctx, String title, String body, String iconPkg) {
         try {
+            // Trial-over handling: replace the alert with the subscription notice at most once
+            // per day. The "already reminded" stamp must be written only after a notice was
+            // really posted: it used to be written before the delivery check, so when
+            // notifications were blocked the app recorded the reminder it never showed and
+            // stayed silent for the next 24h.
+            boolean trialOverride = false;
             if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {
                 SharedPreferences p = prefs(ctx);
                 long now = System.currentTimeMillis();
                 if (now - p.getLong("trial_reminder", 0) > 24 * 60 * 60 * 1000) {
-                    p.edit().putLong("trial_reminder", now).apply();
+                    trialOverride = true;
                     title = "انتهت التجربة المجانية";
                     body = "انتهت تجربة GuardPay المجانية (10 أيام). اشترك من صفحة الاشتراك داخل التطبيق لاستعادة التنبيهات.";
                 } else {
@@ -1619,6 +1625,11 @@ public final class GuardianCore {
             }
             Notification n = nb.build();
             nm.notify((int) (System.currentTimeMillis() % 100000), n);
+            // Only now is it true that the user was told. Stamped here, after notify(), so a
+            // swallowed notice can never claim the daily reminder was spent.
+            if (trialOverride) {
+                prefs(ctx).edit().putLong("trial_reminder", System.currentTimeMillis()).apply();
+            }
             return true;
         } catch (Exception ignored) {
             return false;
