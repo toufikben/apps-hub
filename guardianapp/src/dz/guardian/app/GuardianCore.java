@@ -192,26 +192,40 @@ public final class GuardianCore {
 
     private static final String[] SECRET_WORDS = {
             "رمز التحقق", "الرقم السري", "رمز otp", "كود التحقق", "كلمة سر تطبيقك",
-            "code otp", "code-otp", "codeotp", "code de vérification", "code reçu", "envoyez le code",
+            "code otp", "code-otp", "codeotp", "code de vérification", "code reçu",
+            "envoyez le code secret", "envoyez le code otp",
             "communiquez le code", "le pin de votre carte",
             "الكود اللي وصلك", "ابعتلي الرقم السري", "ابعث رمز التحقق", "lcode li wslek", "ab3etli rramz"
     };
     private static final String[] SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.su"};
+
+    // Proximity rule inputs. "code" is NOT a secret noun on its own: a delivery notice
+    // ("code de suivi", "code promo", a tracking number) plus "envoyez" is ordinary trade
+    // language, and treating it as an OTP request fired the "a message is asking for your
+    // secret" alert on routine SMS. A request must carry a secret noun that only a real
+    // credential uses, or the explicit OTP / PIN / password phrase.
+    private static final String[] SECRET_NOUNS = {
+            "رمز", "الرقم السري", "كلمة السر", "كلمة سر", "otp", "pin",
+            "code de vérification", "code de confirmation", "code secret",
+            "mot de passe", "mot de passe à usage unique"
+    };
+
+    private static final String[] SECRET_VERBS = {
+            "شارك", "ابعث", "ابعت", "أرسل", "ارسل", "أعط", "اعط", "قل لي", "زودني", "اكتب لي",
+            "envoyez", "envoie", "communiquez", "donnez", "partagez", "donne", "transmettez",
+            "send", "share", "give me", "tell me", "provide"
+    };
 
     public static boolean isSecretAsk(String lowerText) {
         if (lowerText == null) return false;
         for (String w : SECRET_WORDS) {
             if (lowerText.contains(w.toLowerCase(java.util.Locale.ROOT))) return true;
         }
-        // Proximity scoring (phrase lists go stale): a secret noun near a sharing verb
-        // in the same message is the invariant intent pattern, whatever the exact wording.
-        String[] nouns = {"رمز", "otp", "pin", "code", "كلمة سر", "mot de passe", "secret"};
-        String[] verbs = {"شارك", "ابعث", "ابعت", "أرسل", "ارسل", "أعط", "اعط", "قل لي",
-                "envoyez", "envoie", "communiquez", "donnez", "partagez", "donne"};
         boolean noun = false, verb = false;
-        for (String n : nouns) if (lowerText.contains(n)) { noun = true; break; }
-        for (String v : verbs) if (lowerText.contains(v)) { verb = true; break; }
-        return noun && verb;
+        for (String n : SECRET_NOUNS) if (lowerText.contains(n)) { noun = true; break; }
+        if (!noun) return false;
+        for (String v : SECRET_VERBS) if (lowerText.contains(v)) { verb = true; break; }
+        return verb;
     }
 
     public static String normalizeConfusables(String s) {

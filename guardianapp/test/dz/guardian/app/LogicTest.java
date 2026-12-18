@@ -127,6 +127,14 @@ public class LogicTest {
         check("fakebank-title-null", !GuardianCore.titleNamesBank(null));
         check("secret-proximity", GuardianCore.isSecretAsk("أعطني الرمز من فضلك الآن".toLowerCase(Locale.ROOT)));
         check("secret-benign-code", !GuardianCore.isSecretAsk("الرمز البريدي لمدينتي هو 16000"));
+        // "code" is not a secret noun by itself: a delivery notice or a promo code plus
+        // "envoyez" is ordinary trade language, not an OTP request.
+        check("secret-tracking-code-clean", !GuardianCore.isSecretAsk("envoyez le code de suivi de votre colis"));
+        check("secret-promo-code-clean", !GuardianCore.isSecretAsk("envoyez le code promo pour profiter"));
+        check("secret-otp-fr-still", GuardianCore.isSecretAsk("envoyez le code otp maintenant"));
+        check("secret-pin-fr-still", GuardianCore.isSecretAsk("donnez-moi le pin de votre carte"));
+        check("secret-code-verify-fr", GuardianCore.isSecretAsk("communiquez le code de vérification"));
+        check("secret-null", !GuardianCore.isSecretAsk(null));
         check("linkscore-phish", GuardianCore.isSuspiciousLinkText("https://poste-secure-login.xyz/verify"));
         check("linkscore-benign", !GuardianCore.isSuspiciousLinkText("https://example.com/login"));
         check("linkscore-official", !GuardianCore.isSuspiciousLinkText("https://www.poste.dz/login"));
