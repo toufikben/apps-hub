@@ -42,10 +42,22 @@ dismiss_anr() {
   # ANR or an app ANR: "Wait" / "Close app" / "Fermer l'application" / "Attendre". Only "Wait"
   # was matched, so an English "Close app" variant left the dialog in place and the page gate
   # judged the dialog instead of the page.
-  for lbl in "Wait" "Attendre" "Close app" "Fermer l.application" "Fermer l’application" "OK"; do
+  #
+  # Waiting is the safe choice for OUR dialog (it keeps the app alive) but useless for the
+  # launcher's: "Pixel Launcher isn't responding" stayed on screen through three Wait taps and
+  # covered the app behind it for the whole gate (run 50284044096, both API levels). Closing a
+  # launcher is harmless - the system restarts it - so pick the label by the dialog's owner.
+  local prefs="Wait|Attendre"
+  if grep -aqE 'nexuslauncher|launcher3|com\.android\.launcher|Pixel Launcher' "$f" 2>/dev/null; then
+    prefs="Close app|Fermer l.application|Fermer l’application|OK|Wait|Attendre"
+  fi
+  local IFS_SAVE="$IFS"
+  IFS='|'
+  for lbl in $prefs; do
     B=$(bounds_of_label "$f" "$lbl")
     [ -n "$B" ] && break
   done
+  IFS="$IFS_SAVE"
   if [ -n "$B" ]; then
     set -- $B
     X=$((($1+$3)/2)); Y=$((($2+$4)/2))
@@ -120,8 +132,7 @@ tap_when() {
     # bottom-nav tag this function is looking for. Accepting it here means the gate is
     # cleared whenever it actually appears, not only in the one attempt consent() makes
     # three seconds after launch.
-    if on_disclosure nav.xml; then
-      accept_disclosure nav.xml
+    if clear_gates nav.xml; then
       continue
     fi
     if xy=$(bounds_of nav.xml "$pat" "$occ"); then
@@ -172,6 +183,13 @@ on_disclosure() {
   grep -aqE "$DISCLOSURE_OTHER" "$1" 2>/dev/null
 }
 
+# True when the dump is the onboarding carousel, which opens right after the disclosure is
+# accepted. It covers the dashboard the same way the disclosure did: run 50284044096 accepted
+# the consent, then tapped nothing because the carousel's "تخطي الشرح" sat over the nav bar.
+on_onboarding() {
+  grep -aqE 'text="(تخطي الشرح|Passer|Skip)"' "$1" 2>/dev/null
+}
+
 # Tap the disclosure's accept button from an already-dumped screen. Kept separate from
 # consent() because the gate can appear later than the initial consent attempt - after a
 # force-stop, or when the accessibility disclosure is requested a second time.
@@ -179,6 +197,27 @@ accept_disclosure() {
   local xy
   if xy=$(bounds_of "$1" "$DISCLOSURE_ACCEPT"); then
     echo "CONSENT_TAP $xy (late)"
+    set -- $xy
+    adb shell input tap "$1" "$2" || true
+    sleep 2
+    return 0
+  fi
+  return 1
+}
+
+# One place that answers "is a gate covering the app, and if so, clear it". Both the disclosure
+# and the onboarding carousel swallow taps, and they appear in that order right after launch;
+# every caller that only knew about the disclosure stalled on the carousel.
+clear_gates() {
+  local f="$1"
+  if on_disclosure "$f"; then
+    accept_disclosure "$f" || return 1
+    return 0
+  fi
+  if on_onboarding "$f"; then
+    local xy
+    xy=$(bounds_of "$f" 'text="(تخطي الشرح|Passer|Skip)"') || return 1
+    echo "ONBOARD_SKIP $xy (late)"
     set -- $xy
     adb shell input tap "$1" "$2" || true
     sleep 2
@@ -232,8 +271,7 @@ ui_page() {
   # re-dump before judging: otherwise the gate reads the disclosure's own labels and reports
   # the page as dead.
   for _k in 1 2 3; do
-    on_disclosure ui_"$marker".xml || break
-    accept_disclosure ui_"$marker".xml || break
+    clear_gates ui_"$marker".xml || break
     ui_dump ui_"$marker".xml
   done
   if anr_present ui_"$marker".xml; then
