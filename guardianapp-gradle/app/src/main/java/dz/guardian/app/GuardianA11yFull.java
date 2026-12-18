@@ -129,7 +129,7 @@ public class GuardianA11yFull extends AccessibilityService {
                 if (prevHolder == null && holder != null) {
                     sp2.edit().putString("sms_holder_pkg", holder).apply();
                 } else if (prevHolder != null && holder != null && !prevHolder.equals(holder)
-                        && !GuardianCore.isKnownSmsHolder(holder)) {
+                        && !GuardianCore.isKnownSmsHolder(this, holder)) {
                     sp2.edit().putString("sms_holder_pkg", holder).apply();
                     GuardianCore.alertCooldown(this, "smsholder", "تنبيه: تغيّر تطبيق الرسائل الافتراضي",
                             "تغيّر تطبيق الرسائل الافتراضي إلى: " + GuardianCore.displayName(this, holder) + "، أثناء فتح البنك. إن لم تفعل ذلك بنفسك فهذا خطر — راجع إعدادات التطبيقات الافتراضية فوراً.",
@@ -143,7 +143,7 @@ public class GuardianA11yFull extends AccessibilityService {
                 if (admins2 != null) {
                     for (android.content.ComponentName cn : admins2) {
                         String apkg = cn.getPackageName();
-                        if (!apkg.equals(getPackageName()) && !GuardianCore.isKnownAdminPackage(apkg)) {
+                        if (!apkg.equals(getPackageName()) && !GuardianCore.isKnownAdminPackage(this, apkg)) {
                             GuardianCore.alertCooldownApp(this, "admin_" + apkg, "تنبيه: تطبيق بصلاحية مسؤول جهاز غريب",
                                     "التطبيق " + GuardianCore.displayName(this, apkg) + " يملك صلاحية مسؤول الجهاز أثناء فتح البنك. راجعه في إعدادات الأمان — تطبيقات المسؤول قد تمنع إزالتها وتتجسس." + GuardianCore.FIND_APP_HINT,
                                     10 * 60 * 1000, apkg);

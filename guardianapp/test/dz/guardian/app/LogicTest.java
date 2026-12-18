@@ -41,10 +41,6 @@ public class LogicTest {
         check("trial-fresh", !GuardianCore.trialExpired(0, 99999999999L));
         check("trial-day5", !GuardianCore.trialExpired(1000000L, 1000000L + 5L * 24 * 3600 * 1000));
         check("trial-day11", GuardianCore.trialExpired(1000000L, 1000000L + 11L * 24 * 3600 * 1000));
-        check("sms-holder-google", GuardianCore.isKnownSmsHolder("com.google.android.apps.messaging"));
-        check("sms-holder-evil", !GuardianCore.isKnownSmsHolder("com.evil.sms"));
-        check("admin-system", GuardianCore.isKnownAdminPackage("com.android.settings"));
-        check("admin-evil", !GuardianCore.isKnownAdminPackage("com.evil.admin"));
         check("pin-match", GuardianCore.pinMatches("1B:B7:D3:7D", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
         check("pin-mismatch", !GuardianCore.pinMatches("00:11:22:33", GuardianCore.PIN_BARIDIMOB.substring(0, 8)));
         check("pin-eccp-len64", GuardianCore.PIN_ECCP.length() == 64);
@@ -355,6 +351,14 @@ public class LogicTest {
         check("prefix-trust-sideload", !GuardianCore.prefixTrustIsEnough("com.android.foo", false, null, clean));
         check("prefix-trust-a11y-sink", !GuardianCore.prefixTrustIsEnough("com.google.android.foo", false, "com.android.vending", a11ySink));
         check("prefix-trust-null-pkg", !GuardianCore.prefixTrustIsEnough(null, false, "com.android.vending", clean));
+        // The SMS holder and device-admin seats now need the package to be found on the
+        // phone. A missing or empty id is never trusted, and no context means no proof.
+        check("clean-null-ctx", !GuardianCore.playInstallsClean(null, "com.android.sms"));
+        check("clean-null-pkg", !GuardianCore.playInstallsClean(null, null));
+        check("sms-holder-null-ctx", !GuardianCore.isKnownSmsHolder(null, "com.android.sms"));
+        check("sms-holder-null-pkg", !GuardianCore.isKnownSmsHolder(null, null));
+        check("admin-null-ctx", !GuardianCore.isKnownAdminPackage(null, "com.android.sms"));
+        check("admin-null-pkg", !GuardianCore.isKnownAdminPackage(null, null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

@@ -1053,18 +1053,43 @@ public final class GuardianCore {
                 Uri.parse("package:" + c.getPackageName()));
     }
 
-    public static boolean isKnownSmsHolder(String pkg) {
+    // The SMS holder and a device administrator are the two highest-value seats on the
+    // phone: the first reads every OTP, the second cannot be uninstalled. Both used to be
+    // "known" purely by package-name prefix, so malware published as com.android.sms
+    // became trusted for free and the alert built to catch exactly its behaviour never
+    // fired. Trust now comes from the package's place on the phone, not from its name.
+    public static boolean isKnownSmsHolder(Context c, String pkg) {
         if (pkg == null) return false;
-        return pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
-                || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
-                || pkg.startsWith("com.coloros.");
+        String p = pkg;
+        int s = p.indexOf('/');
+        if (s > 0) p = p.substring(0, s);
+        if (isSystemApp(c, p)) return true;
+        return playInstallsClean(c, p);
     }
 
-    public static boolean isKnownAdminPackage(String pkg) {
+    public static boolean isKnownAdminPackage(Context c, String pkg) {
         if (pkg == null) return false;
-        return pkg.startsWith("com.android.") || pkg.startsWith("com.google.android.")
-                || pkg.startsWith("com.samsung.") || pkg.startsWith("com.oplus.")
-                || pkg.startsWith("com.coloros.");
+        String p = pkg;
+        int s = p.indexOf('/');
+        if (s > 0) p = p.substring(0, s);
+        if (isSystemApp(c, p)) return true;
+        return playInstallsClean(c, p);
+    }
+
+    // Play installed it AND it asks for none of the capabilities that turn a trusted app
+    // into an attack tool. A package we cannot read is not a trusted one.
+    public static boolean playInstallsClean(Context c, String pkg) {
+        if (c == null || pkg == null) return false;
+        try {
+            PackageManager pm = c.getPackageManager();
+            String installer = installerOf(pm, pkg);
+            if (!"com.android.vending".equals(installer)) return false;
+            PackageInfo pi = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS);
+            String[] perms = pi == null ? null : pi.requestedPermissions;
+            return prefixTrustIsEnough(pkg, false, installer, perms);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public static boolean isVpnActive(Context c) {
@@ -1389,7 +1414,7 @@ public final class GuardianCore {
         Set<String> prev = p.getStringSet(key, new HashSet<>());
         for (String pkg : nowSet) {
             if (prev.contains(pkg) || pkg.equals(ctx.getPackageName())) continue;
-            boolean trusted = (mode == 2) ? isKnownAdminPackage(pkg) : isTrustedKnownPackage(ctx, pkg);
+            boolean trusted = (mode == 2) ? isKnownAdminPackage(ctx, pkg) : isTrustedKnownPackage(ctx, pkg);
             if (trusted) continue;
             alertCooldownApp(ctx, "capchg_" + mode + "_" + pkg, title,
                     bodyPrefix + displayName(ctx, pkg) + "." + FIND_APP_HINT,
@@ -1449,7 +1474,7 @@ public final class GuardianCore {
             } catch (Exception ignored) {
             }
             diffSingleAlert(ctx, p, "snap_sms", smsNow,
-                    smsNow != null && !isKnownSmsHolder(smsNow),
+                    smsNow != null && !isKnownSmsHolder(ctx, smsNow),
                     "تنبيه: تغيّر تطبيق الرسائل الافتراضي",
                     "أصبح تطبيق الرسائل الافتراضي: ");
             String afNow = autofillServicePackage(ctx);
