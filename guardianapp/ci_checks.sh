@@ -85,14 +85,19 @@ tap_text() {
   local pat="$1"
   adb shell uiautomator dump /sdcard/ui_chk.xml >/dev/null 2>&1 || return 1
   adb pull /sdcard/ui_chk.xml ui_chk.xml >/dev/null 2>&1 || return 1
+  # Bounds are "[x1,y1][x2,y2]": the old pattern expected "[a,b][c][d]", so sed never
+  # matched and the tap was sent a whole XML line as its first argument — every caller of
+  # tap_text silently did nothing. Capture all four numbers and tap the center.
   local B
-  B=$(grep -ao "text=\"[^\"]*$pat[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" ui_chk.xml | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+)\]\[([0-9]+)\]".*/\1 \2/' | head -1)
-  if [ -n "$B" ]; then
-    set -- $B
-    adb shell input tap $1 $2 || true
-    return 0
-  fi
-  return 1
+  B=$(grep -ao "text=\"[^\"]*$pat[^\"]*\"" ui_chk.xml | head -1)
+  [ -z "$B" ] && return 1
+  B=$(grep -aoE "<node[^>]*text=\"[^\"]*$pat[^\"]*\"[^>]*>" ui_chk.xml | head -1 \
+      | grep -ao 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 \
+      | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
+  [ -n "$B" ] || return 1
+  set -- $B
+  adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)) || true
+  return 0
 }
 
 force_health() {
@@ -155,12 +160,27 @@ else echo "VOIP_CONTEXT WARN emulator-a11y-unreliable"; fi
 adb shell am kill dz.guardian.app || true
 sleep 1
 adb logcat -c >/dev/null 2>&1 || true
-adb shell am start -n dz.guardian.app/.PaywallActivity >/dev/null 2>&1 || true
-sleep 6
-tap_text "اختر الشهري" || tap_text "المجانية" || true
-sleep 5
+# PaywallActivity is exported="false": `am start` cannot open it, so this check used to run
+# against whatever screen was already showing. Reach it from the dashboard instead.
+adb shell am start -n dz.guardian.app/.MainActivity -f 0x10008000 >/dev/null 2>&1 || true
+sleep 4
+for _i in 1 2 3 4 5 6; do
+  tap_text "الاشتراك والتجربة المجانية" && break
+  tap_text "Abonnement" && break
+  adb shell input swipe 540 1750 540 650 250 || true
+  sleep 1
+done
+sleep 4
 FG=$(adb shell dumpsys activity activities 2>/dev/null | grep -m1 "topResumedActivity" || true)
 echo "PAYWALL_FG=$FG"
+# "No crash" is only meaningful if the paywall actually opened: assert it is the resumed
+# activity, otherwise this S5 block passes on a screen that was never the paywall.
+if echo "$FG" | grep -q "dz.guardian.app/.PaywallActivity"; then
+  echo "PAYWALL_OPENED OK"
+else
+  echo "PAYWALL_NOT_OPENED FAIL foreground=$FG"
+  exit 1
+fi
 if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
   echo "PAYWALL_CRASH FOUND"
   adb logcat -d 2>/dev/null | grep -A6 "FATAL EXCEPTION" | head -20

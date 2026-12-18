@@ -77,27 +77,96 @@ grant_disclosure() {
   done
 }
 
+ui_dump() {
+  adb shell uiautomator dump "/sdcard/$1" >/dev/null 2>&1 || true
+  adb pull "/sdcard/$1" "$1" >/dev/null 2>&1 || true
+}
+
+# Center point of the first node matching a regex fragment, or non-zero if absent.
+bounds_of() {
+  local b
+  b=$(grep -aoE "<node[^>]*$2[^>]*>" "$1" | head -1 \
+      | grep -ao 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 \
+      | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/')
+  [ -z "$b" ] && return 1
+  set -- $b
+  echo "$((($1+$3)/2)) $((($2+$4)/2))"
+}
+
+# Tap the first node matching a fragment, scrolling down between attempts. A scroll is
+# needed because these entry points sit below the fold on the dashboard.
+tap_when() {
+  local pat="$1" tries="${2:-1}" i xy
+  for i in $(seq 1 "$tries"); do
+    ui_dump nav.xml
+    if xy=$(bounds_of nav.xml "$pat"); then
+      echo "TAP_$pat $xy"
+      set -- $xy
+      adb shell input tap "$1" "$2" || true
+      sleep 2
+      return 0
+    fi
+    adb shell input swipe 540 1750 540 650 250 || true
+    sleep 1
+  done
+  echo "TAP_MISS $pat"
+  return 1
+}
+
+# Accept the real disclosure (and skip onboarding) the way the reviewer will, so the pages
+# behind it are reachable. Matches the accept label only: the earlier version also matched
+# the word "Accessibility", which is printed on the dashboard, so it kept tapping whatever
+# button was first on an ordinary page.
+consent() {
+  local i xy
+  for i in 1 2 3 4; do
+    ui_dump disc.xml
+    if xy=$(bounds_of disc.xml 'text="(I agree and continue|J&#39;accepte et je continue|أوافق وأكمل)"'); then
+      echo "CONSENT_TAP $xy"
+      set -- $xy
+      adb shell input tap "$1" "$2" || true
+      sleep 2
+      continue
+    fi
+    if xy=$(bounds_of disc.xml 'text="(تخطي الشرح|Passer|Skip)"'); then
+      echo "ONBOARD_SKIP $xy"
+      set -- $xy
+      adb shell input tap "$1" "$2" || true
+      sleep 2
+      continue
+    fi
+    return 0
+  done
+}
+
+# A page gate opens the page the way a user does — the secondary activities are all
+# android:exported="false", so `am start -n dz.guardian.app/.FeaturesActivity` never opened
+# anything: rounds 1-5 were grading whatever screen happened to be showing and still
+# printing PAGE_OK because the marker was a string every screen contains. Steps are tapped
+# from the dashboard: nav<N> is a bottom-nav tab, text<label> is a button scrolled into view.
 ui_page() {
-  local marker="$1" act="$2" pat="$3"
-  grant_disclosure
+  local marker="$1" steps="$2" pat="$3"
+  local step
   adb shell am force-stop dz.guardian.app >/dev/null 2>&1 || true
-  # NEW_TASK|CLEAR_TASK: without it `am start` only brings the existing task forward,
-  # so the dump below would re-read the previous page and the gate would be meaningless.
-  adb shell am start -n "dz.guardian.app/.$act" -f 0x10008000 >/dev/null 2>&1 || true
-  sleep 3
-  grant_disclosure
-  sleep 1
-  adb shell uiautomator dump /sdcard/ui_"$marker".xml >/dev/null 2>&1 || true
-  adb pull /sdcard/ui_"$marker".xml ui_"$marker".xml >/dev/null 2>&1 || true
+  adb shell am start -n dz.guardian.app/.MainActivity -f 0x10008000 >/dev/null 2>&1 || true
+  sleep 4
+  consent
+  IFS=';' read -r -a _list <<< "$steps"
+  for step in "${_list[@]}"; do
+    case "$step" in
+      nav*) tap_when _ "content-desc=\"GuardPayNav${step#nav}\"" 1 || true ;;
+      text:*) tap_when "text=\"${step#text:}" 8 || true ;;
+    esac
+  done
+  sleep 2
+  ui_dump ui_"$marker".xml
   if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
     echo "PAGE_CRASH $marker"; adb logcat -d 2>/dev/null | grep -A8 "FATAL EXCEPTION" | head -24; exit 1
   fi
-  # Top-of-screen evidence so a WARN is diagnosable from the log alone.
+  # Top-of-screen evidence so a failure is diagnosable from the log alone.
   echo "PAGE_TEXT $marker: $(grep -ao 'text="[^"]\{3,40\}"' ui_"$marker".xml 2>/dev/null | head -4 | tr '\n' ' ')"
-  # A page gate must be able to FAIL the job. `PAGE_WARN` used to only warn, which is how
-  # two dead pages went unnoticed across four rounds: the marker fell back to a generic
-  # string ("GuardPay") that the disclosure header also contains, so a page that never
-  # opened reported PAGE_OK. Strong markers + a hard exit.
+  # A page gate must be able to FAIL the job. `PAGE_WARN` only warned, which is how dead
+  # pages survived four rounds. Strong, locale-independent markers + a hard exit.
   if grep -aq "$pat" ui_"$marker".xml; then
     echo "PAGE_OK $marker"
   else
@@ -107,10 +176,11 @@ ui_page() {
   adb shell input keyevent 4 || true
   sleep 1
 }
-ui_page FEATURES FeaturesActivity "GuardPayFeatures"
-ui_page WIZARD SeniorWizardActivity "GuardPayWizard"
-ui_page TIPS TipsActivity "GuardPayTips"
-ui_page PAYWALL PaywallActivity "GuardPayPaywall"
+ui_page PERMS   "nav1"                                                                   "GuardPayPermsPage"
+ui_page TIPS    "nav3"                                                                   "GuardPayTipsPage"
+ui_page FEATURES "text:(عرض كل الميزات|Voir toutes les fonctionnalités)"                   "GuardPayFeatures"
+ui_page WIZARD  "nav1;text:دليل التفعيل خطوة بخطوة|Guide pas à pas"                       "GuardPayWizard"
+ui_page PAYWALL "text:(الاشتراك والتجربة المجانية|Abonnement et essai gratuit)"           "GuardPayPaywall"
 
 adb shell cmd notification post -t "Test" guardian_sim "envoyez le code OTP maintenant https://poste-dz-secure.test/x" || true
 sleep 3

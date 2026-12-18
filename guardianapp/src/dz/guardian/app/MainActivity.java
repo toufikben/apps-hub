@@ -472,6 +472,9 @@ public class MainActivity extends Activity {
             final int target = pages[i];
             Button b = new Button(this);
             b.setText(labels[i]);
+            // Locale-independent nav tag for the CI driver: it taps these by content-desc
+            // instead of by visible label, so the gate still works on an FR or EN device.
+            b.setContentDescription("GuardPayNav" + target);
             b.setTextSize(13 * GuardianCore.fontScale(this));
             b.setAllCaps(false);
             b.setMaxLines(1);
@@ -643,6 +646,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout buildTipsPage() {
         LinearLayout c = pageBox();
+        c.setContentDescription("GuardPayTipsPage");
         if (L.isFr(this)) {
             tipsSection(c, "Comment volent-ils votre argent ?",
                     "1) Usurpation + code OTP : un faux employé demande le code, change votre numéro enregistré et transfère vos fonds CCP. Cas algérien documenté : 740 victimes.\n\n"
@@ -721,6 +725,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout buildPermsPage() {
         LinearLayout c = pageBox();
+        c.setContentDescription("GuardPayPermsPage");
         c.addView(txt(L.t(this, "perm_title"), 20, TEXT, true));
         TextView intro = txt(L.t(this, "perm_intro"), 14, SUB, false);
         intro.setPadding(0, dp(8), 0, dp(12));
