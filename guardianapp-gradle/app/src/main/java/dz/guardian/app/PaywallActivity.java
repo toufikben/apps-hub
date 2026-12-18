@@ -440,6 +440,13 @@ public class PaywallActivity extends Activity {
             setStatus(pick("تعذر التحقق من الشراء — لم يُفعَّل شيء.", "Achat non vérifié — rien n'a été activé."));
             return;
         }
+        // A valid signature only proves Play sold *something*. A purchase for a product we
+        // do not sell (renamed base plan, removed SKU, leftover test purchase) must not
+        // unlock the paid alerts.
+        if (!GuardianCore.productsGrantPremium(p.getProducts())) {
+            setStatus(pick("هذا الشراء لا يخص الحارس — لم يُفعَّل شيء.", "Cet achat ne concerne pas le Gardien — rien n'a été activé."));
+            return;
+        }
         boolean lifetime = p.getProducts().contains(GuardianCore.PRODUCT_LIFETIME);
         acknowledgeIfNeeded(p);
         GuardianCore.setStorePremium(this, true, lifetime || GuardianCore.isLifetimePremium(this),
@@ -456,7 +463,8 @@ public class PaywallActivity extends Activity {
                     if (subBillingResult.getResponseCode() == BillingClient.BillingResponseCode.OK && subPurchases != null) {
                         for (Purchase p : subPurchases) {
                             if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED
-                                    && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
+                                    && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())
+                                    && GuardianCore.productsGrantPremium(p.getProducts())) {
                                 subActive = true;
                                 pid = p.getProducts().isEmpty() ? "" : p.getProducts().get(0);
                                 acknowledgeIfNeeded(p);

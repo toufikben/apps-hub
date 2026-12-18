@@ -65,7 +65,8 @@ public final class BillingRefresh {
             if (subOk && subs != null) {
                 for (Purchase p : subs) {
                     if (p.getPurchaseState() == Purchase.PurchaseState.PURCHASED
-                            && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
+                            && GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())
+                            && GuardianCore.productsGrantPremium(p.getProducts())) {
                         subActive = true;
                         pid = p.getProducts().isEmpty() ? "" : p.getProducts().get(0);
                     }

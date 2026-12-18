@@ -1,5 +1,6 @@
 package dz.guardian.app;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 public class LogicTest {
@@ -261,6 +262,12 @@ public class LogicTest {
         check("health-ok-line", !GuardianCore.healthNeedsAttention("فحص روابط ورسائل الإشعارات: مفعّل"));
         check("health-optional-skipped", !GuardianCore.healthNeedsAttention("حالة مكالمة (اختياري): غير ممنوح — ميزة سياق المكالمة معطلة بهدوء"));
         check("health-null", !GuardianCore.healthNeedsAttention(null));
+        // A signed purchase proves Play sold something, not that it was ours.
+        check("premium-prod-subs", GuardianCore.productsGrantPremium(Arrays.asList(GuardianCore.PRODUCT_SUBS)));
+        check("premium-prod-lifetime", GuardianCore.productsGrantPremium(Arrays.asList(GuardianCore.PRODUCT_LIFETIME)));
+        check("premium-prod-other", !GuardianCore.productsGrantPremium(Arrays.asList("some.other.sku")));
+        check("premium-prod-empty", !GuardianCore.productsGrantPremium(Arrays.asList()));
+        check("premium-prod-null", !GuardianCore.productsGrantPremium(null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

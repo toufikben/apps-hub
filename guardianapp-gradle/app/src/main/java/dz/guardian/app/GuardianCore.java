@@ -140,6 +140,15 @@ public final class GuardianCore {
         return prefs(c).getBoolean("premium_lifetime", false);
     }
 
+    // A signed purchase only proves *Play* sold something — not that it was one of our
+    // products. A stale or repurposed purchase token (product renamed, removed base plan,
+    // test purchase from another SKU) is correctly signed and arrives as PURCHASED, so the
+    // signature check alone used to unlock premium for anything. Membership is decided here.
+    public static boolean productsGrantPremium(java.util.List<String> products) {
+        if (products == null) return false;
+        return products.contains(PRODUCT_SUBS) || products.contains(PRODUCT_LIFETIME);
+    }
+
     public static boolean verifyPurchaseSignature(String signedData, String signatureB64) {
         try {
             byte[] keyBytes = Base64.decode(LICENSE_PUBLIC_KEY, Base64.DEFAULT);
