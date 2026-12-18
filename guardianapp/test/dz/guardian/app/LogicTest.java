@@ -228,6 +228,12 @@ public class LogicTest {
         check("merge-lifetime-failed-keeps", GuardianCore.refreshedLifetime(false, false, true));
         check("merge-lifetime-ok-downgrades", !GuardianCore.refreshedLifetime(true, false, true));
         check("merge-lifetime-ok-active", GuardianCore.refreshedLifetime(true, true, false));
+        // Health-card trial line must never tell a paying subscriber that their trial ended
+        // (the health list and the paywall disagreed for a subscriber past day 10).
+        check("trial-line-premium", GuardianCore.trialLine(true, true, 0).contains("نشط"));
+        check("trial-line-paid-not-expired-wording", !GuardianCore.trialLine(true, true, 0).contains("منتهية"));
+        check("trial-line-expired", GuardianCore.trialLine(false, true, 0).contains("منتهية"));
+        check("trial-line-active", GuardianCore.trialLine(false, false, 4).contains("4"));
         // Clipboard listener is shared by MainActivity + both accessibility services; it must
         // survive until the LAST owner releases it, not the first one torn down.
         java.util.Set<String> owners = new java.util.HashSet<>();

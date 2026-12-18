@@ -2515,7 +2515,21 @@ public final class GuardianCore {
         } catch (Exception e) {
             lines.add("تصحيحات أندرويد: تعذر قراءتها");
         }
-        lines.add("التجربة المجانية: " + (isTrialExpired(ctx) ? "منتهية — راجع صفحة الاشتراك" : "متبقٍّ أيام: " + trialDaysLeft(ctx)));
+        lines.add("التجربة المجانية: " + trialLine(isStorePremium(ctx), isTrialExpired(ctx), trialDaysLeft(ctx)));
         return lines;
+    }
+
+    // Status line for the device health card. This used to read `isTrialExpired() ? "منتهية"
+    // : days` with no premium check, so a PAYING subscriber was told their trial had ended —
+    // while every other surface (paywall, home, alert gate) correctly reported them as active.
+    // Pure so the three states are JVM-testable without a Context or a clock.
+    public static String trialLine(boolean premium, boolean expired, long daysLeft) {
+        if (premium) {
+            return "اشتراك المتجر نشط — الحماية كاملة";
+        }
+        if (expired) {
+            return "منتهية — راجع صفحة الاشتراك";
+        }
+        return "متبقٍّ أيام: " + daysLeft;
     }
 }
