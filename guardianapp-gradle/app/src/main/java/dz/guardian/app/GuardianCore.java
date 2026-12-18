@@ -1553,7 +1553,14 @@ public final class GuardianCore {
         alertInternal(ctx, title, body, null);
     }
 
-    private static synchronized boolean alertInternal(Context ctx, String title, String body, String iconPkg) {
+    // Pure decision, JVM-testable: an alert can only be shown when the runtime permission
+    // (API 33+) is granted AND the app's notifications are not switched off. Outside these
+    // two states notify() looks successful while nothing reaches the user.
+    public static boolean canDeliverAlert(boolean permissionGranted, boolean notificationsEnabled) {
+        return permissionGranted && notificationsEnabled;
+    }
+
+    public static synchronized boolean alertInternal(Context ctx, String title, String body, String iconPkg) {
         try {
             if (isTrialExpired(ctx) && !isStorePremium(ctx) && !title.startsWith("انتهت التجربة")) {
                 SharedPreferences p = prefs(ctx);
@@ -1570,6 +1577,20 @@ public final class GuardianCore {
             String ch = "guardian_alerts";
             if (Build.VERSION.SDK_INT >= 26) {
                 nm.createNotificationChannel(new NotificationChannel(ch, "تنبيهات الحارس", NotificationManager.IMPORTANCE_HIGH));
+            }
+            // A blocked notification is not a delivered alert. notify() succeeds and returns
+            // normally even when POST_NOTIFICATIONS was denied (API 33+) or the user turned
+            // the app's notifications off, so this used to report success, stamp the cooldown
+            // and then stay silent for the whole window — the user lost the warning and the
+            // app believed it had warned him. Report failure instead, so no cooldown is
+            // written and the next event retries as soon as one can actually be shown.
+            boolean permOk = Build.VERSION.SDK_INT < 33
+                    || ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+            boolean enabled = true;
+            try { enabled = nm.areNotificationsEnabled(); } catch (Exception ignored) { }
+            if (!canDeliverAlert(permOk, enabled)) {
+                Log.i("GuardianAlert", "not posted: permission=" + permOk + " enabled=" + enabled);
+                return false;
             }
             Intent open = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
             if (open == null) open = new Intent();

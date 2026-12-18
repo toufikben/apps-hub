@@ -245,6 +245,13 @@ public class LogicTest {
         owners.remove("a11y_full");
         check("clip-released-all", !GuardianCore.clipboardWatchStillNeeded(owners));
         check("clip-released-null", !GuardianCore.clipboardWatchStillNeeded(null));
+        // A blocked notification must not count as a delivered alert: when it did, the
+        // cooldown stamp was written, notify() returned normally and the warning was lost
+        // for the whole window while the app believed the user had been warned.
+        check("alert-deliver-ok", GuardianCore.canDeliverAlert(true, true));
+        check("alert-deliver-no-perm", !GuardianCore.canDeliverAlert(false, true));
+        check("alert-deliver-disabled", !GuardianCore.canDeliverAlert(true, false));
+        check("alert-deliver-both-blocked", !GuardianCore.canDeliverAlert(false, false));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
