@@ -149,6 +149,19 @@ public class LogicTest {
         check("hijack-bank-excluded", !GuardianCore.isLinkHijackClaimant(GuardianCore.PKG_BARIDIMOB, "dz.guardian.app"));
         check("browser-known", GuardianCore.isKnownBrowserPackage("org.mozilla.firefox"));
         check("imit-confusable", GuardianCore.isImitationHost("p\u043este-dz.test"));
+        // A Cyrillic р is a latin p. Mapping it to x made "роste.dz" normalize to "xoste.dz"
+        // and the brand token vanished - the exact substitution an attacker uses.
+        check("confusable-cyr-er-is-p", GuardianCore.normalizeConfusables("p\u043este").equals("poste"));
+        check("confusable-cyr-ha-is-x", GuardianCore.normalizeConfusables("\u0445erox").equals("xerox"));
+        check("confusable-cyr-e-is-e", GuardianCore.normalizeConfusables("\u0435ccp").equals("eccp"));
+        check("confusable-digit-zero", GuardianCore.normalizeConfusables("p0ste").equals("poste"));
+        check("imit-cyr-er-brand", GuardianCore.isImitationHost("p\u043este-secure.test"));
+        // Whole tokens only: compostelle contains the letters of poste but is a French town,
+        // and accusing it of impersonating the bank was a false alarm on an ordinary site.
+        check("imit-compostelle-benign", !GuardianCore.isImitationHost("compostelle.fr"));
+        check("imit-compostelle-benign-2", !GuardianCore.isImitationHost("www.compostelle.com"));
+        check("imit-poste-token-still", GuardianCore.isImitationHost("poste-dz-secure.test"));
+        check("imit-ccp-token", GuardianCore.isImitationHost("ccp-verify.test"));
         // The notification listener feeds URLs that still carry their scheme; the pure scorer
         // expects a bare host. Both entry points must normalize identically, or a prefixed
         // URL scores its own scheme and can never match the official/benign lists.

@@ -223,10 +223,17 @@ public final class GuardianCore {
                 case '\u0430': c = 'a'; break; // Cyrillic а
                 case '\u0435': c = 'e'; break; // Cyrillic е
                 case '\u043E': c = 'o'; break; // Cyrillic о
-                case '\u0440': c = 'x'; break; // Cyrillic х
+                // A Cyrillic р is a lowercase latin p, not an x: the earlier mapping made
+                // "роste.dz" normalize to "xoste.dz" and the brand token disappeared, which
+                // is the exact substitution the attacker relies on.
+                case '\u0440': c = 'p'; break; // Cyrillic р
+                case '\u0445': c = 'x'; break; // Cyrillic х
                 case '\u0441': c = 'c'; break; // Cyrillic с
                 case '\u0456': c = 'i'; break; // Cyrillic і
                 case '\u0455': c = 's'; break; // Cyrillic ѕ
+                case '\u0443': c = 'y'; break; // Cyrillic у
+                case '\u0458': c = 'j'; break; // Cyrillic ј
+                case '\u0501': c = 'd'; break; // Cyrillic ԁ
                 case '0': c = 'o'; break;
                 case '1': c = 'l'; break;
                 default: break;
@@ -250,8 +257,10 @@ public final class GuardianCore {
         if (h.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) return true;
         if (h.contains("xn--")) return true;
         String hn = normalizeConfusables(h);
-        if (hn.contains("poste") || hn.contains("baridimob")
-                || hn.contains("edahabia") || hn.contains("ccp")) return true;
+        // Whole tokens, not substrings: "poste-dz-secure" is an imitation, but
+        // "compostelle.fr" merely CONTAINS the letters of poste and is a real French town.
+        // Substring matching here accused ordinary sites of impersonating the bank.
+        if (hasBankToken(hn)) return true;
         String[] tokens = {"poste", "algerieposte", "eccp", "baridimob", "edahabia"};
         for (String part : hn.split("[^a-z0-9]+")) {
             if (part.length() < 4) continue;
