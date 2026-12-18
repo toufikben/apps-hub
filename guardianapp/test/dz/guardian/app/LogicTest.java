@@ -218,6 +218,11 @@ public class LogicTest {
         check("combo-calllog-boot", !GuardianCore.hasDangerousCombo(new String[]{"android.permission.READ_CALL_LOG", "android.permission.RECEIVE_BOOT_COMPLETED"}));
         check("combo-sms-boot-alone", !GuardianCore.hasDangerousCombo(new String[]{"android.permission.READ_SMS", "android.permission.RECEIVE_BOOT_COMPLETED"}));
         check("combo-null", !GuardianCore.hasDangerousCombo(null));
+        check("overlay-declared", GuardianCore.declaresOverlayPermission(new String[]{"android.permission.SYSTEM_ALERT_WINDOW"}));
+        check("overlay-among-others", GuardianCore.declaresOverlayPermission(new String[]{"android.permission.INTERNET", "android.permission.SYSTEM_ALERT_WINDOW"}));
+        check("overlay-not-declared", !GuardianCore.declaresOverlayPermission(new String[]{"android.permission.INTERNET"}));
+        check("overlay-null", !GuardianCore.declaresOverlayPermission(null));
+        check("overlay-empty", !GuardianCore.declaresOverlayPermission(new String[]{}));
         int[] all128 = new int[64];
         java.util.Arrays.fill(all128, 128);
         int[] half = new int[64];

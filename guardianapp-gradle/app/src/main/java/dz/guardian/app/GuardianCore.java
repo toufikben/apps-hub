@@ -1983,6 +1983,19 @@ public final class GuardianCore {
         return sms && overlay;
     }
 
+    // SYSTEM_ALERT_WINDOW is a signature|appop permission, so PackageManager.checkPermission()
+    // answers "granted" only for an app that holds it by signature - never for a normal app
+    // the user allowed in Settings. Counting grants therefore always reported ~0 apps that
+    // can draw over the bank. What the audit line claims is the DECLARED permission, so read
+    // the declaration, exactly as hasDangerousCombo and isScreenCapableProfile already do.
+    public static boolean declaresOverlayPermission(String[] perms) {
+        if (perms == null) return false;
+        for (String p : perms) {
+            if (p != null && p.contains("SYSTEM_ALERT_WINDOW")) return true;
+        }
+        return false;
+    }
+
     // This cache is read from the accessibility service, which can stay alive for days. A
     // plain Boolean cached "recent install = true" forever, so an app stopped being recent
     // and kept being treated as one, and a package cached as "not recent" stayed that way
@@ -2706,14 +2719,15 @@ public final class GuardianCore {
             int overlayCount = 0;
             for (ApplicationInfo ai : apps) {
                 try {
-                    if (pm.checkPermission("android.permission.SYSTEM_ALERT_WINDOW", ai.packageName) == PackageManager.PERMISSION_GRANTED
-                            && !ai.packageName.equals(ctx.getPackageName())) {
+                    if (ai.packageName.equals(ctx.getPackageName())) continue;
+                    PackageInfo poi = pm.getPackageInfo(ai.packageName, PackageManager.GET_PERMISSIONS);
+                    if (declaresOverlayPermission(poi == null ? null : poi.requestedPermissions)) {
                         overlayCount++;
                     }
                 } catch (Exception ignored) {
                 }
             }
-            out.add("تطبيقات أخرى بإذن الظهور فوق التطبيقات (مُعلن): " + overlayCount + " — راجعها في فحص الإعدادات اليدوي");
+            out.add("تطبيقات أخرى تطلب إذن الظهور فوق التطبيقات (مُعلن): " + overlayCount + " — راجعها في فحص الإعدادات اليدوي");
         } catch (Exception e) {
             out.add("تعذر عدّ صلاحيات التراكب المعلنة");
         }
