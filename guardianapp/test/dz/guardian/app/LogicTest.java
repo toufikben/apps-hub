@@ -369,6 +369,13 @@ public class LogicTest {
         check("autofill-samsung-name-not-trusted", !GuardianCore.isKnownAutofillPackage("com.samsung.keyboard"));
         check("autofill-coloros-name-not-trusted", !GuardianCore.isKnownAutofillPackage("com.coloros.autofill"));
         check("autofill-android-with-class", GuardianCore.isKnownAutofillPackage("android/.AutoFill"));
+        // A baseline written before a risk kind existed is incomplete, so its first read
+        // must absorb silently. Inferring that from entry prefixes made a phone with no
+        // D:/L:/I: entry stay legacy forever and announce every password manager once.
+        check("risk-baseline-v0-legacy", GuardianCore.riskBaselineIsLegacy(0));
+        check("risk-baseline-v1-legacy", GuardianCore.riskBaselineIsLegacy(1));
+        check("risk-baseline-current-not-legacy", !GuardianCore.riskBaselineIsLegacy(GuardianCore.RISK_BASELINE_VERSION));
+        check("risk-baseline-future-not-legacy", !GuardianCore.riskBaselineIsLegacy(GuardianCore.RISK_BASELINE_VERSION + 1));
         // System dialogs must never be reported as "an app is drawing over your bank".
         // The permissions prompt is the most common window on top of the bank, and calling it
         // a strange overlay accuses the phone itself while hiding the real warning.

@@ -1261,6 +1261,17 @@ public final class GuardianCore {
         }
     }
 
+    // Bumped whenever a new risk id prefix joins the baseline. A baseline stored by an
+    // older build is incomplete, so its first read must seed silently instead of alerting
+    // over apps the user already had installed.
+    static final int RISK_BASELINE_VERSION = 2;
+
+    // Pure, JVM-testable: may this newly seen risk be announced, or is it only being
+    // absorbed into an older baseline?
+    public static boolean riskBaselineIsLegacy(int storedVersion) {
+        return storedVersion < RISK_BASELINE_VERSION;
+    }
+
     public static void checkInstalledRisksAlert(Context ctx) {
         try {
             Set<String> cur = new HashSet<>();
@@ -1312,19 +1323,24 @@ public final class GuardianCore {
             }
             SharedPreferences p = prefs(ctx);
             if (!p.contains("install_risks_prev")) {
-                p.edit().putStringSet("install_risks_prev", cur).apply();
+                p.edit().putStringSet("install_risks_prev", cur)
+                        .putInt("install_risks_v", RISK_BASELINE_VERSION).apply();
                 return;
             }
             Set<String> prev = p.getStringSet("install_risks_prev", new HashSet<>());
-            // Upgrade guard: baselines written by older builds lack D:/L:/I: entries;
-            // seeding them silently avoids a one-time flood for pre-existing apps.
-            boolean legacyBaseline = true;
-            for (String old : prev) {
-                if (old.startsWith("D:") || old.startsWith("L:") || old.startsWith("I:")) { legacyBaseline = false; break; }
-            }
+            // Upgrade guard. A baseline written by an older build is incomplete: it was
+            // collected before this kind of entry existed, so seeding it silently avoids a
+            // one-time flood over apps that were already installed and already known. The
+            // old test ("if any D:/L:/I: entry is present the baseline is modern") was wrong
+            // for C: (accessibility + screen vision), which arrived after the first baseline:
+            // a phone with no D:/L:/I: entry at all kept counting as legacy forever, and every
+            // pre-existing password manager and accessibility tool was announced once as "an
+            // app that can see your screen". The version is written explicitly now, so the
+            // question is answered by the record instead of inferred from the content.
+            boolean legacyBaseline = p.getInt("install_risks_v", 1) < RISK_BASELINE_VERSION;
             for (String id : cur) {
                 if (prev.contains(id)) continue;
-                if (legacyBaseline && (id.startsWith("D:") || id.startsWith("L:") || id.startsWith("I:"))) continue;
+                if (legacyBaseline) continue;
                 String pkg = id.substring(2);
                 if (id.startsWith("R:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
