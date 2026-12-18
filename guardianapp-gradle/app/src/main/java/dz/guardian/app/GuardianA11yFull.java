@@ -325,7 +325,7 @@ public class GuardianA11yFull extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         appCtx = getApplicationContext();
-        GuardianCore.registerClipboardWatch(this);
+        GuardianCore.registerClipboardWatch(this, "a11y_full");
         try {
             if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     && android.os.Build.VERSION.SDK_INT >= 31) {
@@ -367,7 +367,7 @@ public class GuardianA11yFull extends AccessibilityService {
 
     @Override
     public void onDestroy() {
-        GuardianCore.unregisterClipboardWatch(this);
+        GuardianCore.unregisterClipboardWatch(this, "a11y_full");
         mainHandler.removeCallbacksAndMessages(null);
         scanPending = false;
         pendingText = null;

@@ -47,7 +47,16 @@ public class GuardianA11yEvents extends AccessibilityService {
     @Override
     public void onServiceConnected() {
         super.onServiceConnected();
-        GuardianCore.registerClipboardWatch(this);
+        GuardianCore.registerClipboardWatch(this, "a11y_events");
+    }
+
+    @Override
+    public void onDestroy() {
+        // Without this the events service never released its clipboard owner, so the
+        // listener outlived the service (and, with owner counting, kept a dead owner
+        // slot forever after a restart loop).
+        GuardianCore.unregisterClipboardWatch(this, "a11y_events");
+        super.onDestroy();
     }
 
     @Override

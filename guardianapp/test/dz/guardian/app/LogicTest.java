@@ -212,6 +212,17 @@ public class LogicTest {
         check("premium-lifetime-never-expires", GuardianCore.premiumTrusted(true, true, nowMs - 400 * dayMs, nowMs));
         check("premium-never-checked", !GuardianCore.premiumTrusted(true, false, 0, nowMs));
         check("premium-lifetime-off-still-off", !GuardianCore.premiumTrusted(false, true, nowMs, nowMs));
+        // Clipboard listener is shared by MainActivity + both accessibility services; it must
+        // survive until the LAST owner releases it, not the first one torn down.
+        java.util.Set<String> owners = new java.util.HashSet<>();
+        owners.add("main");
+        owners.add("a11y_full");
+        check("clip-needed-two-owners", GuardianCore.clipboardWatchStillNeeded(owners));
+        owners.remove("main");
+        check("clip-needed-last-owner", GuardianCore.clipboardWatchStillNeeded(owners));
+        owners.remove("a11y_full");
+        check("clip-released-all", !GuardianCore.clipboardWatchStillNeeded(owners));
+        check("clip-released-null", !GuardianCore.clipboardWatchStillNeeded(null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

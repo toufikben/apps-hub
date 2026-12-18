@@ -353,7 +353,7 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setLayoutDirection(fr ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         GuardianCore.trialFirstSeen(this);
         handler.postDelayed(() -> {
-            GuardianCore.registerClipboardWatch(this);
+            GuardianCore.registerClipboardWatch(this, "main");
             HealthJobService.schedule(this);
             // Re-check the Play purchase here AND only here once per app open, so a
             // refunded subscription actually stops the paid alerts.

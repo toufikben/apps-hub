@@ -1813,8 +1813,21 @@ public final class GuardianCore {
     private static volatile ClipboardManager clipManagerRef = null;
     private static volatile ClipboardManager.OnPrimaryClipChangedListener clipListenerRef = null;
 
+    // Owners of the single system clipboard listener. The listener is process-wide, but
+    // MORE THAN ONE component needs it: MainActivity, GuardianA11yFull and
+    // GuardianA11yEvents. With a plain on/off flag, whichever component was torn down
+    // first (e.g. GuardianA11yFull.onDestroy when the user toggles only that service)
+    // silently removed the listener the other service was still depending on. Owner
+    // counting keeps the listener alive until the last owner releases it.
+    private static final java.util.Set<String> clipOwners = new java.util.HashSet<>();
+
     public static synchronized void registerClipboardWatch(Context ctx) {
+        registerClipboardWatch(ctx, "app");
+    }
+
+    public static synchronized void registerClipboardWatch(Context ctx, String owner) {
         try {
+            clipOwners.add(owner == null ? "app" : owner);
             if (clipListenerRef != null) return;
             final Context app = ctx.getApplicationContext();
             ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -1828,6 +1841,12 @@ public final class GuardianCore {
     }
 
     public static synchronized void unregisterClipboardWatch(Context ctx) {
+        unregisterClipboardWatch(ctx, "app");
+    }
+
+    public static synchronized void unregisterClipboardWatch(Context ctx, String owner) {
+        clipOwners.remove(owner == null ? "app" : owner);
+        if (!clipOwners.isEmpty()) return;
         try {
             if (clipManagerRef != null && clipListenerRef != null) {
                 clipManagerRef.removePrimaryClipChangedListener(clipListenerRef);
@@ -1836,6 +1855,11 @@ public final class GuardianCore {
         }
         clipManagerRef = null;
         clipListenerRef = null;
+    }
+
+    // Pure decision, JVM-testable: should the system listener still exist?
+    public static boolean clipboardWatchStillNeeded(java.util.Collection<String> owners) {
+        return owners != null && !owners.isEmpty();
     }
 
     private static String sha256HexOfText(String text) {
