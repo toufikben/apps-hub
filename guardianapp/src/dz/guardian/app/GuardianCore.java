@@ -731,24 +731,30 @@ public final class GuardianCore {
         return lastMs > 0 && nowMs - lastMs >= 0 && nowMs - lastMs < windowMs;
     }
 
-    private static final String[] KNOWN_AUTOFILL_PREFIX = {
-            "com.google.android.", "com.samsung.", "com.oplus.", "com.coloros.", "com.huawei.", "com.hihonor."
-    };
+    // The autofill seat is the single most dangerous read seat there is: whatever sits
+    // there can read the bank's login fields and the card number as you type them. It used
+    // to be "trusted" on the package NAME alone, so any app calling itself
+    // com.samsung.keyboard or com.coloros.autofill was excused from the alarm. Only the
+    // framework's own seat is trusted by name; everything else must clear the same proof
+    // every other privileged seat needs - a real system app, or Play installed it AND it
+    // asks for nothing dangerous.
+    private static final String[] KNOWN_AUTOFILL_EXACT = {"android", "com.google.android.gms"};
 
     public static boolean isKnownAutofillPackage(String pkg) {
         if (pkg == null || pkg.isEmpty()) return false;
         String p = pkg;
         int s = p.indexOf('/');
         if (s > 0) p = p.substring(0, s);
-        if ("android".equals(p) || "com.google.android.gms".equals(p)) return true;
-        for (String pre : KNOWN_AUTOFILL_PREFIX) {
-            if (p.startsWith(pre)) return true;
+        for (String ex : KNOWN_AUTOFILL_EXACT) {
+            if (ex.equals(p)) return true;
         }
         return false;
     }
 
     public static boolean isKnownAutofillPackage(Context c, String pkg) {
-        return isKnownAutofillPackage(pkg) || isSystemApp(c, pkg);
+        if (pkg == null || pkg.isEmpty()) return false;
+        if (isKnownAutofillPackage(pkg)) return true;
+        return isTrustedKnownPackage(c, pkg);
     }
 
     public static String autofillServicePackage(Context c) {
@@ -1041,7 +1047,7 @@ public final class GuardianCore {
     public static boolean isA11yListed(Context c) {
         try {
             String s = Settings.Secure.getString(c.getContentResolver(), "enabled_accessibility_services");
-            return s != null && s.contains(c.getPackageName());
+            return serviceListed(s, c.getPackageName());
         } catch (Exception e) {
             return false;
         }
@@ -1050,7 +1056,7 @@ public final class GuardianCore {
     public static boolean isNlsListed(Context c) {
         try {
             String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
-            return s != null && s.contains(c.getPackageName());
+            return serviceListed(s, c.getPackageName());
         } catch (Exception e) {
             return false;
         }
@@ -2527,7 +2533,7 @@ public final class GuardianCore {
         try {
             String a11y = Settings.Secure.getString(ctx.getContentResolver(), "enabled_accessibility_services");
             out.add("خدمات وصول مفعّلة في النظام: " + (a11y == null ? "(لا شيء)" : a11y));
-            if (a11y != null && !a11y.contains(ctx.getPackageName())) {
+            if (a11y != null && !serviceListed(a11y, ctx.getPackageName())) {
                 risks.add("الحارس نفسه غير مدرج في خدمات الوصول المفعّلة");
             }
             if (a11y != null) {
@@ -2749,9 +2755,20 @@ public final class GuardianCore {
     // Pure: is our package listed in one of the settings' component lists? Both
     // enabled_accessibility_services and enabled_notification_listeners use the same
     // colon-separated "pkg/cls" form, and the list is null when the feature was never used.
+    // A settings list is "col:name/Service" entries. Looking the package up with contains()
+    // made dz.guardian.app.fake, or an entry whose CLASS name merely mentions us, read as
+    // "Guardian is enabled" - so the health screen, the wizard and the boot nudge all said
+    // protection was on while it was off. Match a real entry, on its package part only.
     public static boolean serviceListed(String settingValue, String pkg) {
         if (settingValue == null || pkg == null || pkg.isEmpty()) return false;
-        return settingValue.contains(pkg);
+        for (String ent : settingValue.split(":")) {
+            String e = ent.trim();
+            if (e.isEmpty()) continue;
+            int slash = e.indexOf('/');
+            String p = slash > 0 ? e.substring(0, slash) : e;
+            if (pkg.equals(p.trim())) return true;
+        }
+        return false;
     }
 
     public static List<String> healthLines(Context ctx) {
@@ -2761,14 +2778,14 @@ public final class GuardianCore {
             a11yList = Settings.Secure.getString(ctx.getContentResolver(), "enabled_accessibility_services");
         } catch (Exception ignored) {
         }
-        boolean a11yOn = a11yList != null && a11yList.contains(ctx.getPackageName());
+        boolean a11yOn = serviceListed(a11yList, ctx.getPackageName());
         lines.add("مراقبة فتح البنوك (Accessibility): " + (a11yOn ? "مدرجة مفعّلة في النظام" : "غير مفعّلة — فعّلها من الإعدادات"));
         String nlsList = null;
         try {
             nlsList = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
         } catch (Exception ignored) {
         }
-        boolean nlsOn = nlsList != null && nlsList.contains(ctx.getPackageName());
+        boolean nlsOn = serviceListed(nlsList, ctx.getPackageName());
         lines.add("فحص روابط ورسائل الإشعارات: " + (nlsOn ? "مفعّل" : "غير مفعّل — فعّله من إعدادات الإشعارات"));
         // POST_NOTIFICATIONS only exists from API 33; calling checkSelfPermission with that
         // name on API 26-32 always returns DENIED, so the health card told users on older

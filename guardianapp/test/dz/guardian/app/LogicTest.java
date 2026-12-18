@@ -358,6 +358,17 @@ public class LogicTest {
         check("svc-listed-null-pkg", !GuardianCore.serviceListed("dz.guardian.app/.X", null));
         check("svc-listed-yes", GuardianCore.serviceListed("other.svc/.A:dz.guardian.app/.GuardianA11yFull", "dz.guardian.app"));
         check("svc-listed-no", !GuardianCore.serviceListed("other.svc/.A", "dz.guardian.app"));
+        // A package whose name merely CONTAINS ours must not read as "Guardian is on":
+        // the health card, the wizard and the boot nudge all trust this answer.
+        check("svc-similar-pkg-not-on", !GuardianCore.serviceListed("dz.guardian.app.fake/.Svc", "dz.guardian.app"));
+        check("svc-classname-not-on", !GuardianCore.serviceListed("other.app/.dz.guardian.app.Helper", "dz.guardian.app"));
+        check("svc-first-entry", GuardianCore.serviceListed("dz.guardian.app/.GuardianA11yFull:other.app/.A", "dz.guardian.app"));
+        check("svc-space-padded", GuardianCore.serviceListed("other.app/.A: dz.guardian.app/.GuardianA11yFull ", "dz.guardian.app"));
+        // The autofill seat reads the bank login and the card number as they are typed:
+        // a vendor-style package name must not excuse it from the alarm on its own.
+        check("autofill-samsung-name-not-trusted", !GuardianCore.isKnownAutofillPackage("com.samsung.keyboard"));
+        check("autofill-coloros-name-not-trusted", !GuardianCore.isKnownAutofillPackage("com.coloros.autofill"));
+        check("autofill-android-with-class", GuardianCore.isKnownAutofillPackage("android/.AutoFill"));
         // System dialogs must never be reported as "an app is drawing over your bank".
         // The permissions prompt is the most common window on top of the bank, and calling it
         // a strange overlay accuses the phone itself while hiding the real warning.
