@@ -2222,6 +2222,25 @@ public final class GuardianCore {
 
     // User-initiated check: when the user taps the button Guardian is in the foreground,
     // so Android permits the clipboard read that background listeners are denied.
+    // Clipboard reads are blocked unless the calling window has focus, and a startup-time
+    // read often fails on Android 10+. Reporting that failure as "nothing dangerous" was a
+    // false reassurance to the user of a security app: unreadable is not clean.
+    public static final String CLIP_UNREADABLE = "unreadable";
+
+    // Pure so the three outcomes are testable without a device or a clipboard.
+    public static String clipboardVerdict(String kind, boolean fr) {
+        if (CLIP_UNREADABLE.equals(kind)) {
+            return fr ? "Presse-papiers : lecture impossible — ouvrez le Gardien puis réessayez"
+                    : "الحافظة: تعذّرت قراءتها — افتح تطبيق الحارس ثم أعد المحاولة";
+        }
+        if (kind == null) {
+            return fr ? "Presse-papiers : aucun schéma dangereux détecté"
+                    : "الحافظة الحالية: لا نمط خطير ظاهر";
+        }
+        return fr ? "Alerte : schéma sensible dans le presse-papiers"
+                : "تنبيه: نمط حساس في الحافظة الحالية — راجع التنبيه";
+    }
+
     public static String checkClipboardNow(Context ctx) {
         try {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -2236,7 +2255,7 @@ public final class GuardianCore {
             return kind;
         } catch (Exception e) {
             Log.i("GuardianClip", "ondemand blocked: " + e.getClass().getSimpleName());
-            return null;
+            return CLIP_UNREADABLE;
         }
     }
 

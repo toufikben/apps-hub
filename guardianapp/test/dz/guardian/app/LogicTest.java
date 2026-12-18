@@ -268,6 +268,14 @@ public class LogicTest {
         check("premium-prod-other", !GuardianCore.productsGrantPremium(Arrays.asList("some.other.sku")));
         check("premium-prod-empty", !GuardianCore.productsGrantPremium(Arrays.asList()));
         check("premium-prod-null", !GuardianCore.productsGrantPremium(null));
+        // Unreadable clipboard is not a clean clipboard: saying "nothing dangerous" when the
+        // read was blocked is a false reassurance inside a security app.
+        check("clip-unreadable-ar", GuardianCore.clipboardVerdict(GuardianCore.CLIP_UNREADABLE, false).contains("تعذّرت"));
+        check("clip-unreadable-fr", GuardianCore.clipboardVerdict(GuardianCore.CLIP_UNREADABLE, true).contains("impossible"));
+        check("clip-clean-ar", GuardianCore.clipboardVerdict(null, false).contains("لا نمط خطير"));
+        check("clip-clean-not-unreadable", !GuardianCore.clipboardVerdict(null, false).contains("تعذّرت"));
+        check("clip-risk-ar", GuardianCore.clipboardVerdict("http_link", false).contains("تنبيه"));
+        check("clip-risk-fr", GuardianCore.clipboardVerdict("http_link", true).contains("Alerte"));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

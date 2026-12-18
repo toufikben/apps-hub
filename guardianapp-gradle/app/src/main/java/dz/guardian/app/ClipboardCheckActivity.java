@@ -7,12 +7,7 @@ import android.widget.Toast;
 public class ClipboardCheckActivity extends Activity {
 
     static String resultText(String kind, boolean fr) {
-        if (kind == null) {
-            return fr ? "Presse-papiers : aucun schéma dangereux détecté"
-                    : "الحافظة الحالية: لا نمط خطير ظاهر";
-        }
-        return fr ? "Alerte : schéma sensible dans le presse-papiers"
-                : "تنبيه: نمط حساس في الحافظة الحالية — راجع التنبيه";
+        return GuardianCore.clipboardVerdict(kind, fr);
     }
 
     @Override
