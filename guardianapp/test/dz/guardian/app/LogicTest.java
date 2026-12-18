@@ -291,6 +291,20 @@ public class LogicTest {
         check("rat-unknown-defaults", GuardianCore.ratReasonWording("weird", "AppX").contains("تحكم عن بعد"));
         check("rat-label-included", ratCtl.contains("AppX"));
         check("rat-null-label-ok", !GuardianCore.ratReasonWording("ratcontrol", null).contains("()"));
+        // DisclosureActivity indexes tx[0..13] directly, so a short array would crash the very
+        // screen Play requires (and only for one language/capability combination, which no
+        // emulator run with a single locale would ever catch).
+        for (String k : new String[]{GuardianCore.DISCLOSURE_A11Y, GuardianCore.DISCLOSURE_NOTIF}) {
+            for (String lg : new String[]{"ar", "fr", "en"}) {
+                check("disc-len-" + k + "-" + lg, GuardianCore.disclosureTexts(k, lg).length == 14);
+            }
+        }
+        check("disc-a11y-en-no-notif", !GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_A11Y, "en")[3].toLowerCase(Locale.ROOT).contains("notification listener"));
+        check("disc-notif-en-no-a11y-read", !GuardianCore.disclosureTexts(GuardianCore.DISCLOSURE_NOTIF, "en")[3].toLowerCase(Locale.ROOT).contains("screen of other apps are read"));
+        check("disc-lang-pref-fr", GuardianCore.disclosureLang("fr", "ar").equals("fr"));
+        check("disc-lang-device-fallback", GuardianCore.disclosureLang(null, "de").equals("en"));
+        check("disc-pref-key-a11y", GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_A11Y).equals("a11y_disclosure_ok"));
+        check("disc-pref-key-notif", GuardianCore.disclosurePrefKey(GuardianCore.DISCLOSURE_NOTIF).equals("notif_disclosure_ok"));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
