@@ -227,7 +227,7 @@ public class GuardianA11yFull extends AccessibilityService {
             if (root == null) return;
             String rpkg = root.getPackageName() != null ? root.getPackageName().toString() : "";
             if (rpkg.isEmpty() || rpkg.equals(getPackageName()) || GuardianCore.isBank(rpkg)
-                    || rpkg.startsWith("com.android.systemui")) return;
+                    || GuardianCore.isSystemDialogPackage(rpkg)) return;
             StringBuilder sb = new StringBuilder();
             collectNodeText(root, sb, new int[]{0});
             if (sb.length() == 0) return;
@@ -275,7 +275,10 @@ public class GuardianA11yFull extends AccessibilityService {
                 if (rootPkg == null) continue;
                 if (rootPkg.equals(bankPkg)) continue;
                 if (rootPkg.equals(getPackageName())) continue;
-                if (rootPkg.startsWith("com.android.systemui")) continue;
+                // System dialogs are part of the phone, not an app over the bank: the
+                // permissions prompt, the installer and the share sheet used to be reported
+                // as "a strange window is over your bank" - accusing the system itself.
+                if (GuardianCore.isSystemDialogPackage(rootPkg)) continue;
                 if (GuardianCore.isAutofillWindowPackage(rootPkg)) { sawAutofill = true; continue; }
                 String imePkgNow = GuardianCore.currentImePackage(this);
                 if (imePkgNow != null && imePkgNow.equals(rootPkg)) continue;

@@ -518,6 +518,38 @@ public final class GuardianCore {
         }
     }
 
+    // System surfaces that legitimately draw a window OVER the bank: the permission dialog,
+    // the package installer, the "open with" chooser and the system share/print sheets. They
+    // are not applications and cannot be malware, so reporting them as "a strange window is
+    // over your bank" is a false accusation aimed at the phone itself - and the permissions
+    // prompt is the single most common window the user actually sees on top of the bank.
+    // Pure, so the exclusion list is pinned by a test instead of by memory.
+    private static final String[] SYSTEM_DIALOG_PACKAGES = {
+            "com.android.permissioncontroller",
+            "com.google.android.permissioncontroller",
+            "com.android.packageinstaller",
+            "com.google.android.packageinstaller",
+            "com.android.intentresolver",
+            "com.android.internal.app",
+            "android",
+            "com.android.settings",
+            "com.android.shell",
+            "com.android.printspooler",
+            "com.android.documentsui",
+            "com.google.android.documentsui",
+            "com.android.providers.media",
+            "com.android.certinstaller",
+    };
+
+    public static boolean isSystemDialogPackage(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        if (pkg.startsWith("com.android.systemui")) return true;
+        for (String s : SYSTEM_DIALOG_PACKAGES) {
+            if (s.equals(pkg)) return true;
+        }
+        return false;
+    }
+
     // Port-agnostic adbd listener scan: parse /proc/net/tcp(+tcp6) LISTEN entries owned by
     // root/shell uids (adbd runs as shell/root) — any port, not just the fixed 5555 tunnel.
     // Pure parser (JVM-testable); reading may be restricted on some builds -> fail-open empty.

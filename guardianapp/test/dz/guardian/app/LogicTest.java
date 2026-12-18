@@ -316,6 +316,21 @@ public class LogicTest {
         check("svc-listed-null-pkg", !GuardianCore.serviceListed("dz.guardian.app/.X", null));
         check("svc-listed-yes", GuardianCore.serviceListed("other.svc/.A:dz.guardian.app/.GuardianA11yFull", "dz.guardian.app"));
         check("svc-listed-no", !GuardianCore.serviceListed("other.svc/.A", "dz.guardian.app"));
+        // System dialogs must never be reported as "an app is drawing over your bank".
+        // The permissions prompt is the most common window on top of the bank, and calling it
+        // a strange overlay accuses the phone itself while hiding the real warning.
+        check("sysdlg-permctrl", GuardianCore.isSystemDialogPackage("com.android.permissioncontroller"));
+        check("sysdlg-google-permctrl", GuardianCore.isSystemDialogPackage("com.google.android.permissioncontroller"));
+        check("sysdlg-installer", GuardianCore.isSystemDialogPackage("com.android.packageinstaller"));
+        check("sysdlg-intentresolver", GuardianCore.isSystemDialogPackage("com.android.intentresolver"));
+        check("sysdlg-android", GuardianCore.isSystemDialogPackage("android"));
+        check("sysdlg-systemui-prefix", GuardianCore.isSystemDialogPackage("com.android.systemui.something"));
+        check("sysdlg-null", !GuardianCore.isSystemDialogPackage(null));
+        check("sysdlg-empty", !GuardianCore.isSystemDialogPackage(""));
+        check("sysdlg-real-app", !GuardianCore.isSystemDialogPackage("com.evil.overlay"));
+        // A package that merely CONTAINS a system name is not a system package: the real
+        // overlay malware naming itself com.android.packageinstaller.evil must still be caught.
+        check("sysdlg-prefix-spoof", !GuardianCore.isSystemDialogPackage("com.android.packageinstaller.evil"));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
