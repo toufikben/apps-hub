@@ -2018,6 +2018,22 @@ public final class GuardianCore {
         recentCache.remove(pkg);
     }
 
+    // Every per-package verdict derived from the package's OWN declarations must die with it:
+    // install recency (firstInstallTime), screen capability (a11y declaration + permissions) and
+    // the a11y declarer set (which packages declare a service at all). The install receiver
+    // already promised all three in its comment but only cleared the first, so a reinstall, or
+    // an update that adds or drops an accessibility service, kept the verdict from the old
+    // package. Forgetting all three is the only version that matches the comment.
+    public static void forgetPackageCaches(String pkg) {
+        forgetInstallCache(pkg);
+        a11yDeclarersCache = null;
+        if (pkg == null) {
+            capCache.clear();
+            return;
+        }
+        capCache.remove(pkg);
+    }
+
     private static final String[] FAKE_BANK_URGENCY = {
             "تم إيقاف", "أوقف حسابك", "حسابك موقوف", "مصروف غير عادي", "عملية مشبوهة",
             "سيتم إغلاق", "suspended", "unusual activity", "action required", "verify your account",
