@@ -243,6 +243,21 @@ public final class GuardianCore {
         return out.toString();
     }
 
+    // A host that hides where it goes: a shortener, a bare IP or punycode. That is a risk
+    // FACTOR, never proof — a bit.ly link to a shop, or a router's 192.168.x.x admin page,
+    // is not impersonating a bank. This used to be ORed into isImitationHost, so every
+    // message carrying a short link was accused of imitating an official domain, which is
+    // exactly the false alarm that trains a user to ignore the real one.
+    public static boolean isAnonymizedHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        for (String sh : SHORTENERS) {
+            if (h.equals(sh) || h.startsWith(sh + "/")) return true;
+        }
+        if (host.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) return true;
+        return host.contains("xn--");
+    }
+
     public static boolean isImitationHost(String hostLower) {
         if (hostLower == null || hostLower.isEmpty()) return false;
         String h = hostLower.toLowerCase(java.util.Locale.ROOT);
@@ -251,11 +266,6 @@ public final class GuardianCore {
         for (String off : OFFICIAL_DOMAINS) {
             if (h.equals(off) || h.endsWith("." + off)) return false;
         }
-        for (String sh : SHORTENERS) {
-            if (h.equals(sh) || h.startsWith(sh + "/")) return true;
-        }
-        if (h.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) return true;
-        if (h.contains("xn--")) return true;
         String hn = normalizeConfusables(h);
         // Whole tokens, not substrings: "poste-dz-secure" is an imitation, but
         // "compostelle.fr" merely CONTAINS the letters of poste and is a real French town.
@@ -776,8 +786,11 @@ public final class GuardianCore {
         }
     }
 
-    private static final java.util.regex.Pattern URL_RE =
-            java.util.regex.Pattern.compile("https?://([^\\s/\"'<>]+)", java.util.regex.Pattern.CASE_INSENSITIVE);
+    // The URL WITH its path. Scoring a shortener whose PATH carries the bank name
+    // (bit.ly/eccp-login) always scored 0 while the pattern stopped at the first '/', so the
+    // path never reached the scorer. Both the clipboard and the notification path use this.
+    private static final java.util.regex.Pattern URL_FULL_RE =
+            java.util.regex.Pattern.compile("https?://[^\\s\"'<>]+", java.util.regex.Pattern.CASE_INSENSITIVE);
     private static final java.util.regex.Pattern IBAN_RE =
             java.util.regex.Pattern.compile("(?<![A-Z0-9])[A-Z]{2}[0-9]{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?(?![A-Z0-9])");
     private static final java.util.regex.Pattern CARD_RE =
@@ -787,13 +800,16 @@ public final class GuardianCore {
     public static String clipboardRiskKind(String text) {
         if (text == null || text.trim().isEmpty()) return null;
         String t = text.trim();
-        java.util.regex.Matcher um = URL_RE.matcher(t);
+        java.util.regex.Matcher um = URL_FULL_RE.matcher(t);
         while (um.find()) {
-            String host = um.group(1).toLowerCase(java.util.Locale.ROOT);
-            int colon = host.indexOf(':');
-            if (colon > 0) host = host.substring(0, colon);
+            String full = um.group();
+            String host = hostOf(full);
             if (isImitationHost(host)) return "LINK";
-            if (isSuspiciousLinkText(um.group())) return "LINK";
+            // An anonymized host on its own is not a bank imitation. It only counts when the
+            // full URL ALSO carries a bank token (bit.ly/eccp-login), which linkRiskScore
+            // requires; "google.com/search?q=poste" and a bare bit.ly stay clean.
+            if (isAnonymizedHost(host) && isSuspiciousLinkText(full)) return "LINK";
+            if (isSuspiciousLinkText(full)) return "LINK";
         }
         String upperNoSpaces = t.toUpperCase(java.util.Locale.ROOT).replace(" ", "").replace("-", "");
         java.util.regex.Matcher im = IBAN_RE.matcher(t.toUpperCase(java.util.Locale.ROOT));

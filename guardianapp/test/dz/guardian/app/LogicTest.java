@@ -20,13 +20,23 @@ public class LogicTest {
         check("secret-benign", !GuardianCore.isSecretAsk("اجتماع العائلة غداً الساعة الثامنة"));
         check("imit-poste-fake", GuardianCore.isImitationHost("poste-dz-secure.test"));
         check("imit-baridimob", GuardianCore.isImitationHost("baridimob-update.test"));
-        check("imit-shortener", GuardianCore.isImitationHost("bit.ly"));
+        check("imit-shortener-not-imitation", !GuardianCore.isImitationHost("bit.ly"));
+        check("anon-shortener", GuardianCore.isAnonymizedHost("bit.ly"));
         check("official-poste", !GuardianCore.isImitationHost("www.poste.dz"));
         check("official-eccp", !GuardianCore.isImitationHost("eccp.poste.dz"));
         check("benign-example", !GuardianCore.isImitationHost("example.com"));
         check("imit-typosquat", GuardianCore.isImitationHost("p0ste-dz.test"));
-        check("imit-ip-host", GuardianCore.isImitationHost("192.168.0.1"));
-        check("imit-punycode", GuardianCore.isImitationHost("xn--poste-9na.test"));
+        check("imit-ip-not-imitation", !GuardianCore.isImitationHost("192.168.0.1"));
+        check("anon-ip", GuardianCore.isAnonymizedHost("192.168.0.1"));
+        check("imit-puny-bank-kept", GuardianCore.isImitationHost("xn--poste-9na.test"));
+        // A hidden host is a risk factor, not an accusation. The clipboard and the
+        // notification path now say phishing only when the host imitates the bank.
+        check("anon-plain-domain", !GuardianCore.isAnonymizedHost("example.com"));
+        check("anon-null", !GuardianCore.isAnonymizedHost(null));
+        check("clip-shortener-alone-clean", GuardianCore.clipboardRiskKind("https://bit.ly/abc123") == null);
+        check("clip-shortener-bank-yes", "LINK".equals(GuardianCore.clipboardRiskKind("https://bit.ly/eccp-login")));
+        check("clip-ip-alone-clean", GuardianCore.clipboardRiskKind("http://192.168.0.1/admin") == null);
+        check("clip-imitation-yes", "LINK".equals(GuardianCore.clipboardRiskKind("https://poste-dz-secure.test/login")));
         check("official-subdomain", !GuardianCore.isImitationHost("mail.eccp.poste.dz"));
         check("editdist-one", GuardianCore.editDistance("poste", "p0ste") == 1);
         check("autofill-android", GuardianCore.isAutofillWindowPackage("android"));

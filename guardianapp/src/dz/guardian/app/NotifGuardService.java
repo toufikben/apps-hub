@@ -29,6 +29,11 @@ public class NotifGuardService extends NotificationListenerService {
         String host = "";
         boolean imitation = false;
         Matcher m = URL_RE.matcher(text);
+        // A shortener, a bare IP or a punycode host hides where the link goes, but hiding is
+        // not impersonation: a bit.ly link to a shop, or a router's admin page, is not the
+        // bank. Only a host that actually imitates a bank brand earns the phishing alert.
+        // The scoring path (isSuspiciousLinkText) still catches a shortener whose PATH
+        // carries a bank token, because there bank resemblance is the prerequisite.
         while (m.find()) {
             String cand = m.group();
             String candHost = hostOf(cand);
