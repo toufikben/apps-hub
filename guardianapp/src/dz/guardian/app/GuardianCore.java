@@ -1304,7 +1304,7 @@ public final class GuardianCore {
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("L:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
-                            "وُجد تطبيق مثبت يحمل اسم بنك (BaridiMob / بريدي موب / الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
+                            "وُجد تطبيق مثبت يحمل اسم بنك (BaridiMob / بريدي موب / البطاقة الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("I:")) {
                     alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: أيقونة تطابق أيقونة البنك الرسمي",
