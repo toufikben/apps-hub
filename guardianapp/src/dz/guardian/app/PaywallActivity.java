@@ -229,6 +229,15 @@ public class PaywallActivity extends Activity {
     }
 
     private void connectBilling() {
+        // Every reconnect path (setup failure, disconnection, manual retry, purchase attempt
+        // while not ready) lands here. Building a new client without closing the previous one
+        // left up to four live BillingClients with their own purchase listeners in one
+        // activity, so one purchase could be handled several times and each dead client kept
+        // its service binding.
+        if (billingClient != null) {
+            try { billingClient.endConnection(); } catch (Exception ignored) { }
+            billingClient = null;
+        }
         billingClient = BillingClient.newBuilder(this)
                 .setListener((result, purchases) -> {
                     if (result.getResponseCode() == BillingClient.BillingResponseCode.OK && purchases != null) {
