@@ -18,10 +18,34 @@ adb shell settings put secure enabled_notification_listeners dz.guardian.app/dz.
 adb shell settings put secure accessibility_enabled 1
 adb shell monkey -p dz.guardian.app -c android.intent.category.LAUNCHER 1 || true
 
+# Extract "<x1> <y1> <x2> <y2>" of the first node whose text matches $1.
+bounds_of_label() {
+  local f="$1" pat="$2"
+  grep -aoE "text=\"($pat)\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" "$f" \
+    | head -1 \
+    | grep -ao 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' \
+    | sed -E 's/.*\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\].*/\1 \2 \3 \4/'
+}
+
+# True when a system "isn't responding" dialog is present. The dump carries the apostrophe
+# literally, so the old HTML-escaped `isn&#39;t` pattern never matched and a covered screen
+# was judged as the page (API 35 PAGE_FAIL PERMS showed only the dialog's own labels).
+anr_present() {
+  grep -aqE "isn.t responding|isn&#39;t responding|ne r(é|e)pond pas" "$1" 2>/dev/null \
+    || grep -aq "لا يستجيب" "$1" 2>/dev/null
+}
+
 dismiss_anr() {
   local f="$1"
-  local B
-  B=$(grep -ao 'text="Wait"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$f" | head -1 | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
+  local B="" lbl
+  # The dialog's buttons depend on the emulator's language and on whether it is a launcher
+  # ANR or an app ANR: "Wait" / "Close app" / "Fermer l'application" / "Attendre". Only "Wait"
+  # was matched, so an English "Close app" variant left the dialog in place and the page gate
+  # judged the dialog instead of the page.
+  for lbl in "Wait" "Attendre" "Close app" "Fermer l.application" "Fermer l’application" "OK"; do
+    B=$(bounds_of_label "$f" "$lbl")
+    [ -n "$B" ] && break
+  done
   if [ -n "$B" ]; then
     set -- $B
     X=$((($1+$3)/2)); Y=$((($2+$4)/2))
@@ -112,7 +136,7 @@ tap_when() {
     # A launcher/system ANR dialog covers the app and makes every tap miss. Clear it
     # FIRST, before deciding the target is absent — dismissing it after the loop (the
     # earlier order) meant all attempts were spent on a covered screen.
-    if grep -aq "isn&#39;t responding\|ne répond pas" nav.xml; then
+    if anr_present nav.xml; then
       echo "ANR_COVERED tap"
       dismiss_anr nav.xml
       sleep 3
@@ -187,13 +211,33 @@ ui_page() {
   sleep 2
   # The launcher's own "isn't responding" dialog is a SYSTEM window that covers the app and
   # hijacks the dump: API 34 failed PAGE_FAIL PERMS while the dashboard was on screen behind
-  # it. Dismiss it and re-dump once before judging the page.
+  # it. Dismiss it and re-dump once before judging the page. Loop, because more than one
+  # such dialog can queue up (launcher and the app itself).
   ui_dump ui_"$marker".xml
-  if grep -aq "isn&#39;t responding\|ne répond pas" ui_"$marker".xml; then
+  local _k
+  for _k in 1 2 3; do
+    anr_present ui_"$marker".xml || break
     echo "ANR_COVERED $marker"
     dismiss_anr ui_"$marker".xml
     sleep 3
     ui_dump ui_"$marker".xml
+  done
+  if anr_present ui_"$marker".xml; then
+    echo "PAGE_ANR $marker (a system dialog stayed on screen; the page behind it was never judged)"
+    echo "PAGE_TEXT $marker: $(grep -ao 'text="[^"]\{3,40\}"' ui_"$marker".xml 2>/dev/null | head -6 | tr '\n' ' ')"
+    # Not an app defect, so retry once from a clean launch before failing the job.
+    adb shell am force-stop dz.guardian.app >/dev/null 2>&1 || true
+    adb shell am start -n dz.guardian.app/.MainActivity -f 0x10008000 >/dev/null 2>&1 || true
+    sleep 5
+    ui_dump ui_"$marker".xml
+    if grep -aq "$pat" ui_"$marker".xml; then
+      echo "PAGE_OK_RETRY $marker"
+      adb shell input keyevent 4 || true
+      return 0
+    fi
+    echo "PAGE_FAIL $marker (still not on screen after dismissing the dialog and relaunching)"
+    echo "PAGE_TEXT $marker: $(grep -ao 'text="[^"]\{3,40\}"' ui_"$marker".xml 2>/dev/null | head -6 | tr '\n' ' ')"
+    exit 1
   fi
   if adb logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
     echo "PAGE_CRASH $marker"; adb logcat -d 2>/dev/null | grep -A8 "FATAL EXCEPTION" | head -24; exit 1
