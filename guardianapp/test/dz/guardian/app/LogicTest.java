@@ -252,6 +252,15 @@ public class LogicTest {
         check("alert-deliver-no-perm", !GuardianCore.canDeliverAlert(false, true));
         check("alert-deliver-disabled", !GuardianCore.canDeliverAlert(true, false));
         check("alert-deliver-both-blocked", !GuardianCore.canDeliverAlert(false, false));
+        // The health alarm must not fire for an optional extra the user never opted into:
+        // it used to raise "a protection is off" every 6h for the call-context permission,
+        // which trains people to dismiss the alerts that actually matter.
+        check("health-a11y-off", GuardianCore.healthNeedsAttention("مراقبة فتح البنوك (Accessibility): غير مفعّلة — فعّلها من الإعدادات"));
+        check("health-notif-denied", GuardianCore.healthNeedsAttention("إذن عرض التنبيهات: غير ممنوح — التنبيهات قد لا تظهر"));
+        check("health-battery", GuardianCore.healthNeedsAttention("إعفاء البطارية: غير مستثنى — قد تُقتل الخدمات في الخلفية على هذا الجهاز"));
+        check("health-ok-line", !GuardianCore.healthNeedsAttention("فحص روابط ورسائل الإشعارات: مفعّل"));
+        check("health-optional-skipped", !GuardianCore.healthNeedsAttention("حالة مكالمة (اختياري): غير ممنوح — ميزة سياق المكالمة معطلة بهدوء"));
+        check("health-null", !GuardianCore.healthNeedsAttention(null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

@@ -59,10 +59,7 @@ public class HealthJobService extends JobService {
         List<String> lines = GuardianCore.healthLines(this);
         StringBuilder bad = new StringBuilder();
         for (String l : lines) {
-            if (l == null) continue;
-            if (l.contains("غير مفعّلة") || l.contains("غير ممنوح") || l.contains("غير مستثنى") || l.contains("معطلة")) {
-                bad.append(l).append("\n");
-            }
+            if (GuardianCore.healthNeedsAttention(l)) bad.append(l).append("\n");
         }
         if (bad.length() > 0) {
             GuardianCore.alertCooldown(this, "health", "الحارس: ميزة متوقفة تحتاج انتباهك",

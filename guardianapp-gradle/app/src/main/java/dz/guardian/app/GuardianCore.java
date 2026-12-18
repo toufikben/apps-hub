@@ -2502,6 +2502,18 @@ public final class GuardianCore {
         }
     }
 
+    // "Does this health line describe a protection that is switched off and needs the user?"
+    // Pure so the filter is testable without a device. Optional extras (the call-context
+    // permission) are reported in the card but must never raise the "a protection is off"
+    // alarm: doing so produced a recurring 6-hour alert about a feature the user simply did
+    // not opt into, which teaches people to dismiss the alerts that do matter.
+    public static boolean healthNeedsAttention(String line) {
+        if (line == null) return false;
+        if (line.contains("اختياري")) return false;
+        return line.contains("غير مفعّل") || line.contains("غير ممنوح")
+                || line.contains("غير مستثنى") || line.contains("معطلة");
+    }
+
     public static List<String> healthLines(Context ctx) {
         List<String> lines = new ArrayList<>();
         String a11yList = null;
