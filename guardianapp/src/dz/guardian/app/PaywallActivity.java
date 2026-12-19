@@ -150,8 +150,8 @@ public class PaywallActivity extends Activity {
         retryBtn.setOnClickListener(v -> retryBilling());
         root.addView(retryBtn);
 
-        TextView note = txt(pick("الدفع عبر Google Play Billing. الأزرار تُفعّل تلقائياً عندما تتوفر المنتجات في المتجر (شهري 300 دج، سنوي 2499 دج، دائم 9900 دج، مع تجربة مجانية 10 أيام للاشتراكات). الأسعار قابلة للتعديل من المالك قبل الإطلاق العام.",
-                "Paiement via Google Play Billing. Les boutons s'activent automatiquement quand les produits sont disponibles dans la boutique (mensuel 300 DA, annuel 2499 DA, permanent 9900 DA, essai gratuit 10 jours pour les abonnements). Prix modifiables par le propriétaire avant le lancement public."), 13, Color.rgb(91, 107, 123), false);
+        TextView note = txt(pick("الدفع يتم بأمان عبر Google Play. الأسعار المذكورة أعلاه هي الأسعار المعتمدة، وتظهر عملة بلدك عند الدفع. الاشتراكات تشمل تجربة مجانية 10 أيام.",
+                "Le paiement se fait en toute sécurité via Google Play. Les prix ci-dessus sont les prix officiels, affichés dans la devise de votre pays au moment du paiement. Les abonnements incluent un essai gratuit de 10 jours."), 13, Color.rgb(91, 107, 123), false);
         note.setPadding(0, dp(16), 0, 0);
         root.addView(note);
 

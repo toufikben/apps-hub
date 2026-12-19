@@ -995,6 +995,11 @@ public final class GuardianCore {
     // path never reached the scorer. Both the clipboard and the notification path use this.
     private static final java.util.regex.Pattern URL_FULL_RE =
             java.util.regex.Pattern.compile("https?://[^\\s\"'<>]+", java.util.regex.Pattern.CASE_INSENSITIVE);
+    // A host[:port][/path] with NO scheme, hyphens kept inside a label. Deliberately requires a
+    // real TLD made of letters, so version strings ("1.2.3") and decimal numbers never match.
+    private static final java.util.regex.Pattern SCHEMELESS_URL_RE = java.util.regex.Pattern.compile(
+            "(?i)(?<![a-z0-9@._/-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(?::\\d{2,5})?(?:/[^\\s<>\"'\\])}]*)?");
+
     private static final java.util.regex.Pattern IBAN_RE =
             java.util.regex.Pattern.compile("(?<![A-Z0-9])[A-Z]{2}[0-9]{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?(?![A-Z0-9])");
     private static final java.util.regex.Pattern CARD_RE =
@@ -1015,6 +1020,24 @@ public final class GuardianCore {
             if (isAnonymizedHost(host) && isSuspiciousLinkText(full)) return "LINK";
             if (isSuspiciousLinkText(full)) return "LINK";
         }
+        // People copy a host/path ("baridimob-login.dz-verify.top/account"), not always a full
+        // URL with a scheme, and URL_FULL_RE above only matches "http(s)://..." so a schemeless
+        // copy of a bank look-alike reported "no dangerous pattern". Only a host that actually
+        // IMITATES a bank counts, and only when the token also carries a shape a real operator
+        // does not use (hyphen, path, suspicious TLD, punycode, shortener): the bare text
+        // "poste.fr" in an ordinary French sentence must stay clean.
+        // extractUrls() cannot be reused here: its matcher stops a label at the first hyphen,
+        // so "www.poste-dz-secure.xyz/verify" reduced to "www.poste" and escaped the check.
+        java.util.regex.Matcher sm = SCHEMELESS_URL_RE.matcher(t);
+        while (sm.find()) {
+            String token = sm.group();
+            String th = hostOf(token);
+            if (th.isEmpty()) continue;
+            if (isImitationHost(th) && !looksLikeBareBrandDomain(token, th)) return "LINK";
+            // A shortener or bare IP on its own accuses nobody; it counts only when the PATH
+            // also carries a bank token (bit.ly/eccp-login, 192.168.1.9/baridimob).
+            if (isShortenerOrIpOrPuny(th) && hasBankToken(token.toLowerCase(java.util.Locale.ROOT))) return "LINK";
+        }
         String upperNoSpaces = t.toUpperCase(java.util.Locale.ROOT).replace(" ", "").replace("-", "");
         java.util.regex.Matcher im = IBAN_RE.matcher(t.toUpperCase(java.util.Locale.ROOT));
         while (im.find()) {
@@ -1028,6 +1051,23 @@ public final class GuardianCore {
             if (luhnValid(digits)) return "CARD";
         }
         return null;
+    }
+
+    // A schemeless token only counts when it has a shape a real operator's domain does not:
+    // a path, a hyphen, digits, a suspicious TLD, punycode, or a shortener/bare IP. Without
+    // this, pasting the sentence "j'ouvre poste.fr demain" into a password manager would raise
+    // a bank-alert. A leaked copy of a phishing address ("baridimob-secure-login.dz-verify.top
+    // /account") always has at least one of these.
+    static boolean looksLikeBareBrandDomain(String token, String host) {
+        if (host == null || host.isEmpty()) return true;
+        String u = token.toLowerCase(java.util.Locale.ROOT);
+        if (u.indexOf('/') >= 0) return false;
+        if (u.indexOf('?') >= 0) return false;
+        if (host.indexOf('-') >= 0) return false;
+        if (isShortenerOrIpOrPuny(host)) return false;
+        for (char c : host.toCharArray()) if (c >= '0' && c <= '9') return false;
+        for (String tld : SUS_TLDS) if (host.endsWith(tld)) return false;
+        return true;
     }
 
     private static final String[] CAPTURE_PROMPT_WORDS = {
