@@ -215,6 +215,15 @@ public class LogicTest {
                         .contains("https://baridimob-secure-login.dz-verify.top/account"));
         check("extract-no-fragment", GuardianCore.extractUrls("www.poste-dz-secure.xyz/verify")
                 .stream().noneMatch(u -> u.equals("www.poste")));
+        // Round 10: the notification body used its own "https?://" pattern, so a lure written
+        // without a scheme - which is how people forward them - was never examined. The
+        // notification path must now judge the same text the screen and clipboard judge.
+        check("notif-schemeless-lure", GuardianCore.extractUrls(
+                "خدمة البريد: baridimob-secure-login.dz-verify.top/account")
+                .stream().anyMatch(GuardianCore::isSuspiciousLinkText));
+        check("notif-schemeless-clean", GuardianCore.extractUrls(
+                "خدمة البريد: eccp.poste.dz متاحة الآن")
+                .stream().noneMatch(GuardianCore::isSuspiciousLinkText));
 
         check("link-redirect-to-fake", GuardianCore.isSuspiciousLinkText("https://www.google.com/url?q=https://poste-dz-secure.test/login"));
         check("link-redirect-to-official-zero", GuardianCore.linkRiskScore("https://www.google.com/url?q=https://www.poste.dz/") == 0);

@@ -11,7 +11,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class NotifGuardService extends NotificationListenerService {
-    private static final Pattern URL_RE = Pattern.compile("https?://[^\\s]+", Pattern.CASE_INSENSITIVE);
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
@@ -31,17 +30,15 @@ public class NotifGuardService extends NotificationListenerService {
         // A message can carry several links: a benign one first and the bank-looking one
         // after it. Scanning only the first URL (or only the first few characters) let an
         // attacker prepend "https://example.com" and slip the imitation past the check.
+        //
+        // This used to run its own "https?://" pattern, so a lure written without a scheme
+        // - which is how people forward them - was never examined at all. It now uses the
+        // same extractor as the screen scanner and the clipboard, so one message cannot be
+        // judged one way on screen and another way in the shade.
         String url = "";
         String host = "";
         boolean imitation = false;
-        Matcher m = URL_RE.matcher(text);
-        // A shortener, a bare IP or a punycode host hides where the link goes, but hiding is
-        // not impersonation: a bit.ly link to a shop, or a router's admin page, is not the
-        // bank. Only a host that actually imitates a bank brand earns the phishing alert.
-        // The scoring path (isSuspiciousLinkText) still catches a shortener whose PATH
-        // carries a bank token, because there bank resemblance is the prerequisite.
-        while (m.find()) {
-            String cand = m.group();
+        for (String cand : GuardianCore.extractUrls(text)) {
             String candHost = hostOf(cand);
             if (GuardianCore.isImitationHost(candHost)
                     || GuardianCore.isSuspiciousLinkText(cand.toLowerCase(Locale.ROOT))) {
