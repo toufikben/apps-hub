@@ -106,6 +106,7 @@ public class MainActivity extends Activity {
         }
     };
     private int page = 0;
+    private boolean destroyed = false;
     private int shownCount = 0;
     private boolean trialPromptShown = false;
     private long lastClipAutoCheckMs = 0;
@@ -355,6 +356,11 @@ public class MainActivity extends Activity {
         // Pin the default-SMS baseline before the accessibility service can ever need it.
         GuardianCore.baselineSmsHolder(this);
         handler.postDelayed(() -> {
+            // Deferred startup work must not run for an activity that is already gone:
+            // registering the clipboard owner here would re-add "main" AFTER onDestroy
+            // released it, leaving an owner slot that nothing can ever clear again — the
+            // same permanent-listener leak from the other direction.
+            if (isFinishing() || destroyed) return;
             GuardianCore.registerClipboardWatch(this, "main");
             HealthJobService.schedule(this);
             // Re-check the Play purchase here AND only here once per app open, so a
@@ -1154,8 +1160,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopPulse();
-        handler.removeCallbacks(ticker);
-        handler.removeCallbacks(tick1s);
+        destroyed = true;
+        // Removes the status tickers AND the one-shot startup block (registerClipboardWatch,
+        // HealthJobService.schedule, BillingRefresh) plus the deferred clipboard check, so no
+        // pending message can touch this activity or re-acquire the clipboard owner after it
+        // is gone.
+        handler.removeCallbacksAndMessages(null);
         // The clipboard watch is owner-refcounted: this activity registers "main" in
         // onCreate, so it must release it here. Without this the listener outlived the
         // screen it was registered for and kept an owner slot that nothing could ever
