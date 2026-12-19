@@ -2960,38 +2960,61 @@ public final class GuardianCore {
         }
     }
 
+    // The audit is the page a worried user actually reads, so it speaks their language.
+    // Every line used to be hard-coded Arabic while the rest of the app was AR/FR: on a
+    // French phone the whole report came back in Arabic, and the French branches that had
+    // been written into MainActivity.isDangerLine to file those lines under "points
+    // d'attention" could never match a single line. Both halves are produced here now.
+    private static String a(boolean fr, String ar, String fr_, String... fmt) {
+        String s = fr ? fr_ : ar;
+        return fmt.length == 0 ? s : String.format(s, (Object[]) fmt);
+    }
+
     public static List<String> auditPackages(Context ctx) {
+        return auditPackages(ctx, L.isFr(ctx));
+    }
+
+    public static List<String> auditPackages(Context ctx, boolean fr) {
         List<String> out = new ArrayList<>();
         PackageManager pm = ctx.getPackageManager();
-        out.add("فحص توقيع البنكين الرسميين:");
-        out.add(checkPin(pm, PKG_BARIDIMOB, PIN_BARIDIMOB));
-        out.add(checkPin(pm, PKG_ECCP, PIN_ECCP));
+        out.add(a(fr, "فحص توقيع البنكين الرسميين:", "Signatures des deux banques officielles :"));
+        out.add(checkPin(pm, PKG_BARIDIMOB, PIN_BARIDIMOB, fr));
+        out.add(checkPin(pm, PKG_ECCP, PIN_ECCP, fr));
         out.add("");
         List<String> risks = new ArrayList<>();
         try {
             try {
                 String holder = android.provider.Telephony.Sms.getDefaultSmsPackage(ctx);
-                out.add("تطبيق الرسائل الافتراضي: " + (holder == null ? "(لا شيء)" : displayName(ctx, holder)) + (ctx.getPackageName().equals(holder) ? "" : " (ليس الحارس)"));
+                String who = holder == null
+                        ? a(fr, "(لا شيء)", "(aucune)")
+                        : displayName(ctx, holder) + (ctx.getPackageName().equals(holder)
+                        ? "" : a(fr, " (ليس الحارس)", " (pas le Gardien)"));
+                out.add(a(fr, "تطبيق الرسائل الافتراضي: ", "Application SMS par défaut : ") + who);
             } catch (Throwable t) {
-                out.add("تعذر قراءة حامل SMS الافتراضي على هذا الإصدار");
+                out.add(a(fr, "تعذر قراءة حامل SMS الافتراضي على هذا الإصدار",
+                        "Impossible de lire le détenteur SMS par défaut sur cette version"));
             }
             String ime = Settings.Secure.getString(ctx.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
-            out.add("لوحة المفاتيح الافتراضية: " + (ime == null ? "(لا شيء)" : displayName(ctx, currentImePackage(ctx))));
+            out.add(a(fr, "لوحة المفاتيح الافتراضية: ", "Clavier par défaut : ")
+                    + (ime == null ? a(fr, "(لا شيء)", "(aucun)") : displayName(ctx, currentImePackage(ctx))));
             DevicePolicyManager dpm = (DevicePolicyManager) ctx.getSystemService(Context.DEVICE_POLICY_SERVICE);
             List<ComponentName> admins = dpm.getActiveAdmins();
             List<String> adminNames = new ArrayList<>();
             if (admins != null) {
                 for (ComponentName cn : admins) adminNames.add(displayName(ctx, cn.getPackageName()));
             }
-            out.add("تطبيقات مسؤول الجهاز: " + (adminNames.isEmpty() ? "(لا شيء)" : adminNames.toString()));
+            out.add(a(fr, "تطبيقات مسؤول الجهاز: ", "Administrateurs de l'appareil : ")
+                    + (adminNames.isEmpty() ? a(fr, "(لا شيء)", "(aucun)") : adminNames.toString()));
         } catch (Exception e) {
-            out.add("تعذر جزء من الفحص: " + e.getClass().getSimpleName());
+            out.add(a(fr, "تعذر جزء من الفحص: ", "Partie du contrôle illisible : ") + e.getClass().getSimpleName());
         }
         try {
             String a11y = Settings.Secure.getString(ctx.getContentResolver(), "enabled_accessibility_services");
-            out.add("خدمات وصول مفعّلة في النظام: " + (a11y == null ? "(لا شيء)" : a11y));
+            out.add(a(fr, "خدمات وصول مفعّلة في النظام: ", "Services d'accessibilité actifs : ")
+                    + (a11y == null ? a(fr, "(لا شيء)", "(aucun)") : a11y));
             if (a11y != null && !serviceListed(a11y, ctx.getPackageName())) {
-                risks.add("الحارس نفسه غير مدرج في خدمات الوصول المفعّلة");
+                risks.add(a(fr, "الحارس نفسه غير مدرج في خدمات الوصول المفعّلة",
+                        "Le Gardien lui-même n'est pas dans les services d'accessibilité actifs"));
             }
             if (a11y != null) {
                 List<String> unknown = new ArrayList<>();
@@ -3002,7 +3025,8 @@ public final class GuardianCore {
                     if (isTrustedKnownPackage(ctx, pkg)) continue;
                     unknown.add(displayName(ctx, pkg));
                 }
-                out.add("خدمات وصول لأطراف أخرى (راجعها): " + (unknown.isEmpty() ? "لا شيء غريب" : unknown.toString()));
+                out.add(a(fr, "خدمات وصول لأطراف أخرى (راجعها): ", "Services d'accessibilité tiers (à revoir) : ")
+                        + (unknown.isEmpty() ? a(fr, "لا شيء غريب", "rien d'inhabituel") : unknown.toString()));
             }
         } catch (Exception ignored) {
         }
@@ -3017,29 +3041,44 @@ public final class GuardianCore {
                     if (isTrustedKnownPackage(ctx, pkg)) continue;
                     unkN.add(displayName(ctx, pkg));
                 }
-                out.add("تطبيقات تقرأ الإشعارات لأطراف أخرى (راجعها — قد تقرأ رموزاً): " + (unkN.isEmpty() ? "لا شيء غريب" : unkN.toString()));
+                out.add(a(fr, "تطبيقات تقرأ الإشعارات لأطراف أخرى (راجعها — قد تقرأ رموزاً): ",
+                        "Applications qui lisent les notifications (à revoir — elles peuvent lire vos codes) : ")
+                        + (unkN.isEmpty() ? a(fr, "لا شيء غريب", "rien d'inhabituel") : unkN.toString()));
             }
         } catch (Exception ignored) {
         }
         try {
             String autofillPkg = autofillServicePackage(ctx);
             if (autofillPkg == null) {
-                out.add("خدمة الملء التلقائي الافتراضية: (غير مضبوطة)");
+                out.add(a(fr, "خدمة الملء التلقائي الافتراضية: (غير مضبوطة)",
+                        "Service de remplissage automatique : (non défini)"));
             } else if (isKnownAutofillPackage(ctx, autofillPkg)) {
-                out.add("خدمة الملء التلقائي الافتراضية: " + displayName(ctx, autofillPkg) + " (معروفة/نظام)");
+                out.add(a(fr, "خدمة الملء التلقائي الافتراضية: ", "Service de remplissage automatique : ")
+                        + displayName(ctx, autofillPkg) + a(fr, " (معروفة/نظام)", " (connu / système)"));
             } else {
-                out.add("خدمة الملء التلقائي الافتراضية: " + displayName(ctx, autofillPkg) + " — راجعها: خدمة ملء غريبة قد تقرأ حقول البنك والبطاقات");
-                risks.add("خدمة ملء تلقائي غير معروفة: " + displayName(ctx, autofillPkg) + " — بدّلها من إعدادات الملء التلقائي إلى خدمة النظام إن لم تعرفها");
+                out.add(a(fr, "خدمة الملء التلقائي الافتراضية: ", "Service de remplissage automatique : ")
+                        + displayName(ctx, autofillPkg)
+                        + a(fr, " — راجعها: خدمة ملء غريبة قد تقرأ حقول البنك والبطاقات",
+                        " — à revoir : un service inconnu peut lire les champs bancaires et de carte"));
+                risks.add(a(fr, "خدمة ملء تلقائي غير معروفة: ", "Service de remplissage inconnu : ")
+                        + displayName(ctx, autofillPkg)
+                        + a(fr, " — بدّلها من إعدادات الملء التلقائي إلى خدمة النظام إن لم تعرفها",
+                        " — remplacez-le par le service système dans les réglages si vous ne le connaissez pas"));
             }
         } catch (Exception ignored) {
         }
         try {
             String proxy = globalProxyHostPort(ctx);
-            out.add("بروكسي النظام العام: " + (proxy.isEmpty()
-                    ? "غير مضبوط ظاهراً"
-                    : "مفعّل (" + proxy + ") — بروكسي غريب قد يمرّر أو يفكّ حركة البنك، راجعه ولا تنفّذ تحويلة حتى يزول"));
-            if (!proxy.isEmpty()) {
-                risks.add("بروكسي نظام عام مفعّل (" + proxy + ") — إن لم تضبطه أنت فاعتبر الجهاز مخترقاً وراجعه فوراً");
+            if (proxy.isEmpty()) {
+                out.add(a(fr, "بروكسي النظام العام: غير مضبوط ظاهراً",
+                        "Proxy système global : rien de visible"));
+            } else {
+                out.add(a(fr, "بروكسي النظام العام: مفعّل (", "Proxy système global : actif (") + proxy
+                        + a(fr, ") — بروكسي غريب قد يمرّر أو يفكّ حركة البنك، راجعه ولا تنفّذ تحويلة حتى يزول",
+                        ") — un proxy inconnu peut intercepter votre banque : vérifiez-le et n'envoyez pas d'argent tant qu'il est là"));
+                risks.add(a(fr, "بروكسي نظام عام مفعّل (", "Proxy système global actif (") + proxy
+                        + a(fr, ") — إن لم تضبطه أنت فاعتبر الجهاز مخترقاً وراجعه فوراً",
+                        ") — si ce n'est pas vous, considérez l'appareil comme compromis et vérifiez-le immédiatement"));
             }
         } catch (Exception ignored) {
         }
@@ -3052,8 +3091,10 @@ public final class GuardianCore {
                 } catch (Exception ignored) {
                 }
             }
-            out.add("تطبيقات تحكم عن بعد/مشاركة شاشة مثبتة (راجعها — إن لم تثبّتها بنفسك احذفها): " + (rats.isEmpty() ? "لا شيء" : rats.toString()));
-            if (!rats.isEmpty()) risks.add("تطبيق تحكم عن بعد مثبت: " + rats.toString());
+            out.add(a(fr, "تطبيقات تحكم عن بعد/مشاركة شاشة مثبتة (راجعها — إن لم تثبّتها بنفسك احذفها): ",
+                    "Applications de contrôle à distance / partage d'écran (à revoir — supprimez celles que vous n'avez pas installées) : ")
+                    + (rats.isEmpty() ? a(fr, "لا شيء", "aucune") : rats.toString()));
+            if (!rats.isEmpty()) risks.add(a(fr, "تطبيق تحكم عن بعد مثبت: ", "Application de contrôle à distance installée : ") + rats.toString());
             List<String> caps = new ArrayList<>();
             for (String cpkg : accessibilityServicePackages(ctx)) {
                 if (cpkg.equals(ctx.getPackageName()) || isSystemApp(ctx, cpkg) || isTrustedKnownPackage(ctx, cpkg)) continue;
@@ -3065,14 +3106,19 @@ public final class GuardianCore {
                 } catch (Exception ignored) {
                 }
             }
-            out.add("تطبيقات قادرة على رؤية الشاشة والتحكم بها (خدمة وصول + بقاء حيّ — راجعها، بعضها شرعي كمديري كلمات المرور): " + (caps.isEmpty() ? "لا شيء ظاهر" : caps.toString()));
+            out.add(a(fr, "تطبيقات قادرة على رؤية الشاشة والتحكم بها (خدمة وصول + بقاء حيّ — راجعها، بعضها شرعي كمديري كلمات المرور): ",
+                    "Applications capables de voir et piloter l'écran (accessibilité + processus vivant — à revoir, certaines sont légitimes comme les gestionnaires de mots de passe) : ")
+                    + (caps.isEmpty() ? a(fr, "لا شيء ظاهر", "rien de visible") : caps.toString()));
         } catch (Exception ignored) {
         }
         try {
             List<String> sus = streamSuspects(ctx);
-            out.add("تطبيقات بث جانبية مشتبهة (من غير Play — وردت في تحذيرات منشورة، راجع واحذف): " + (sus.isEmpty() ? "لا شيء ظاهر" : sus.toString()));
+            out.add(a(fr, "تطبيقات بث جانبية مشتبهة (من غير Play — وردت في تحذيرات منشورة، راجع واحذف): ",
+                    "Applications de streaming suspectes (hors Play — signalées publiquement, à vérifier et supprimer) : ")
+                    + (sus.isEmpty() ? a(fr, "لا شيء ظاهر", "rien de visible") : sus.toString()));
         } catch (Exception e) {
-            out.add("تعذر فحص تطبيقات البث الجانبية على هذا الإصدار");
+            out.add(a(fr, "تعذر فحص تطبيقات البث الجانبية على هذا الإصدار",
+                    "Impossible de contrôler les applications de streaming sur cette version"));
         }
         try {
             List<ApplicationInfo> apps = pm.getInstalledApplications(0);
@@ -3087,9 +3133,12 @@ public final class GuardianCore {
                 } catch (Exception ignored) {
                 }
             }
-            out.add("تطبيقات أخرى تطلب إذن الظهور فوق التطبيقات (مُعلن): " + overlayCount + " — راجعها في فحص الإعدادات اليدوي");
+            out.add(a(fr, "تطبيقات أخرى تطلب إذن الظهور فوق التطبيقات (مُعلن): %d — راجعها في فحص الإعدادات اليدوي",
+                    "Autres applications déclarant l'affichage par-dessus les autres : %d — à revoir dans le contrôle manuel des réglages",
+                    String.valueOf(overlayCount)));
         } catch (Exception e) {
-            out.add("تعذر عدّ صلاحيات التراكب المعلنة");
+            out.add(a(fr, "تعذر عدّ صلاحيات التراكب المعلنة",
+                    "Impossible de compter les permissions de superposition déclarées"));
         }
         try {
             List<String> bootUnknown = new ArrayList<>();
@@ -3144,21 +3193,30 @@ public final class GuardianCore {
                 } catch (Exception ignored) {
                 }
             }
-            out.add("تطبيقات تبدأ تلقائياً عند تشغيل الهاتف: " + bootCount + " تطبيقاً أعلن ذلك (كثير منها طبيعي) — غير المعروف منها راجعه: " + (bootUnknown.isEmpty() ? "لا شيء غريب ظاهر" : bootUnknown.toString()));
+            out.add(a(fr, "تطبيقات تبدأ تلقائياً عند تشغيل الهاتف: %d تطبيقاً أعلن ذلك (كثير منها طبيعي) — غير المعروف منها راجعه: ",
+                    "Applications qui démarrent avec le téléphone : %d le déclarent (beaucoup sont normales) — vérifiez celles que vous ne connaissez pas : ",
+                    String.valueOf(bootCount))
+                    + (bootUnknown.isEmpty() ? a(fr, "لا شيء غريب ظاهر", "rien d'inhabituel") : bootUnknown.toString()));
             if (!mimics.isEmpty()) {
-                out.add("تطبيقات تحمل اسم بنك لكنها ليست البنك الرسمي (احذفها): " + mimics.toString());
-                risks.add("تطبيق يقلّد اسم البنك: " + mimics.toString());
+                out.add(a(fr, "تطبيقات تحمل اسم بنك لكنها ليست البنك الرسمي (احذفها): ",
+                        "Applications portant un nom de banque sans être la banque officielle (supprimez-les) : ") + mimics.toString());
+                risks.add(a(fr, "تطبيق يقلّد اسم البنك: ", "Application imitant le nom de la banque : ") + mimics.toString());
             }
             if (!iconMimics.isEmpty()) {
-                out.add("تطبيقات أيقونتها مطابقة تقريباً لأيقونة البنك الرسمي لكنها ليست هو (احذفها): " + iconMimics.toString());
-                risks.add("تطبيق بأيقونة بنك رسمي مقلدة: " + iconMimics.toString());
+                out.add(a(fr, "تطبيقات أيقونتها مطابقة تقريباً لأيقونة البنك الرسمي لكنها ليست هو (احذفها): ",
+                        "Applications dont l'icône copie presque celle de la banque (supprimez-les) : ") + iconMimics.toString());
+                risks.add(a(fr, "تطبيق بأيقونة بنك رسمي مقلدة: ", "Application avec une icône de banque imitée : ") + iconMimics.toString());
             }
             if (!owners.isEmpty()) {
-                out.add("تطبيقات بصلاحية مالك الجهاز/الملف (تحكم كامل بالهاتف — راجعها): " + owners.toString());
-                risks.add("تطبيق مالك جهاز/ملف: " + owners.toString());
+                out.add(a(fr, "تطبيقات بصلاحية مالك الجهاز/الملف (تحكم كامل بالهاتف — راجعها): ",
+                        "Applications propriétaires de l'appareil / du profil (contrôle total — à revoir) : ") + owners.toString());
+                risks.add(a(fr, "تطبيق مالك جهاز/ملف: ", "Application propriétaire de l'appareil : ") + owners.toString());
             }
             if (!rebootReq.isEmpty()) {
-                risks.add("تطبيقات تطلب إذن إعادة تشغيل الهاتف (REBOOT): " + rebootReq.toString() + " — تطبيق عادي لا يستطيع استعماله، فوجوده علامة مشبوهة تستحق الحذف إن لم تعرفه");
+                risks.add(a(fr, "تطبيقات تطلب إذن إعادة تشغيل الهاتف (REBOOT): ",
+                        "Applications demandant la permission REBOOT : ") + rebootReq.toString()
+                        + a(fr, " — تطبيق عادي لا يستطيع استعماله، فوجوده علامة مشبوهة تستحق الحذف إن لم تعرفه",
+                        " — une application ordinaire ne peut pas l'utiliser : c'est un signe suspect, supprimez-la si vous ne la connaissez pas"));
             }
         } catch (Exception ignored) {
         }
@@ -3166,7 +3224,34 @@ public final class GuardianCore {
         return out;
     }
 
+    // "Does this audit line describe something the user must act on?" Pure and shared so
+    // the page that builds the lines and the page that groups them cannot drift apart: the
+    // French phrases below only ever matched because the audit itself now speaks French.
+    // A line that reports nothing found must never land in the attention section.
+    public static boolean auditLineIsDanger(String line) {
+        if (line == null) return false;
+        if (line.contains("لا شيء")) return false;
+        if (line.contains("rien d'inhabituel") || line.contains("rien de visible")
+                || line.contains("(aucun") || line.contains("(aucune")) return false;
+        return line.contains("تحذير") || line.contains("يقلّد") || line.contains("غير معروفة")
+                || line.contains("غير معروف") || line.contains("احذفها") || line.contains("REBOOT")
+                || line.contains("مشبوه") || line.contains("راجعها") || line.contains("احذفه")
+                || line.contains("مخترق") || line.contains("بروكسي نظام عام مفعّل")
+                || line.contains("à revoir") || line.contains("à examiner")
+                || line.contains("supprimez") || line.contains("supprimer")
+                || line.contains("suspect") || line.contains("imité") || line.contains("imitée")
+                || line.contains("imitant") || line.contains("compromis")
+                || line.contains("Proxy système global actif")
+                || line.contains("inconnu") || line.contains("inconnue")
+                || line.contains("Vérifiez") || line.contains("ATTENTION")
+                || line.contains("danger");
+    }
+
     private static String checkPin(PackageManager pm, String pkg, String pin) {
+        return checkPin(pm, pkg, pin, false);
+    }
+
+    private static String checkPin(PackageManager pm, String pkg, String pin, boolean fr) {
         String dn = pkg;
         try {
             dn = displayNameForAlert(String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))), pkg);
@@ -3179,14 +3264,20 @@ public final class GuardianCore {
                 if (cur != null && cur.length > 0) {
                     String first = sha256Hex(cur[0]);
                     for (Signature s : cur) {
-                        if (pin.equalsIgnoreCase(sha256Hex(s))) return dn + ": التوقيع يطابق الرسمي";
+                        if (pin.equalsIgnoreCase(sha256Hex(s))) {
+                            return dn + a(fr, ": التوقيع يطابق الرسمي", " : signature officielle");
+                        }
                     }
-                    return dn + ": تحذير — ليس التطبيق الرسمي (توقيعه مختلف: " + first + ")";
+                    return dn + a(fr, ": تحذير — ليس التطبيق الرسمي (توقيعه مختلف: ",
+                            " : ATTENTION — ce n'est pas l'application officielle (signature différente : ")
+                            + first + ")";
                 }
             }
-            return dn + ": تعذر قراءة التوقيع على هذا الإصدار";
+            return dn + a(fr, ": تعذر قراءة التوقيع على هذا الإصدار",
+                    " : signature illisible sur cette version");
         } catch (Exception e) {
-            return pkg + ": غير مثبت أو خطأ قراءة (" + e.getClass().getSimpleName() + ")";
+            return pkg + a(fr, ": غير مثبت أو خطأ قراءة (", " : non installé ou erreur de lecture (")
+                    + e.getClass().getSimpleName() + ")";
         }
     }
 

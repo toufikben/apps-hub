@@ -224,6 +224,20 @@ public class LogicTest {
         check("notif-schemeless-clean", GuardianCore.extractUrls(
                 "خدمة البريد: eccp.poste.dz متاحة الآن")
                 .stream().noneMatch(GuardianCore::isSuspiciousLinkText));
+        // Round 10: the audit page was written in Arabic only, so a French phone showed an
+        // Arabic report and the French phrases already present in the danger predicate could
+        // never match. The predicate is shared now, so it must recognise BOTH languages and
+        // must never promote a "nothing found" line into the attention section.
+        check("audit-danger-ar-proxy", GuardianCore.auditLineIsDanger("بروكسي نظام عام مفعّل (1.2.3.4:8080) — إن لم تضبطه أنت فاعتبر الجهاز مخترقاً"));
+        check("audit-danger-fr-proxy", GuardianCore.auditLineIsDanger("Proxy système global actif (1.2.3.4:8080) — si ce n'est pas vous, vérifiez-le"));
+        check("audit-danger-fr-revoir", GuardianCore.auditLineIsDanger("Services d'accessibilité tiers (à revoir) : [Foo]"));
+        check("audit-danger-fr-mimic", GuardianCore.auditLineIsDanger("Application imitant le nom de la banque : [BaridiMob Plus]"));
+        check("audit-danger-fr-signature", GuardianCore.auditLineIsDanger("BaridiMob : ATTENTION — ce n'est pas l'application officielle (signature différente : AB)"));
+        check("audit-clean-ar-nothing", !GuardianCore.auditLineIsDanger("خدمات وصول لأطراف أخرى (راجعها): لا شيء غريب"));
+        check("audit-clean-fr-nothing", !GuardianCore.auditLineIsDanger("Services d'accessibilité tiers (à revoir) : rien d'inhabituel"));
+        check("audit-clean-fr-sms-none", !GuardianCore.auditLineIsDanger("Application SMS par défaut : (aucune)"));
+        check("audit-clean-official-sign", !GuardianCore.auditLineIsDanger("BaridiMob : signature officielle"));
+        check("audit-clean-ar-official-sign", !GuardianCore.auditLineIsDanger("BaridiMob: التوقيع يطابق الرسمي"));
 
         check("link-redirect-to-fake", GuardianCore.isSuspiciousLinkText("https://www.google.com/url?q=https://poste-dz-secure.test/login"));
         check("link-redirect-to-official-zero", GuardianCore.linkRiskScore("https://www.google.com/url?q=https://www.poste.dz/") == 0);

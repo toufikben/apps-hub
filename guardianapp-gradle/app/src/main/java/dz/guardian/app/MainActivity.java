@@ -1025,20 +1025,18 @@ public class MainActivity extends Activity {
         auditBox.addView(t);
     }
 
+    // The two lines under the signature heading ARE the signature verdicts; the heading is
+    // the only line in that group that must not be drawn as a chip. Originally this tested
+    // the Arabic heading text, so a French report drew its heading as a red chip.
+    private boolean isSignatureHeading(String l) {
+        return l.startsWith("فحص توقيع") || l.startsWith("Signatures des deux banques");
+    }
+
     private boolean isDangerLine(String l) {
-        if (l.contains("لا شيء")) return false;
-        // Localized danger wording, so a French device gets the same attention section as
-        // an Arabic one. Before this, only the Arabic phrases were recognised, so every
-        // line of a French audit — including "à revoir", "supprimez-la" and the proxy
-        // warning — was filed under "other details" and never reached "points d'attention".
-        return l.contains("تحذير") || l.contains("يقلّد") || l.contains("غير معروفة")
-                || l.contains("غير معروف") || l.contains("احذفها") || l.contains("REBOOT")
-                || l.contains("مشبوه") || l.contains("راجعها") || l.contains("احذفه")
-                || l.contains("à revoir") || l.contains("à examiner")
-                || l.contains("supprimez") || l.contains("supprimer")
-                || l.contains("suspect") || l.contains("imité") || l.contains("imitée")
-                || l.contains("inconnu") || l.contains("inconnue")
-                || l.contains("Vérifiez") || l.contains("danger");
+        // Delegated: the audit builds its lines and this groups them, and the two must agree
+        // on the wording. Keeping a private copy of the phrase list here is what let the
+        // French half rot.
+        return GuardianCore.auditLineIsDanger(l);
     }
 
     private void renderAudit(List<String> lines) {
@@ -1056,8 +1054,8 @@ public class MainActivity extends Activity {
         }
         auditSectionTitle(pick("توقيع البنكين الرسميين", "Signatures officielles des banques"), ACCENT_DARK);
         for (String l : sig) {
-            if (l.contains("فحص توقيع")) continue;
-            boolean ok = l.contains("يطابق الرسمي") && !l.contains("تحذير");
+            if (isSignatureHeading(l)) continue;
+            boolean ok = !isDangerLine(l);
             auditBox.addView(auditChip(l, ok ? Color.rgb(232, 245, 240) : Color.rgb(253, 235, 233)));
         }
         // Frame-batched rendering (Choreographer): the audit can produce 100+ chips; adding
