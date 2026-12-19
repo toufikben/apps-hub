@@ -284,3 +284,31 @@ the Features page, the health alarm, the bank-open alert wording, the disclosure
    disclosure array lengths and the dedicated-disclosure separation.
 
 Tests: RESULT pass=233 fail=0 expected after this round; page gates unchanged.
+### Round 7 (continued) — what the app claimed vs what the platform answers
+
+5. **The overlay line counted a permission it could never see.** SYSTEM_ALERT_WINDOW is
+   `signature|appop`: PackageManager.checkPermission() answers GRANTED only for an app holding
+   it by signature, so a normal app the user allowed in Settings still answers DENIED. The audit
+   line promised a count of apps able to draw over the bank and structurally reported ~0.
+   Fixed: declaresOverlayPermission() reads the declared permission, the same way
+   hasDangerousCombo and isScreenCapableProfile already read it.
+6. **An unreadable keyboard setting was reported as an unknown keyboard.** currentImePackage()
+   returns null when the secure setting cannot be read; that null reached isKnownImePackage()
+   (false for null), so the app warned "unrecognised keyboard" and printed an empty app name on
+   a device whose keyboard it simply could not see. Fixed: shouldAlertUnknownIme() alarms only
+   when a real package name was read. Same distinction already applied to the clipboard.
+7. **One debugging port produced two notifications.** Port 5555 has a dedicated TZRat alert and
+   the generic "a new debugging port is listening" alert fired for it as well, re-listing the
+   port the first alert had just explained. Fixed: adbPortNeedsOwnAlert() keeps the generic
+   alert for ports that have none.
+
+Checked and rejected this round (not defects): auditPackages trial/SMS/IME/autofill/device-admin
+seats already delegate to the pure helpers; trialLine() reports premium before expired so a
+paying subscriber is never told the trial ended; checkPin() matches each signer and the ECCP pin
+is stored colon-free, so pinMatches()' one-sided colon strip is correct as written;
+editDistance()/trialExpired()/withinWindow() unchanged; screenLinkCooldownKey() hashes the host
+(plaintext never stored); scanTextForLink() and scanScreenLinks() both run only off-bank;
+looksLikeNfcRelayPrompt() requires a card word and an NFC/placement phrase; the disclosure
+language fallback is deliberate (English for a reviewer on an untouched install).
+
+Tests: RESULT pass=332 fail=0 on API 34 and 35; five PAGE_OK gates green.

@@ -46,7 +46,7 @@ public class GuardianA11yFull extends AccessibilityService {
         } else if (GuardianCore.isScreenCapableCached(this, pkg)) {
             GuardianCore.stampRat(this, pkg, "screencap");
         } else if (GuardianCore.isRecentInstallCached(this, pkg)) {
-            GuardianCore.stampRat(this, pkg, "dangerperms");
+            GuardianCore.stampRat(this, pkg, "recentinstall");
         }
         if (GuardianCore.isVoipPackage(pkg)) {
             GuardianCore.stampVoip(this, pkg);

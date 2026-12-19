@@ -1916,6 +1916,13 @@ public final class GuardianCore {
         if ("dangerperms".equals(reason)) {
             return "تطبيق بصلاحيات خطرة مجتمعة (رسائل SMS + ظهور فوق التطبيقات)" + who + " ثُبّت أو عمل قبل فتح التطبيق المالي مباشرة";
         }
+        // The accessibility services cannot cheaply read another app's permission list, so all
+        // they know is that the app was installed recently. They used to stamp "dangerperms"
+        // anyway, and the bank-open alert then told the user the app combined SMS and overlay
+        // permissions - a claim no code had checked. Say only what was actually seen.
+        if ("recentinstall".equals(reason)) {
+            return "تطبيق ثُبّت حديثاً على هاتفك" + who + " فُتح قبل التطبيق المالي مباشرة — التطبيقات المثبّتة حديثاً هي الأكثر استعمالاً في الاحتيال، راجعه إن لم تعرفه";
+        }
         return "تطبيق تحكم عن بعد أو مشاركة شاشة" + who + " كان مفتوحاً قبل فتح التطبيق المالي مباشرة";
     }
 

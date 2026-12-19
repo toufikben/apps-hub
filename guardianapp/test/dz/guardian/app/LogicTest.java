@@ -357,6 +357,12 @@ public class LogicTest {
         check("rat-unknown-defaults", GuardianCore.ratReasonWording("weird", "AppX").contains("تحكم عن بعد"));
         check("rat-label-included", ratCtl.contains("AppX"));
         check("rat-null-label-ok", !GuardianCore.ratReasonWording("ratcontrol", null).contains("()"));
+        String ratRecent = GuardianCore.ratReasonWording("recentinstall", "AppX");
+        check("rat-recent-distinct-from-danger", !ratRecent.equals(ratPerm));
+        check("rat-recent-distinct-from-cap", !ratRecent.equals(ratCap));
+        check("rat-recent-distinct-from-ctl", !ratRecent.equals(ratCtl));
+        check("rat-recent-names-app", ratRecent.contains("AppX"));
+        check("rat-recent-unmodified", ratRecent.equals(GuardianCore.ratReasonWording("recentinstall", "AppX")));
         // DisclosureActivity indexes tx[0..13] directly, so a short array would crash the very
         // screen Play requires (and only for one language/capability combination, which no
         // emulator run with a single locale would ever catch).
