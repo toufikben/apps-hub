@@ -20,6 +20,12 @@ public class InstallWatchReceiver extends BroadcastReceiver {
             // verdict would survive the reinstall and the app would never be re-checked.
             Log.i("GuardianInstall", "PACKAGE_REMOVED " + pkg);
             GuardianCore.forgetPackageCaches(pkg);
+            // An update also fires PACKAGE_REMOVED (with EXTRA_REPLACING) and the package is
+            // still there afterwards, so its "this app was on screen" stamp must survive.
+            // Only a real uninstall drops the stamps that name this package.
+            if (!intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
+                GuardianCore.forgetPackageStamps(ctx, pkg);
+            }
             return;
         }
         // PACKAGE_ADDED fires again for updates (EXTRA_REPLACING). An update is not a

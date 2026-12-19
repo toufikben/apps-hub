@@ -460,6 +460,12 @@ public class LogicTest {
         check("trial-prompt-returns-later", GuardianCore.shouldPromptTrialExpired(seen, seen + 11 * day, seen + 15 * day));
         check("trial-prompt-never-seen-start", !GuardianCore.shouldPromptTrialExpired(0, 0, seen));
         check("trial-prompt-interval", GuardianCore.TRIAL_PROMPT_AGAIN_MS == 3 * day);
+        // A stamp left behind by an uninstalled app must not raise an alert naming it.
+        check("stamp-belongs-same", GuardianCore.stampBelongsTo("com.evil.app", "com.evil.app"));
+        check("stamp-belongs-other", !GuardianCore.stampBelongsTo("com.other.app", "com.evil.app"));
+        check("stamp-belongs-empty", !GuardianCore.stampBelongsTo("", "com.evil.app"));
+        check("stamp-belongs-null-stamp", !GuardianCore.stampBelongsTo(null, "com.evil.app"));
+        check("stamp-belongs-null-removed", !GuardianCore.stampBelongsTo("com.evil.app", null));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

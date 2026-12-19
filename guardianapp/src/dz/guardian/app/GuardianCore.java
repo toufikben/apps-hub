@@ -2135,6 +2135,34 @@ public final class GuardianCore {
         capCache.remove(pkg);
     }
 
+    // Pure: does this stored stamp talk about the package that just went away?
+    // A missing stamp, or one naming another package, must be left alone.
+    public static boolean stampBelongsTo(String stampedPkg, String removedPkg) {
+        return stampedPkg != null && removedPkg != null
+                && !stampedPkg.isEmpty() && stampedPkg.equals(removedPkg);
+    }
+
+    // The bank-open alerts read a 5-minute stamp plus the package name it carries. When the
+    // flagged app is uninstalled that stamp stayed behind, so reopening the bank inside the
+    // window raised an alert naming an app the user had already deleted — the worst kind of
+    // false alarm in a security app. Removal now drops the stamp it owns. An update
+    // (EXTRA_REPLACING) deliberately does NOT call this: the package is still installed.
+    public static void forgetPackageStamps(Context ctx, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return;
+        SharedPreferences p = prefs(ctx);
+        SharedPreferences.Editor e = p.edit();
+        boolean touch = false;
+        if (stampBelongsTo(p.getString("last_rat_pkg", ""), pkg)) {
+            e.remove("last_rat_pkg").remove("last_rat_reason").remove("last_rat_fg");
+            touch = true;
+        }
+        if (stampBelongsTo(p.getString("last_voip_pkg", ""), pkg)) {
+            e.remove("last_voip_pkg").remove("last_voip_fg");
+            touch = true;
+        }
+        if (touch) e.apply();
+    }
+
     private static final String[] FAKE_BANK_URGENCY = {
             "تم إيقاف", "أوقف حسابك", "حسابك موقوف", "مصروف غير عادي", "عملية مشبوهة",
             "سيتم إغلاق", "suspended", "unusual activity", "action required", "verify your account",
