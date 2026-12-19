@@ -466,6 +466,10 @@ public class LogicTest {
         check("stamp-belongs-empty", !GuardianCore.stampBelongsTo("", "com.evil.app"));
         check("stamp-belongs-null-stamp", !GuardianCore.stampBelongsTo(null, "com.evil.app"));
         check("stamp-belongs-null-removed", !GuardianCore.stampBelongsTo("com.evil.app", null));
+        // A disclosure screen that is already up must not be stacked on: the second
+        // request only takes over the continuation.
+        check("disclosure-single-first", GuardianCore.shouldStartDisclosureScreen(false));
+        check("disclosure-single-no-stack", !GuardianCore.shouldStartDisclosureScreen(true));
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }

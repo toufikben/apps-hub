@@ -189,8 +189,7 @@ public class DisclosureActivity extends Activity {
         getSharedPreferences("guardian", MODE_PRIVATE).edit()
                 .putBoolean(GuardianCore.disclosurePrefKey(kind()), true).apply();
         Runnable cb = GuardianCore.pendingDisclosureAccept;
-        GuardianCore.pendingDisclosureAccept = null;
-        GuardianCore.pendingDisclosureDecline = null;
+        GuardianCore.clearPendingDisclosure();
         try { if (cb != null) cb.run(); } catch (Exception ignored) { }
         finish();
     }
@@ -204,10 +203,19 @@ public class DisclosureActivity extends Activity {
             Toast.makeText(this, GuardianCore.disclosureTexts(kind(), lang())[13], Toast.LENGTH_LONG).show();
         } catch (Exception ignored) { }
         Runnable cb = GuardianCore.pendingDisclosureDecline;
-        GuardianCore.pendingDisclosureAccept = null;
-        GuardianCore.pendingDisclosureDecline = null;
+        GuardianCore.clearPendingDisclosure();
         try { if (cb != null) cb.run(); } catch (Exception ignored) { }
         finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Leaving the screen any other way (the system reclaimed it, the task was
+        // swiped away) must not leave the process thinking a disclosure is still on
+        // screen: that flag is what stops a second one from ever being shown. An
+        // unanswered request has no continuation to run any more, so it is dropped.
+        if (!handled) GuardianCore.clearPendingDisclosure();
+        super.onDestroy();
     }
 
     @Override

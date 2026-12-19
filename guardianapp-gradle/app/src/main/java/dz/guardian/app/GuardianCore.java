@@ -2615,21 +2615,49 @@ public final class GuardianCore {
     // device-language aware incl. English, and per-capability (accessibility vs
     // notification listener) so no two disclosures are ever bundled. Its buttons and
     // Back drive the pending continuations; Back = refusal, never consent.
+    //
+    // One screen at a time. The continuations are process-wide statics, so a second
+    // request arriving while a disclosure was still on screen used to start ANOTHER
+    // DisclosureActivity on top of it and overwrite the callbacks: the answer the user
+    // gave on the visible screen then ran the newer caller's continuation, and the
+    // first caller's flow (for example "open accessibility settings") was lost. A
+    // request that arrives while the screen is up now only takes over the callbacks;
+    // the screen already showing keeps working, and only one is ever stacked.
+    private static boolean disclosureScreenPending = false;
+
+    // Pure: should a new disclosure screen be started? A screen that is already on
+    // screen keeps working; a new request only takes over the continuation.
+    public static boolean shouldStartDisclosureScreen(boolean alreadyPending) {
+        return !alreadyPending;
+    }
+
     private static void showDisclosure(final android.app.Activity act, final String kind,
                                        final Runnable onAccept, final Runnable onDecline) {
         if (act == null) return;
         if (isDisclosureAccepted(act, kind)) { if (onAccept != null) onAccept.run(); return; }
         pendingDisclosureAccept = onAccept;
         pendingDisclosureDecline = onDecline;
+        if (!shouldStartDisclosureScreen(disclosureScreenPending)) return;
+        disclosureScreenPending = true;
         try {
             android.content.Intent i = new android.content.Intent(act, DisclosureActivity.class);
             i.putExtra(DisclosureActivity.EXTRA_KIND, kind);
             act.startActivity(i);
         } catch (Exception e) {
+            disclosureScreenPending = false;
             pendingDisclosureAccept = null;
             pendingDisclosureDecline = null;
             try { if (onAccept != null) onAccept.run(); } catch (Exception ignored) { }
         }
+    }
+
+    // Called by DisclosureActivity the moment it has resolved (accept, decline or Back),
+    // before the continuation runs, so a continuation that opens its own settings screen
+    // does not leave the flag stuck and silently swallow every later disclosure.
+    public static void clearPendingDisclosure() {
+        disclosureScreenPending = false;
+        pendingDisclosureAccept = null;
+        pendingDisclosureDecline = null;
     }
 
     // User-initiated check: when the user taps the button Guardian is in the foreground,
