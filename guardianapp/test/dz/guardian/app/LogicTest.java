@@ -487,6 +487,21 @@ public class LogicTest {
                 "com.other.x/com.other.Svc:dz.guardian.app/dz.guardian.app.GuardianA11yFull",
                 "dz.guardian.app", "GuardianA11yFull"));
         check("svc-entry-empty-null", !GuardianCore.serviceEntryListed(null, "dz.guardian.app", "GuardianA11yEvents"));
+        // The home status card counts a step as active only for OUR package and that exact
+        // class, so a foreign package whose class name merely mentions ours cannot make the
+        // card claim protection is on.
+        check("svc-entry-foreign-mention", !GuardianCore.serviceEntryListed(
+                "com.evil.app/dz.guardian.app.GuardianA11yEvents",
+                "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-sibling-class", !GuardianCore.serviceEntryListed(
+                "dz.guardian.app/.GuardianA11yEventsExtra",
+                "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-real", GuardianCore.serviceEntryListed(
+                "dz.guardian.app/.GuardianA11yEvents",
+                "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-multi", GuardianCore.serviceEntryListed(
+                "dz.guardian.app/.GuardianA11yEvents:dz.guardian.app/.GuardianA11yFull",
+                "dz.guardian.app", "GuardianA11yFull"));
         check("svc-entry-no-slash", !GuardianCore.serviceEntryListed(
                 "dz.guardian.app.GuardianA11yEvents", "dz.guardian.app", "GuardianA11yEvents"));
         // Install-risk cooldown keys are per KIND as well as per package: a weaker verdict

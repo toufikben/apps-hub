@@ -605,7 +605,10 @@ public class MainActivity extends Activity {
     private boolean listedContains(String part) {
         try {
             String s = Settings.Secure.getString(getContentResolver(), "enabled_accessibility_services");
-            return s != null && s.contains(part);
+            // Our package AND that exact service class. contains() also matched a foreign
+            // package whose class name merely mentioned ours, so the home status card could
+            // count a step as active while our service was off.
+            return GuardianCore.serviceEntryListed(s, getPackageName(), part);
         } catch (Exception e) {
             return false;
         }
