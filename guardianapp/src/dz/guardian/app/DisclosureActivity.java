@@ -214,7 +214,13 @@ public class DisclosureActivity extends Activity {
         // swiped away) must not leave the process thinking a disclosure is still on
         // screen: that flag is what stops a second one from ever being shown. An
         // unanswered request has no continuation to run any more, so it is dropped.
-        if (!handled) GuardianCore.clearPendingDisclosure();
+        //
+        // A rotation is not leaving the screen. This activity has no configChanges
+        // attribute, so turning the phone destroys it and builds a fresh instance with
+        // handled=false; clearing here would have thrown the pending continuation away
+        // and "أوافق" would then open nothing at all. Keep it across a configuration
+        // change, drop it only when the screen is really gone.
+        if (!handled && !isChangingConfigurations()) GuardianCore.clearPendingDisclosure();
         super.onDestroy();
     }
 
