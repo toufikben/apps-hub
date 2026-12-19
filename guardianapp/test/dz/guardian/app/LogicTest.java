@@ -109,6 +109,21 @@ public class LogicTest {
         check("clip-card-invalid", GuardianCore.clipboardRiskKind("رقم الطلب 4242 4242 4242 4241") == null);
         check("clip-benign", GuardianCore.clipboardRiskKind("اجتماع العائلة غداً الساعة الثامنة") == null);
         check("clip-null", GuardianCore.clipboardRiskKind(null) == null);
+        // Round 10: a copied link usually carries no scheme. Every one of these returned
+        // null before the fix, which made the app say "no dangerous pattern" about a
+        // phishing address it had never actually judged.
+        check("clip-noscheme-bank", "LINK".equals(GuardianCore.clipboardRiskKind("baridimob-secure-login.dz-verify.top/account")));
+        check("clip-noscheme-hyphen", "LINK".equals(GuardianCore.clipboardRiskKind("www.poste-dz-secure.xyz/verify")));
+        check("clip-noscheme-sub", "LINK".equals(GuardianCore.clipboardRiskKind("eccp.poste.eccp-login.top")));
+        check("clip-noscheme-shortener", "LINK".equals(GuardianCore.clipboardRiskKind("bit.ly/eccp-login")));
+        check("clip-noscheme-bareip", "LINK".equals(GuardianCore.clipboardRiskKind("192.168.1.9/baridimob")));
+        // ...but ordinary prose and innocent look-alikes must stay clean, or the check
+        // becomes noise the user learns to ignore.
+        check("clip-noscheme-prose", GuardianCore.clipboardRiskKind("j'ouvre poste.fr demain matin") == null);
+        check("clip-noscheme-official", GuardianCore.clipboardRiskKind("eccp.poste.dz") == null);
+        check("clip-noscheme-version", GuardianCore.clipboardRiskKind("version 1.2.3 stable, lance 22h30") == null);
+        check("clip-noscheme-shortener-alone", GuardianCore.clipboardRiskKind("bit.ly/abc123") == null);
+        check("clip-noscheme-search", GuardianCore.clipboardRiskKind("google.com/search?q=poste") == null);
         check("display-label-pkg", "Nexo TV (com.example.nexotv)".equals(GuardianCore.displayNameForAlert("Nexo TV", "com.example.nexotv")));
         check("display-label-eq-pkg", "com.example.nexotv".equals(GuardianCore.displayNameForAlert("com.example.nexotv", "com.example.nexotv")));
         check("display-label-empty", "com.example.nexotv".equals(GuardianCore.displayNameForAlert("", "com.example.nexotv")));

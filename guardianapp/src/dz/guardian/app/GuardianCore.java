@@ -998,7 +998,9 @@ public final class GuardianCore {
     // A host[:port][/path] with NO scheme, hyphens kept inside a label. Deliberately requires a
     // real TLD made of letters, so version strings ("1.2.3") and decimal numbers never match.
     private static final java.util.regex.Pattern SCHEMELESS_URL_RE = java.util.regex.Pattern.compile(
-            "(?i)(?<![a-z0-9@._/-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(?::\\d{2,5})?(?:/[^\\s<>\"'\\])}]*)?");
+            "(?i)(?<![a-z0-9@._/-])(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}"
+            + "|(?:\\d{1,3}\\.){3}\\d{1,3})"
+            + "(?::\\d{2,5})?(?:/[^\\s<>\"'\\])}]*)?");
 
     private static final java.util.regex.Pattern IBAN_RE =
             java.util.regex.Pattern.compile("(?<![A-Z0-9])[A-Z]{2}[0-9]{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?(?![A-Z0-9])");
