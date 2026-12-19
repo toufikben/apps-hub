@@ -18,8 +18,14 @@ public class NotifGuardService extends NotificationListenerService {
         if (sbn == null || sbn.getNotification() == null) return;
         String pkg = sbn.getPackageName();
         if (pkg == null || pkg.equals(getPackageName())) return;
-        String text = extract(sbn.getNotification());
-        if (text == null || text.isEmpty()) return;
+        // The title is a first-class part of what the person reads, not a decoration. Only
+        // the body used to be scanned, so a lure split across the two fields - the link or
+        // the request in the title, ordinary text below it - was never judged at all. Read
+        // them as the one message the user actually sees.
+        String titleText = titleOf(sbn.getNotification());
+        String body = extract(sbn.getNotification());
+        String text = (titleText + " " + body).trim();
+        if (text.isEmpty()) return;
         String low = text.toLowerCase(Locale.ROOT);
         boolean secretAsk = GuardianCore.isSecretAsk(low);
         // A message can carry several links: a benign one first and the bank-looking one
@@ -48,13 +54,6 @@ public class NotifGuardService extends NotificationListenerService {
         }
         Log.i("GuardianNls", pkg + " secret=" + secretAsk + " imit=" + imitation + " host=" + host);
         boolean fired = false;
-        String titleText = "";
-        try {
-            CharSequence tt = sbn.getNotification().extras == null ? null
-                    : sbn.getNotification().extras.getCharSequence(Notification.EXTRA_TITLE);
-            if (tt != null) titleText = tt.toString();
-        } catch (Exception ignored) {
-        }
         boolean trustedSender = GuardianCore.PKG_BARIDIMOB.equals(pkg) || GuardianCore.PKG_ECCP.equals(pkg)
                 || "android".equals(pkg) || pkg.startsWith("com.android.systemui");
         boolean isMsg = Notification.CATEGORY_MESSAGE.equals(sbn.getNotification().category);
@@ -81,6 +80,19 @@ public class NotifGuardService extends NotificationListenerService {
                     "وصل إشعار من تطبيق ليس البنك الرسمي (" + GuardianCore.displayName(this, pkg)
                             + ") يدّعي أمراً بنكياً عاجلاً باسم BaridiMob/بريدي موب. لا تفتح روابطه ولا تردّ عليه — افتح تطبيق BaridiMob الرسمي بنفسك من درج التطبيقات." + GuardianCore.FIND_APP_HINT,
                     10 * 60 * 1000, pkg);
+        }
+    }
+
+    // The title used to be read inline at the one place that needed it. It is now part of the
+    // scanned text as well, so it is read once, safely, and shared.
+    private String titleOf(Notification n) {
+        try {
+            Bundle ex = n.extras;
+            if (ex == null) return "";
+            CharSequence t = ex.getCharSequence(Notification.EXTRA_TITLE);
+            return t == null ? "" : t.toString();
+        } catch (Exception e) {
+            return "";
         }
     }
 

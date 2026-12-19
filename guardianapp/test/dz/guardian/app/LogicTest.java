@@ -18,6 +18,22 @@ public class LogicTest {
         check("secret-darja", GuardianCore.isSecretAsk("ab3etli rramz esseri"));
         check("secret-hyphen", GuardianCore.isSecretAsk("envoyez-le-code-otp-maintenant"));
         check("secret-benign", !GuardianCore.isSecretAsk("اجتماع العائلة غداً الساعة الثامنة"));
+        // "pin" is a whole English word, not a substring: matching it inside "opinion",
+        // "spinner" and "pins" made ordinary mail fire "someone is asking for your secret".
+        check("secret-benign-opinion", !GuardianCore.isSecretAsk("please share your opinion about the new app"));
+        check("secret-benign-opinion-poll", !GuardianCore.isSecretAsk("send me the opinion poll"));
+        check("secret-benign-spinner", !GuardianCore.isSecretAsk("share the spinner result with the team"));
+        check("secret-benign-pins", !GuardianCore.isSecretAsk("share your pins and needles story"));
+        check("secret-benign-petition", !GuardianCore.isSecretAsk("petition: say no to pin"));
+        check("secret-benign-fr-opinion", !GuardianCore.isSecretAsk("merci de partager votre opinion sur notre service"));
+        // The real request must still fire, in every form it is written.
+        check("secret-real-pin", GuardianCore.isSecretAsk("share the pin now"));
+        check("secret-real-pin-verb", GuardianCore.isSecretAsk("give me your pin"));
+        check("secret-real-otp-en", GuardianCore.isSecretAsk("send me the otp code"));
+        check("secret-real-otp-punct", GuardianCore.isSecretAsk("envoyez-moi votre code otp"));
+        check("secret-real-confirm-fr", GuardianCore.isSecretAsk("envoyez le code de confirmation"));
+        // Arabic glues the article and the conjunction onto the noun; that must keep working.
+        check("secret-ar-waw-prefixed", GuardianCore.isSecretAsk("\u0648\u0627\u0631\u0633\u0644 \u0644\u064a \u0631\u0645\u0632 \u0627\u0644\u062a\u062d\u0642\u0642"));
         check("imit-poste-fake", GuardianCore.isImitationHost("poste-dz-secure.test"));
         check("imit-baridimob", GuardianCore.isImitationHost("baridimob-update.test"));
         check("imit-shortener-not-imitation", !GuardianCore.isImitationHost("bit.ly"));

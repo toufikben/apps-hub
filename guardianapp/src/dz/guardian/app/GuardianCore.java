@@ -199,6 +199,12 @@ public final class GuardianCore {
     };
     private static final String[] SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.su"};
 
+    // A needle at least this long is specific enough to match anywhere; shorter ones are
+    // matched as whole Latin words. See hasToken(): the 3-letter "pin" fired on "opinion".
+    private static final int KEYPHRASE_MIN_LEN = 5;
+    private static final java.util.regex.Pattern ASCII_ONLY_RE =
+            java.util.regex.Pattern.compile("^[a-z0-9 .'-]+$");
+
     // Proximity rule inputs. "code" is NOT a secret noun on its own: a delivery notice
     // ("code de suivi", "code promo", a tracking number) plus "envoyez" is ordinary trade
     // language, and treating it as an OTP request fired the "a message is asking for your
@@ -216,6 +222,23 @@ public final class GuardianCore {
             "send", "share", "give me", "tell me", "provide"
     };
 
+    // Arabic glues its prepositions and articles to the front of a word (الرمز, ورمز) and its
+    // pronouns to the back, so an Arabic needle has to match as a substring. Latin script does
+    // not: there "pin" is a whole word, and matching it as a substring made "opinion",
+    // "spinner" and "pins and needles" secret nouns, so an ordinary English sentence
+    // ("please share your opinion", "send me the opinion poll") raised "a message is asking
+    // for your secret". That is a false alarm in the one alert that must never cry wolf.
+    // Short Latin tokens therefore match on word boundaries; Arabic keeps substring matching.
+    private static boolean hasToken(String text, String needle) {
+        if (needle == null || needle.isEmpty()) return false;
+        String n = stripArabicMarks(needle);
+        if (n.isEmpty()) return false;
+        if (n.length() >= KEYPHRASE_MIN_LEN) return text.contains(n);
+        if (!ASCII_ONLY_RE.matcher(n).find()) return text.contains(n);
+        return java.util.regex.Pattern.compile(
+                "(?<![a-z0-9])" + java.util.regex.Pattern.quote(n) + "(?![a-z0-9])").matcher(text).find();
+    }
+
     public static boolean isSecretAsk(String lowerText) {
         if (lowerText == null) return false;
         // Vowel marks are optional in writing and every one of these lists is literal: a
@@ -223,12 +246,12 @@ public final class GuardianCore {
         // on the mark-stripped form so spelling variation cannot hide a request for a code.
         String text = stripArabicMarks(lowerText);
         for (String w : SECRET_WORDS) {
-            if (text.contains(stripArabicMarks(w))) return true;
+            if (hasToken(text, w)) return true;
         }
         boolean noun = false, verb = false;
-        for (String n : SECRET_NOUNS) if (text.contains(stripArabicMarks(n))) { noun = true; break; }
+        for (String n : SECRET_NOUNS) if (hasToken(text, n)) { noun = true; break; }
         if (!noun) return false;
-        for (String v : SECRET_VERBS) if (text.contains(stripArabicMarks(v))) { verb = true; break; }
+        for (String v : SECRET_VERBS) if (hasToken(text, v)) { verb = true; break; }
         return verb;
     }
 
