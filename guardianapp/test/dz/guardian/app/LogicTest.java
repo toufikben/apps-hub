@@ -184,6 +184,13 @@ public class LogicTest {
         check("nfc-relay-ar", GuardianCore.looksLikeNfcRelayPrompt("ضع البطاقة الذهبية قرب الهاتف"));
         check("nfc-relay-en", GuardianCore.looksLikeNfcRelayPrompt("hold your card near your phone"));
         check("nfc-benign", !GuardianCore.looksLikeNfcRelayPrompt("بطاقتك الذهبية جاهزة في البنك"));
+        // "NFC" next to a card word is not a lure by itself: ordinary phone settings and
+        // wallet screens say exactly that. An instruction to move the card must be present.
+        check("nfc-benign-settings-fr", !GuardianCore.looksLikeNfcRelayPrompt("nfc et paiement par carte"));
+        check("nfc-benign-wallet-fr", !GuardianCore.looksLikeNfcRelayPrompt("payer par carte avec nfc"));
+        check("nfc-benign-wallet-en", !GuardianCore.looksLikeNfcRelayPrompt("nfc card not supported on this device"));
+        check("nfc-still-lure-fr", GuardianCore.looksLikeNfcRelayPrompt("approchez votre carte du t\u00e9l\u00e9phone nfc"));
+        check("nfc-still-lure-en", GuardianCore.looksLikeNfcRelayPrompt("place your nfc card near the phone"));
         check("hijack-claimant", GuardianCore.isLinkHijackClaimant("com.evil.bankclone", "dz.guardian.app"));
         check("hijack-browser-excluded", !GuardianCore.isLinkHijackClaimant("com.android.chrome", "dz.guardian.app"));
         check("hijack-bank-excluded", !GuardianCore.isLinkHijackClaimant(GuardianCore.PKG_BARIDIMOB, "dz.guardian.app"));

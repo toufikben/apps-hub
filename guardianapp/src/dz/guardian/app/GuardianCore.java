@@ -504,13 +504,24 @@ public final class GuardianCore {
         boolean cardWord = t.contains("بطاقة") || t.contains("card") || t.contains("carte")
                 || t.contains("edahabia") || t.contains("ذهبية");
         if (!cardWord) return false;
-        return t.contains("nfc")
-                || t.contains("قرب الهاتف") || t.contains("بجانب الهاتف") || t.contains("على ظهر الهاتف")
+        // The lure is an INSTRUCTION to move the card to the phone. Bare "NFC" used to count
+        // as the proximity half all by itself, so an ordinary phone-settings or wallet screen
+        // ("NFC et paiement par carte", "NFC card not supported") was reported as a card-relay
+        // attack - a false accusation of fraud aimed at the phone's own settings, which is the
+        // fastest way to teach someone to ignore the alert that matters. A verb of holding,
+        // placing or approaching must be present.
+        return t.contains("قرب الهاتف") || t.contains("بجانب الهاتف") || t.contains("على ظهر الهاتف")
                 || t.contains("ضع البطاقة") || t.contains("قرّب البطاقة") || t.contains("مرر البطاقة")
+                || t.contains("قرّبها") || t.contains("قرب بطاقتك")
                 || t.contains("near your phone") || t.contains("place your card")
                 || t.contains("hold your card") || t.contains("tap your card")
+                || t.contains("touch your card") || t.contains("on the back of your phone")
                 || (t.contains("votre carte") && (t.contains("approch") || t.contains("posez")
-                    || t.contains("près du téléphone") || t.contains("contre le téléphone")));
+                    || t.contains("près du téléphone") || t.contains("contre le téléphone")))
+                || ((t.contains("carte") || t.contains("card")) && t.contains("nfc")
+                    && (t.contains("approch") || t.contains("pos") || t.contains("tap")
+                        || t.contains("place") || t.contains("hold") || t.contains("touch")
+                        || t.contains("passer") || t.contains("lire")));
     }
 
     public static void alertScreenNfcRisk(Context ctx) {
