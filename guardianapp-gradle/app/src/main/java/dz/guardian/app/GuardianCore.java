@@ -594,6 +594,35 @@ public final class GuardianCore {
         return false;
     }
 
+    // The home screen is not a window hanging OVER the bank: pressing HOME puts it in place
+    // of the bank, and the bank is no longer on screen at all. Without this exclusion the
+    // launcher was named as "a strange window over your bank" every time someone went home
+    // while the bank was open - an accusation aimed at the phone itself, and the fastest way
+    // to teach a user to dismiss the warning that matters.
+    public static boolean isHomePackageIn(Set<String> homePkgs, String pkg) {
+        return homePkgs != null && pkg != null && homePkgs.contains(pkg);
+    }
+
+    // Installed launcher packages. Small set, resolved on demand by the window check.
+    public static Set<String> homePackages(Context ctx) {
+        Set<String> out = new HashSet<>();
+        if (ctx == null) return out;
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            List<ResolveInfo> ris = ctx.getPackageManager().queryIntentActivities(i, 0);
+            if (ris != null) {
+                for (ResolveInfo ri : ris) {
+                    if (ri != null && ri.activityInfo != null
+                            && ri.activityInfo.packageName != null) {
+                        out.add(ri.activityInfo.packageName);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
     // Port-agnostic adbd listener scan: parse /proc/net/tcp(+tcp6) LISTEN entries owned by
     // root/shell uids (adbd runs as shell/root) — any port, not just the fixed 5555 tunnel.
     // Pure parser (JVM-testable); reading may be restricted on some builds -> fail-open empty.

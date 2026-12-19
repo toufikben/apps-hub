@@ -448,6 +448,18 @@ public class LogicTest {
         check("prefix-trust-sideload", !GuardianCore.prefixTrustIsEnough("com.android.foo", false, null, clean));
         check("prefix-trust-a11y-sink", !GuardianCore.prefixTrustIsEnough("com.google.android.foo", false, "com.android.vending", a11ySink));
         check("prefix-trust-null-pkg", !GuardianCore.prefixTrustIsEnough(null, false, "com.android.vending", clean));
+        // The home screen is not a window hanging OVER the bank: pressing HOME replaces the
+        // bank instead of covering it, so naming the launcher as a strange overlay accuses
+        // the phone itself.
+        java.util.Set<String> homes = new java.util.HashSet<>();
+        homes.add("com.android.launcher3");
+        homes.add("com.realme.launcher");
+        check("home-excluded", GuardianCore.isHomePackageIn(homes, "com.android.launcher3"));
+        check("home-excluded-vendor", GuardianCore.isHomePackageIn(homes, "com.realme.launcher"));
+        check("home-other-app-not-excluded", !GuardianCore.isHomePackageIn(homes, "com.evil.overlay"));
+        check("home-null-pkg", !GuardianCore.isHomePackageIn(homes, null));
+        check("home-null-set", !GuardianCore.isHomePackageIn(null, "com.android.launcher3"));
+        check("home-empty-set", !GuardianCore.isHomePackageIn(new java.util.HashSet<String>(), "com.android.launcher3"));
         // The SMS holder and device-admin seats now need the package to be found on the
         // phone. A missing or empty id is never trusted, and no context means no proof.
         check("clean-null-ctx", !GuardianCore.playInstallsClean(null, "com.android.sms"));

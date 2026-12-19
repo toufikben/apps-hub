@@ -1,7 +1,6 @@
 package dz.guardian.app;
 
 import android.accessibilityservice.AccessibilityService;
-import android.graphics.Rect;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -273,6 +272,7 @@ public class GuardianA11yFull extends AccessibilityService {
             List<AccessibilityWindowInfo> wins = getWindows();
             if (wins == null) return;
             boolean sawAutofill = false;
+            java.util.Set<String> homePkgs = GuardianCore.homePackages(this);
             for (AccessibilityWindowInfo wi : wins) {
                 String rootPkg = null;
                 try {
@@ -288,14 +288,13 @@ public class GuardianA11yFull extends AccessibilityService {
                 // permissions prompt, the installer and the share sheet used to be reported
                 // as "a strange window is over your bank" - accusing the system itself.
                 if (GuardianCore.isSystemDialogPackage(rootPkg)) continue;
+                if (GuardianCore.isHomePackageIn(homePkgs, rootPkg)) continue;
                 if (GuardianCore.isAutofillWindowPackage(rootPkg)) { sawAutofill = true; continue; }
                 String imePkgNow = GuardianCore.currentImePackage(this);
                 if (imePkgNow != null && imePkgNow.equals(rootPkg)) continue;
                 if ((wi.getType() == AccessibilityWindowInfo.TYPE_APPLICATION
                         || wi.getType() == AccessibilityWindowInfo.TYPE_SYSTEM)
                         && wi.getLayer() > 0) {
-                    Rect r = new Rect();
-                    wi.getBoundsInScreen(r);
                     GuardianCore.alertCooldownApp(this, "overlay_" + rootPkg, "تنبيه: نافذة غريبة فوق البنك",
                             "تطبيق " + GuardianCore.displayName(this, rootPkg) + " يعرض نافذة فوق التطبيق المالي. النوافذ فوق البنوك وسيلة احتيال شائعة — لا تدخل أي بيانات، أغلق البنك وراجع إعدادات «الظهور فوق التطبيقات» لذلك التطبيق." + GuardianCore.FIND_APP_HINT,
                             10 * 60 * 1000, rootPkg);
