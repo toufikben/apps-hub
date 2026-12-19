@@ -255,4 +255,14 @@ public class SeniorWizardActivity extends Activity {
         super.onResume();
         if (root != null) showStep();
     }
+
+    // A runtime-permission dialog never pauses this activity, so onResume cannot refresh the
+    // pill after the user grants or refuses. Without this the wizard kept showing "not
+    // activated yet" for a permission that had just been granted - in a security app that
+    // reads as "the step failed", and the user taps again or gives up.
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (root != null) showStep();
+    }
 }

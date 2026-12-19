@@ -336,3 +336,35 @@ Scope: cross-file consistency. Every user-visible claim traced back to the code 
 - No U+FFFD in any of the sixteen Java sources; the French accents are the correct characters.
 
 Tests: RESULT pass=337 fail=0; page gates unchanged.
+### Round 8 continued
+
+2. **The SIM-swap detection compared a subscription id to a SIM-state constant.**
+   ActiveDataSubscriptionIdListener delivers a *subscription id*; onSimChanged compared it to
+   TelephonyManager.SIM_STATE_UNKNOWN and stored it in a field named lastSimState. A genuine
+   subscription id of 0 was silently discarded, and every other id change raised the SIM-swap
+   alert while the bank was open - including a harmless switch of the preferred data SIM.
+   Fixed: two pure rules, isSubscriptionChange (needs two known ids) and isSubscriptionLost
+   (id present then gone), with nine assertions; the field and parameter are named for the
+   domain they actually carry.
+
+3. **The default-SMS baseline was captured too late to be a baseline.** GuardianA11yFull
+   recorded the first SMS holder it saw *while the bank was open*, so any app that had taken
+   the default-SMS seat before the first bank session became the baseline and was never
+   reported. Fixed: baselineSmsHolder() pins it from app open, boot and service connection,
+   whichever comes first, and only when nothing is recorded yet.
+
+### Checked and rejected (Round 8, continued)
+
+- NotifGuardService: a notification with no text, no URLs and no secret ask exits without a
+  notify(); every alert path goes through a cooldown keyed on the host or package; the fake-bank
+  path is suppressed when a link path already fired. No finding.
+- GuardianA11yFull.onAccessibilityEvent: the overlay re-check on TYPE_WINDOWS_CHANGED returns
+  before the link scan, so a post-bank overlay cannot be double-reported by both paths.
+- scanTextForLink / scanScreenLinks: both run only in the off-bank branch, and the screen scan
+  excludes the bank, our own package and system dialogs before enumerating. Confirmed against
+  the actual branch order, not the comments.
+- MainActivity page switching: lazily built pages are cached with their built flag set before
+  the move, so a second visit cannot double-build; the trial dialog gates on mainBox, which
+  showPage never hides, so it cannot fire over the onboarding screen.
+
+Tests: RESULT pass=346 fail=0. Full 16-file javac compiles clean.
