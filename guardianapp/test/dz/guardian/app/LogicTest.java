@@ -192,6 +192,30 @@ public class LogicTest {
         check("link-poste-tyc", GuardianCore.isSuspiciousLinkText("https://www.poste.tyc.xyz"));
         check("link-shortener-alone-zero", GuardianCore.linkRiskScore("https://bit.ly/abc123") == 0);
         check("link-shortener-bank", GuardianCore.isSuspiciousLinkText("https://bit.ly/eccp-login"));
+        // Round 10: a bank WORD in a domain is not an accusation. These are real, ordinary
+        // sites that a newspaper/telecom reader can legitimately open; flagging them was the
+        // same false alarm that trained the user to ignore the genuine one.
+        check("fp-lemonde-poste", GuardianCore.linkRiskScore("https://www.lemonde-poste.fr/article") == 0);
+        check("fp-ma-poste-info", GuardianCore.linkRiskScore("https://blog.ma-poste-info.com") == 0);
+        check("fp-eccp-review", GuardianCore.linkRiskScore("https://www.eccp-banking-review.com/news") == 0);
+        check("fp-poste-maroc", GuardianCore.linkRiskScore("https://www.poste-maroc.ma") == 0);
+        check("fp-algerie-poste-actu", GuardianCore.linkRiskScore("https://news.algerie-poste-actu.com") == 0);
+        check("fp-laposte-fr", GuardianCore.linkRiskScore("https://www.laposte.fr/suivi") == 0);
+        check("fp-bankword-in-path", GuardianCore.linkRiskScore("https://stackoverflow.com/questions/1-poste-2") == 0);
+        check("fp-baridi-community", GuardianCore.linkRiskScore("https://forum.baridi-community.dz") == 0);
+        // ...while every lure shape is still caught.
+        check("lure-poste-secure", GuardianCore.isSuspiciousLinkText("https://www.secure-poste.xyz"));
+        check("lure-baridimob-login", GuardianCore.isSuspiciousLinkText("https://www.baridimob-login.dz"));
+        check("lure-poste-verif", GuardianCore.isSuspiciousLinkText("https://algerie-poste-verif.top"));
+        check("lure-eccp-secure", GuardianCore.isSuspiciousLinkText("https://eccp-secure.top"));
+        check("lure-m-poste-secure", GuardianCore.isSuspiciousLinkText("https://m-poste-secure.xyz"));
+        // A hyphenated host must be extracted WHOLE, not split into invented domains.
+        check("extract-keeps-hyphen-domain",
+                GuardianCore.extractUrls("https://baridimob-secure-login.dz-verify.top/account")
+                        .contains("https://baridimob-secure-login.dz-verify.top/account"));
+        check("extract-no-fragment", GuardianCore.extractUrls("www.poste-dz-secure.xyz/verify")
+                .stream().noneMatch(u -> u.equals("www.poste")));
+
         check("link-redirect-to-fake", GuardianCore.isSuspiciousLinkText("https://www.google.com/url?q=https://poste-dz-secure.test/login"));
         check("link-redirect-to-official-zero", GuardianCore.linkRiskScore("https://www.google.com/url?q=https://www.poste.dz/") == 0);
         check("extract-fake-in-arabic", GuardianCore.extractUrls("اضغط هنا https://poste-dz-secure.test/login الآن").stream().anyMatch(GuardianCore::isSuspiciousLinkText));

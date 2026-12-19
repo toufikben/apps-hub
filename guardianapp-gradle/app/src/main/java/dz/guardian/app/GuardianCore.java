@@ -197,7 +197,11 @@ public final class GuardianCore {
             "communiquez le code", "le pin de votre carte",
             "الكود اللي وصلك", "ابعتلي الرقم السري", "ابعث رمز التحقق", "lcode li wslek", "ab3etli rramz"
     };
-    private static final String[] SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.su"};
+    private static final String[] SHORTENERS = {
+            "bit.ly", "tinyurl.com", "t.co", "goo.su", "qrco.de", "rebrand.ly",
+            "cutt.ly", "shorturl.at", "is.gd", "v.gd", "ow.ly", "buff.ly",
+            "rb.gy", "t.ly", "tiny.cc", "short.io", "bl.ink", "lnkd.in", "s.id"
+    };
 
     // A needle at least this long is specific enough to match anywhere; shorter ones are
     // matched as whole Latin words. See hasToken(): the 3-letter "pin" fired on "opinion".
@@ -327,6 +331,51 @@ public final class GuardianCore {
     private static final String[] SUS_TLDS = {".xyz", ".top", ".tk", ".click", ".buzz", ".site", ".online", ".live", ".fun", ".shop", ".store"};
     private static final String[] PATH_RISK = {"login", "verify", "secure", "update", "confirm", "signin", "sign-in", "wallet", "account", "blocked", "suspend"};
 
+    // Words an imitator bolts onto the brand to make a bank-lookalike label look like a
+    // bank page ("poste-secure", "eccp-login", "baridimob-verify"). Sharing a label with one
+    // of these is what separates "poste-dz-secure.xyz" from an ordinary "lemonde-poste.fr".
+    private static final String[] LURE_WORDS = {
+            "login", "signin", "verify", "verif", "verification", "secure", "security", "update",
+            "confirm", "account", "compte", "wallet", "payment", "paiement", "support",
+            "blocked", "suspend", "suspendu", "auth", "otp", "code", "mobile", "app",
+            "service", "client", "espace", "portail", "portal", "official", "officiel",
+            "refund", "remboursement", "unlock", "recover", "access", "connect",
+            "connexion", "identif", "valide", "valid", "activation", "activer"
+    };
+
+    // A bank word in the host only accuses when the host also carries a shape that imitates
+    // the bank. Without this, every page that merely mentions the word poste in its domain
+    // (a newspaper, a travel blog, the Moroccan post office) raised a bank-phishing alert.
+    static boolean hostLureShape(String hostRaw) {
+        if (hostRaw == null || hostRaw.isEmpty()) return false;
+        String h = hostRaw.toLowerCase(java.util.Locale.ROOT);
+        if (h.startsWith("www.")) h = h.substring(4);
+        // Punycode hides what the domain really says, so it always counts as a lure shape.
+        if (h.contains("xn--")) return true;
+        // A brand word living in a label together with a hooking word: poste-secure, eccp-login.
+        String[] labels = h.split("\\.");
+        for (String label : labels) {
+            if (!hasBankToken(label)) continue;
+            for (String w : LURE_WORDS) {
+                if (label.contains(w)) return true;
+            }
+        }
+        // A bare brand label directly under a non-official domain: "poste.xyz", "eccp.com".
+        // The brand is standing alone pretending to BE the operator.
+        for (String tok : new String[]{"poste", "eccp", "baridimob", "algerieposte", "edahabia"}) {
+            if (h.equals(tok + ".dz")) return false;
+            if (h.startsWith(tok + ".")) return true;
+        }
+        // A brand word stacked under a subdomain of a domain that is not the operator's, the
+        // classic "poste.dz.evil.example" that reassures a reader who stops at the first label.
+        for (String off : OFFICIAL_DOMAINS) {
+            String dotted = "." + off;
+            int at = h.indexOf(dotted);
+            if (at >= 0 && at + dotted.length() < h.length()) return true;
+        }
+        return false;
+    }
+
     // Host without scheme/userinfo/port/path, lowercased, leading www. stripped. Pure.
     public static String hostOf(String urlLower) {
         String u = urlLower == null ? "" : urlLower.toLowerCase(java.util.Locale.ROOT);
@@ -443,10 +492,24 @@ public final class GuardianCore {
         boolean squat = isTyposquatOfBankToken(host);
         if (!(hostBank || pathBank || squat)) return 0;
 
+        // A bank word in the host is NOT an accusation by itself. "lemonde-poste.fr",
+        // "ma-poste-info.com" and "poste-maroc.ma" carry the word poste and are ordinary
+        // sites; flagging them taught the user to ignore the alert. The host must also
+        // LOOK like it is trying to pass for the bank: the brand word sharing a label with
+        // a hooking word (login, verify, secure...), a bare brand label under a domain that
+        // is not the official one, a suspicious TLD, or a near-miss spelling.
+        boolean lure = hostLureShape(host);
+
         int score = 0;
-        if (hostBank) score += 2;
-        if (pathBank) score += 2;
+        if (hostBank && lure) score += 2;
         if (squat) score += 2;
+        // A bank word in the PATH only accuses when the host hides it: a shortener or a
+        // bare IP. bit.ly/eccp-login is a lure; stackoverflow.com/questions/1-poste-2 is not.
+        if (pathBank && isAnonymizedHost(host)) score += 2;
+        // Nothing in the base shape imitates the bank, so no additive signal may accuse it.
+        // "blog.ma-poste-info.com" has two hyphens and a subdomain (2 points by addition)
+        // yet is an ordinary site; scoring it was the same false alarm in another disguise.
+        if (score == 0) return 0;
         if (isShortenerOrIpOrPuny(host)) score += 2;
         for (String tld : SUS_TLDS) {
             if (host.endsWith(tld)) { score += 1; break; }
@@ -472,7 +535,7 @@ public final class GuardianCore {
     }
 
     private static final java.util.regex.Pattern SCREEN_URL_RE = java.util.regex.Pattern.compile(
-            "(?i)\\b(?:https?://)?[a-z0-9][a-z0-9\\-]*\\.[a-z]{2,}(?:\\.[a-z]{2,})*(?:/[^\\s<>\"'\\])}]+)?");
+            "(?i)\\b(?:https?://)?(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}(?:/[^\\s<>\"'\\])}]+)?");
 
     // Extract URL/domain-like tokens from arbitrary on-screen text (browser page, chat
     // bubble, address bar). Pure string logic (JVM-testable); scoring stays in linkRiskScore.
