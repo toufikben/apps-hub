@@ -1469,31 +1469,31 @@ public final class GuardianCore {
                 if (legacyBaseline) continue;
                 String pkg = id.substring(2);
                 if (id.startsWith("R:")) {
-                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق تحكم عن بُعد مثبت",
+                    alertCooldownApp(ctx, riskCooldownKey(id), "تنبيه: تطبيق تحكم عن بُعد مثبت",
                             "وُجد تطبيق تحكم/مشاركة شاشة مثبتاً: " + displayName(ctx, pkg) + ". إن لم تثبّته بنفسك لغرضك الخاص فراجعه واحذفه، ولا تفتح البنك أثناء جلسات فيه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("B:")) {
-                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق يطلب إعادة تشغيل الهاتف",
+                    alertCooldownApp(ctx, riskCooldownKey(id), "تنبيه: تطبيق يطلب إعادة تشغيل الهاتف",
                             "وُجد تطبيق يطلب إذن إعادة تشغيل الهاتف (REBOOT): " + displayName(ctx, pkg) + ". تطبيق عادي لا يستطيع استعمال هذا الإذن وحده (محمي للنظام)، فوجوده علامة مشبوهة جداً — احذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("C:")) {
-                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق قادر على رؤية شاشتك والتحكم بها",
+                    alertCooldownApp(ctx, riskCooldownKey(id), "تنبيه: تطبيق قادر على رؤية شاشتك والتحكم بها",
                             "وُجد تطبيق مثبت حديثاً يملك قدرة رؤية الشاشة والتحكم بها (خدمة وصول + ظهور فوق التطبيقات/بدء تلقائي): " + displayName(ctx, pkg) + ". هكذا تعمل تطبيقات مشاركة الشاشة والتحكم عن بعد مهما اختلف اسمها. إن لم تثبّته بنفسك لغرض تعرفه فراجعه واحذفه، ولا تفتح البنك أثناء استخدامه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("L:")) {
-                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: تطبيق يقلّد اسم البنك",
+                    alertCooldownApp(ctx, riskCooldownKey(id), "تنبيه خطير: تطبيق يقلّد اسم البنك",
                             "وُجد تطبيق مثبت يحمل اسم بنك (BaridiMob / بريدي موب / البطاقة الذهبية) لكن حزمته ليست حزمة التطبيق الرسمي: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("I:")) {
-                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه خطير: أيقونة تطابق أيقونة البنك الرسمي",
+                    alertCooldownApp(ctx, riskCooldownKey(id), "تنبيه خطير: أيقونة تطابق أيقونة البنك الرسمي",
                             "وُجد تطبيق مثبت حديثاً أيقونته مطابقة تقريباً لأيقونة البنك الرسمي لكنه ليس هو: " + displayName(ctx, pkg) + ". التطبيق الرسمي الوحيد يُثبَّت من Play Store فقط. لا تدخل فيه أبداً واحذفه فوراً." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else if (id.startsWith("D:")) {
-                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
+                    alertCooldownApp(ctx, riskCooldownKey(id), "تنبيه: تطبيق بصلاحيات خطرة مجتمعة",
                             "وُجد تطبيق مثبت حديثاً يجمع صلاحيات خطرة (رسائل SMS + ظهور فوق التطبيقات): " + displayName(ctx, pkg) + ". هذا التركيب نموذجي لتطبيقات التجسس والتحكم عن بعد مهما كان اسمها. راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 } else {
-                    alertCooldownApp(ctx, "risknew_" + pkg, "تنبيه: تطبيق بث جانبي مشتبه",
+                    alertCooldownApp(ctx, riskCooldownKey(id), "تنبيه: تطبيق بث جانبي مشتبه",
                             "وُجد تطبيق بث مثبت: " + displayName(ctx, pkg) + "، من خارج Play. تطبيقات بث جانبية قد تخفي تحكماً عن بُعد لسرقة بريدي موب — راجعه واحذفه إن لم تعرفه." + FIND_APP_HINT,
                             10 * 60 * 1000, pkg);
                 }
@@ -3032,6 +3032,18 @@ public final class GuardianCore {
             if (cls.equals(simpleClassName) || cls.endsWith("." + simpleClassName)) return true;
         }
         return false;
+    }
+
+    // Pure: the cooldown key for a newly-appeared install risk, keyed by the risk KIND as
+    // well as the package. All six kinds used to share "risknew_" + pkg, so a weaker verdict
+    // announced first (for example "capable of seeing your screen") silenced the stronger one
+    // for the same package ("imitates the bank's name", "copies the bank's icon") for the
+    // whole cooldown window - one announcement per package, whichever it happened to be.
+    public static String riskCooldownKey(String id) {
+        String s = id == null ? "" : id;
+        int c = s.indexOf(':');
+        if (c < 0) return "risknew__" + s;
+        return "risknew_" + s.substring(0, c) + "_" + s.substring(c + 1);
     }
 
     public static List<String> healthLines(Context ctx) {

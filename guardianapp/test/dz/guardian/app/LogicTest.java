@@ -482,6 +482,16 @@ public class LogicTest {
         check("svc-entry-empty-null", !GuardianCore.serviceEntryListed(null, "dz.guardian.app", "GuardianA11yEvents"));
         check("svc-entry-no-slash", !GuardianCore.serviceEntryListed(
                 "dz.guardian.app.GuardianA11yEvents", "dz.guardian.app", "GuardianA11yEvents"));
+        // Install-risk cooldown keys are per KIND as well as per package: a weaker verdict
+        // must never silence a stronger one for the same package.
+        check("riskkey-kind-included", GuardianCore.riskCooldownKey("R:com.evil.app")
+                .equals("risknew_R_com.evil.app"));
+        check("riskkey-differs-by-kind", !GuardianCore.riskCooldownKey("C:com.evil.app")
+                .equals(GuardianCore.riskCooldownKey("L:com.evil.app")));
+        check("riskkey-crash-capture", GuardianCore.riskCooldownKey("L:com.evil.app")
+                .equals("risknew_L_com.evil.app"));
+        check("riskkey-no-colon", GuardianCore.riskCooldownKey("lonely").equals("risknew__lonely"));
+        check("riskkey-null", GuardianCore.riskCooldownKey(null).equals("risknew__"));
         // A disclosure screen that is already up must not be stacked on: the second
         // request only takes over the continuation.
         check("disclosure-single-first", GuardianCore.shouldStartDisclosureScreen(false));
