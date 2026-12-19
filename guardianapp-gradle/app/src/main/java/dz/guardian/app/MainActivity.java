@@ -1126,8 +1126,9 @@ public class MainActivity extends Activity {
         handler.removeCallbacks(tick1s);
         handler.postDelayed(tick1s, 1000);
         if (!trialPromptShown && mainBox != null && mainBox.getVisibility() == View.VISIBLE
-                && GuardianCore.isTrialExpired(this) && !GuardianCore.isStorePremium(this)) {
+                && GuardianCore.shouldPromptTrialExpired(this) && !GuardianCore.isStorePremium(this)) {
             trialPromptShown = true;
+            GuardianCore.markTrialPromptShown(this);
             new android.app.AlertDialog.Builder(this)
                     .setTitle(pick("انتهت التجربة المجانية", "Essai gratuit terminé"))
                     .setMessage(pick("لاستعادة تنبيهات الحماية كاملة اشترك في GuardPay DZ. بدون اشتراك تبقى التنبيهات متوقفة، ويمكنك متابعة النصائح والإعدادات هنا.",

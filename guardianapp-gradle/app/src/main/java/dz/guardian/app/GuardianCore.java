@@ -774,6 +774,32 @@ public final class GuardianCore {
         return Math.max(0, left / (24 * 60 * 60 * 1000));
     }
 
+    // The expired-trial dialog used to be gated by an Activity field alone, so every
+    // recreate() (settings toggles do this) and every orientation change brought it back,
+    // and a user who chose "later" was asked again seconds later. The dismissal is
+    // persisted instead, and the prompt returns only after a few days — often enough to
+    // be honest about the suspended alerts, rare enough not to nag.
+    public static final long TRIAL_PROMPT_AGAIN_MS = 3L * 24 * 60 * 60 * 1000;
+
+    public static boolean shouldPromptTrialExpired(long trialFirstSeenMs, long lastPromptMs, long nowMs) {
+        if (!trialExpired(trialFirstSeenMs, nowMs)) return false;
+        if (lastPromptMs <= 0) return true;
+        return nowMs - lastPromptMs >= TRIAL_PROMPT_AGAIN_MS;
+    }
+
+    public static boolean shouldPromptTrialExpired(Context c) {
+        return shouldPromptTrialExpired(trialFirstSeen(c), trialPromptDismissedAt(c),
+                System.currentTimeMillis());
+    }
+
+    public static long trialPromptDismissedAt(Context c) {
+        return prefs(c).getLong("trial_prompt_at", 0);
+    }
+
+    public static void markTrialPromptShown(Context c) {
+        prefs(c).edit().putLong("trial_prompt_at", System.currentTimeMillis()).apply();
+    }
+
     public static boolean isAutofillWindowPackage(String pkg) {
         return "android".equals(pkg) || "com.google.android.gms".equals(pkg);
     }

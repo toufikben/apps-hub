@@ -449,6 +449,17 @@ public class LogicTest {
         check("sms-holder-null-pkg", !GuardianCore.isKnownSmsHolder(null, null));
         check("admin-null-ctx", !GuardianCore.isKnownAdminPackage(null, "com.android.sms"));
         check("admin-null-pkg", !GuardianCore.isKnownAdminPackage(null, null));
+        // The expired-trial prompt must survive an Activity recreate: dismissing it is
+        // persisted, and it only comes back after TRIAL_PROMPT_AGAIN_MS. Never before the
+        // trial actually ends, and always at least once when it ends.
+        long seen = 1_000_000_000_000L;
+        long day = 24L * 60 * 60 * 1000;
+        check("trial-prompt-first-time", GuardianCore.shouldPromptTrialExpired(seen, 0, seen + 11 * day));
+        check("trial-prompt-not-yet", !GuardianCore.shouldPromptTrialExpired(seen, 0, seen + 9 * day));
+        check("trial-prompt-dismissed-today", !GuardianCore.shouldPromptTrialExpired(seen, seen + 11 * day, seen + 11 * day + 60_000));
+        check("trial-prompt-returns-later", GuardianCore.shouldPromptTrialExpired(seen, seen + 11 * day, seen + 15 * day));
+        check("trial-prompt-never-seen-start", !GuardianCore.shouldPromptTrialExpired(0, 0, seen));
+        check("trial-prompt-interval", GuardianCore.TRIAL_PROMPT_AGAIN_MS == 3 * day);
         System.out.println("RESULT pass=" + pass + " fail=" + fail);
         if (fail > 0) System.exit(1);
     }
