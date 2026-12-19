@@ -35,7 +35,12 @@ public final class BillingRefresh {
         client.startConnection(new BillingClientStateListener() {
             @Override
             public void onBillingServiceDisconnected() {
-                // Nothing to do: keep the last known state.
+                // Nothing to do about the state: keep the last known value. But the client
+                // must still be released. This builder has no auto-reconnection, so after a
+                // disconnect the setup callback never fires and the early-return path that
+                // normally ends the connection is unreachable: the binding stayed open for
+                // the life of the process, and every later app open added another one.
+                try { client.endConnection(); } catch (Exception ignored) { }
             }
 
             @Override
