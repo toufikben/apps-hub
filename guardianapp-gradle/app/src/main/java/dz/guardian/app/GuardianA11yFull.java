@@ -364,10 +364,15 @@ public class GuardianA11yFull extends AccessibilityService {
         }
     }
 
-    static void onSimChanged(int state) {
+    // The callback is ActiveDataSubscriptionIdListener, so the value is a SUBSCRIPTION ID, not a
+    // SIM state. This used to compare it against TelephonyManager.SIM_STATE_UNKNOWN and store it
+    // in a field named lastSimState: a genuine subscription id of 0 was silently ignored, and any
+    // other id change - including a harmless data-SIM preference switch - raised the SIM-swap
+    // alert. Name the domain correctly and treat only real transitions as a change.
+    static void onSimChanged(int subId) {
         int prev = lastSimState;
-        lastSimState = state;
-        if (prev != -1 && prev != state && state != TelephonyManager.SIM_STATE_UNKNOWN
+        lastSimState = subId;
+        if ((GuardianCore.isSubscriptionChange(prev, subId) || GuardianCore.isSubscriptionLost(prev, subId))
                 && lastBankPkg != null && System.currentTimeMillis() - lastBankSeenMs < 5 * 60 * 1000) {
             if (appCtx != null) GuardianCore.alertCooldown(appCtx, "simchange", "تنبيه: تغيّرت حالة الشريحة",
                     "تغيّرت حالة شريحة الهاتف أثناء فتح التطبيق المالي. إن لم تبدّل أنت الشريحة مؤخراً، تحقق فوراً من مشغّلك وحسابك — تبديل الشريحة الاحتيالي يستولي على رسائل التحقق.",

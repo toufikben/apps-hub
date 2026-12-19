@@ -1177,6 +1177,19 @@ public final class GuardianCore {
     // seat BEFORE the first bank session simply became the baseline and was never reported. Pin
     // it as early as we can (app open, before the service ever needs it) so the baseline reflects
     // the phone as the user normally has it.
+    // A subscription-id change is the only thing that can mean "the SIM moved". Both sides must be
+    // known: an unknown previous id (-1, listener just registered) is a baseline, not an event, and
+    // a first-ever reading is not a swap either. Pure so the rule is testable without Telephony.
+    public static boolean isSubscriptionChange(int prevSubId, int nowSubId) {
+        if (prevSubId < 0 || nowSubId < 0) return false;
+        return prevSubId != nowSubId;
+    }
+
+    // The previous id was present and now there is none: the subscription went away (SIM removed
+    // or the data subscription was cleared). That is a reportable transition too.
+    public static boolean isSubscriptionLost(int prevSubId, int nowSubId) {
+        return prevSubId >= 0 && nowSubId < 0;
+    }
     public static void baselineSmsHolder(Context c) {
         if (c == null) return;
         try {

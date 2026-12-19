@@ -363,6 +363,15 @@ public class LogicTest {
         check("rat-recent-distinct-from-ctl", !ratRecent.equals(ratCtl));
         check("rat-recent-names-app", ratRecent.contains("AppX"));
         check("rat-recent-unmodified", ratRecent.equals(GuardianCore.ratReasonWording("recentinstall", "AppX")));
+        check("sub-change-basic", GuardianCore.isSubscriptionChange(1, 2));
+        check("sub-change-same", !GuardianCore.isSubscriptionChange(3, 3));
+        check("sub-change-first-read", !GuardianCore.isSubscriptionChange(-1, 1));
+        check("sub-change-zero-id-is-real", GuardianCore.isSubscriptionChange(0, 1));
+        check("sub-change-no-id-now", !GuardianCore.isSubscriptionChange(1, -1));
+        check("sub-lost", GuardianCore.isSubscriptionLost(1, -1));
+        check("sub-lost-from-nothing", !GuardianCore.isSubscriptionLost(-1, -1));
+        check("sub-lost-when-still-there", !GuardianCore.isSubscriptionLost(1, 2));
+        check("sub-zero-then-lost", GuardianCore.isSubscriptionLost(0, -1));
         // DisclosureActivity indexes tx[0..13] directly, so a short array would crash the very
         // screen Play requires (and only for one language/capability combination, which no
         // emulator run with a single locale would ever catch).
