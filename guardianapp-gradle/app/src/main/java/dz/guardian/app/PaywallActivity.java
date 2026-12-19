@@ -435,7 +435,14 @@ public class PaywallActivity extends Activity {
             setStatus(pick("الشراء قيد الانتظار — سيُفعَّل عند إتمامه.", "Achat en attente — activation à la confirmation."));
             return;
         }
-        if (p.getPurchaseState() != Purchase.PurchaseState.PURCHASED) return;
+        if (p.getPurchaseState() != Purchase.PurchaseState.PURCHASED) {
+            // PENDING is handled above; UNSPECIFIED_STATE used to fall through this guard and
+            // return with no message at all, so a purchase that Play could not classify left
+            // the user staring at an unchanged screen believing the tap did nothing.
+            setStatus(pick("لم يُؤكَّد الشراء بعد من المتجر — إن خُصم مبلغ فسيظهر الاشتراك هنا بعد قليل، وإلا أعد المحاولة.",
+                    "Achat pas encore confirmé par la boutique — si un montant a été débité, l'abonnement apparaîtra ici sous peu ; sinon réessayez."));
+            return;
+        }
         if (!GuardianCore.verifyPurchaseSignature(p.getOriginalJson(), p.getSignature())) {
             setStatus(pick("تعذر التحقق من الشراء — لم يُفعَّل شيء.", "Achat non vérifié — rien n'a été activé."));
             return;
