@@ -218,13 +218,17 @@ public final class GuardianCore {
 
     public static boolean isSecretAsk(String lowerText) {
         if (lowerText == null) return false;
+        // Vowel marks are optional in writing and every one of these lists is literal: a
+        // request typed with harakat ("أرسِل لي رمز التحقق") matched nothing at all. Compare
+        // on the mark-stripped form so spelling variation cannot hide a request for a code.
+        String text = stripArabicMarks(lowerText);
         for (String w : SECRET_WORDS) {
-            if (lowerText.contains(w.toLowerCase(java.util.Locale.ROOT))) return true;
+            if (text.contains(stripArabicMarks(w))) return true;
         }
         boolean noun = false, verb = false;
-        for (String n : SECRET_NOUNS) if (lowerText.contains(n)) { noun = true; break; }
+        for (String n : SECRET_NOUNS) if (text.contains(stripArabicMarks(n))) { noun = true; break; }
         if (!noun) return false;
-        for (String v : SECRET_VERBS) if (lowerText.contains(v)) { verb = true; break; }
+        for (String v : SECRET_VERBS) if (text.contains(stripArabicMarks(v))) { verb = true; break; }
         return verb;
     }
 
@@ -495,13 +499,38 @@ public final class GuardianCore {
                 2 * 60 * 1000L);
     }
 
+    // Arabic is written with optional vowel marks (fatha, shadda, sukun...) that ordinary
+    // text mixes freely: "قرّب" and "قرب", "بطاقتك" and "بطاقة" are the SAME words. Matching
+    // the literal phrases below missed the natural spelling - "قرّب بطاقتك من الهاتف", the
+    // exact wording a card-relay lure uses - because the shadda sat between the qaf and the
+    // ra, and "بطاقتك" carries the possessive kaf instead of the ta-marbuta. A lure written
+    // correctly therefore read as clean. Normalise before matching: drop the marks, unify the
+    // alef/ya forms. Pure, so it stays JVM-testable.
+    public static String stripArabicMarks(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '\u064B' && c <= '\u065F') continue;   // harakat (fathatan..hamza below)
+            if (c == '\u0670' || c == '\u0640') continue;    // superscript alef, tatweel
+            if (c >= '\u06D6' && c <= '\u06ED') continue;    // Quranic annotation marks
+            if (c == '\u0623' || c == '\u0625' || c == '\u0622') c = '\u0627'; // alef forms
+            if (c == '\u0649') c = '\u064A';                 // alef maqsura -> ya
+            b.append(c);
+        }
+        return b.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
     // NFC-relay lures (NGate/SuperCard class): the victim is told to hold their bank card
     // near the phone so the malware harvests the tap and relays it to a criminal terminal.
     // Pure text rule, scanned on on-screen text in non-bank apps. FR/AR/EN variants.
     public static boolean looksLikeNfcRelayPrompt(String lower) {
         if (lower == null || lower.isEmpty()) return false;
-        String t = lower.toLowerCase(java.util.Locale.ROOT);
-        boolean cardWord = t.contains("بطاقة") || t.contains("card") || t.contains("carte")
+        String t = stripArabicMarks(lower);
+        // The card is recognised by its stem so every inflection counts: بطاقة، بطاقتك،
+        // بطاقاتك، بالبطاقة. Below it is still paired with a phone word AND a hold/place verb,
+        // so naming a card near a phone is never enough on its own.
+        boolean cardWord = t.contains("بطاق") || t.contains("card") || t.contains("carte")
                 || t.contains("edahabia") || t.contains("ذهبية");
         if (!cardWord) return false;
         // The lure is an INSTRUCTION to move the card to the phone. Bare "NFC" used to count
@@ -510,8 +539,19 @@ public final class GuardianCore {
         // attack - a false accusation of fraud aimed at the phone's own settings, which is the
         // fastest way to teach someone to ignore the alert that matters. A verb of holding,
         // placing or approaching must be present.
-        return t.contains("قرب الهاتف") || t.contains("بجانب الهاتف") || t.contains("على ظهر الهاتف")
-                || t.contains("ضع البطاقة") || t.contains("قرّب البطاقة") || t.contains("مرر البطاقة")
+        //
+        // Arabic puts those three ideas in any order and inflects every one of them: "قرّب
+        // بطاقتك من الهاتف", "ضع البطاقة على ظهر الهاتف", "مرر بطاقتك بجانب الجوال". A list of
+        // fixed phrases only caught the word order it was written in, so the two most natural
+        // lures read as clean. The three ideas are therefore matched separately - card, phone,
+        // and a hold/place verb - and one sentence carrying all three is a lure whatever the
+        // order. Card alone, or card + phone with no verb, stays clean.
+        boolean arHoldCard = cardWord && (t.contains("هاتف") || t.contains("جوال"))
+                && (t.contains("قرب") || t.contains("ضع") || t.contains("مرر")
+                    || t.contains("حط") || t.contains("الصق"));
+        return arHoldCard
+                || t.contains("قرب الهاتف") || t.contains("بجانب الهاتف") || t.contains("على ظهر الهاتف")
+                || t.contains("ضع البطاق") || t.contains("قرّب البطاق") || t.contains("مرر البطاق")
                 || t.contains("قرّبها") || t.contains("قرب بطاقتك")
                 || t.contains("near your phone") || t.contains("place your card")
                 || t.contains("hold your card") || t.contains("tap your card")
@@ -2085,10 +2125,16 @@ public final class GuardianCore {
 
     public static boolean isBankLabelMimic(String labelLower, String pkg) {
         if (pkg == null || labelLower == null || isBank(pkg)) return false;
-        String l = normalizeConfusables(labelLower.toLowerCase(java.util.Locale.ROOT));
+        String l = normalizeConfusables(stripArabicMarks(labelLower));
         if (BANK_LABEL_TOKEN_RE.matcher(l).find()) return true;
         if (l.contains("بريدي موب") || l.contains("البطاقة الذهبية")
                 || l.contains("بريد الجزائر")) return true;
+        // The Arabic bank name is also written as one word, and with the article attached:
+        // بريديموب / البطاقةالذهبية. Matching only the spaced form let an app literally named
+        // the bank in one Arabic word install silently as a known app.
+        String arSquashed = l.replaceAll("[^\\u0600-\\u06FF]+", "");
+        if (arSquashed.contains("بريديموب") || arSquashed.contains("البطاقةالذهبية")
+                || arSquashed.contains("بريدالجزائر")) return true;
         // Fuzzy: spacing tricks ("Baridi Mob") and one-letter variants ("Baridim0b" normalized above).
         String slug = l.replaceAll("[^a-z0-9\u0600-\u06FF]+", " ");
         String joined = slug.replace(" ", "");
@@ -2226,8 +2272,10 @@ public final class GuardianCore {
 
     public static boolean titleNamesBank(String titleLower) {
         if (titleLower == null) return false;
-        if (BANK_BRAND_TITLE_RE.matcher(titleLower).find()) return true;
-        return titleLower.contains("بريدي موب") || titleLower.contains("البطاقة الذهبية");
+        String t = stripArabicMarks(titleLower);
+        if (BANK_BRAND_TITLE_RE.matcher(t).find()) return true;
+        String arSquashed = t.replaceAll("[^\\u0600-\\u06FF]+", "");
+        return arSquashed.contains("بريديموب") || arSquashed.contains("البطاقةالذهبية");
     }
 
     public static boolean isFakeBankNotification(boolean trustedSender, boolean isMessageCategory,

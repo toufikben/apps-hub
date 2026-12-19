@@ -191,6 +191,24 @@ public class LogicTest {
         check("nfc-benign-wallet-en", !GuardianCore.looksLikeNfcRelayPrompt("nfc card not supported on this device"));
         check("nfc-still-lure-fr", GuardianCore.looksLikeNfcRelayPrompt("approchez votre carte du t\u00e9l\u00e9phone nfc"));
         check("nfc-still-lure-en", GuardianCore.looksLikeNfcRelayPrompt("place your nfc card near the phone"));
+        // Arabic is written with optional vowel marks and inflects every word. These are the
+        // literal lures a card-relay app shows; the old fixed-phrase list read the two most
+        // natural ones as clean.
+        check("nfc-ar-possessive", GuardianCore.looksLikeNfcRelayPrompt("\u0642\u0631\u0651\u0628 \u0628\u0637\u0627\u0642\u062a\u0643 \u0645\u0646 \u0627\u0644\u0647\u0627\u062a\u0641"));
+        check("nfc-ar-card-back", GuardianCore.looksLikeNfcRelayPrompt("\u0636\u0639 \u0628\u0637\u0627\u0642\u062a\u0643 \u0639\u0644\u0649 \u0638\u0647\u0631 \u0627\u0644\u0647\u0627\u062a\u0641"));
+        check("nfc-ar-beside-phone", GuardianCore.looksLikeNfcRelayPrompt("\u0645\u0631\u0631 \u0628\u0637\u0627\u0642\u062a\u0643 \u0628\u062c\u0627\u0646\u0628 \u0627\u0644\u0647\u0627\u062a\u0641"));
+        check("nfc-ar-possessive-no-marks", GuardianCore.looksLikeNfcRelayPrompt("\u0642\u0631\u0628 \u0628\u0637\u0627\u0642\u062a\u0643 \u0645\u0646 \u0627\u0644\u0647\u0627\u062a\u0641"));
+        // Card word without a hold/place verb is not a lure, however close the phone is.
+        check("nfc-ar-card-status-only", !GuardianCore.looksLikeNfcRelayPrompt("\u0628\u0637\u0627\u0642\u062a\u0643 \u0627\u0644\u0630\u0647\u0628\u064a\u0629 \u062c\u0627\u0647\u0632\u0629 \u0641\u064a \u0627\u0644\u0628\u0646\u0643"));
+        check("nfc-ar-wallet-no-verb", !GuardianCore.looksLikeNfcRelayPrompt("\u0627\u0644\u062f\u0641\u0639 \u0628\u0627\u0644\u0628\u0637\u0627\u0642\u0629 \u0639\u0628\u0631 nfc \u0641\u064a \u0627\u0644\u0647\u0627\u062a\u0641"));
+        // A request for a code typed with harakat matched nothing before.
+        check("secret-ar-vocalized", GuardianCore.isSecretAsk("\u0623\u0631\u0633\u0650\u0644 \u0644\u064a \u0631\u0645\u0632 \u0627\u0644\u062a\u062d\u0642\u0642"));
+        check("secret-ar-vocalized-benign", !GuardianCore.isSecretAsk("\u062a\u0645 \u0627\u064a\u062f\u0627\u0639 \u0631\u0627\u062a\u0628\u0643 \u0627\u0644\u0634\u0647\u0631\u064a"));
+        // The Arabic bank name written as ONE word escaped name-mimicry detection entirely.
+        check("mimic-ar-one-word", GuardianCore.isBankLabelMimic("\u0628\u0631\u064a\u062f\u064a\u0645\u0648\u0628", "com.example.oneword"));
+        check("mimic-ar-one-word-vocalized", GuardianCore.isBankLabelMimic("\u0628\u0631\u064a\u062f\u0650\u064a\u0645\u0648\u0628", "com.example.onewordv"));
+        check("mimic-ar-one-word-benign", !GuardianCore.isBankLabelMimic("\u0628\u0631\u064a\u062f", "com.example.mailonly"));
+        check("notif-ar-one-word-title", GuardianCore.titleNamesBank("\u0628\u0631\u064a\u062f\u064a\u0645\u0648\u0628"));
         check("hijack-claimant", GuardianCore.isLinkHijackClaimant("com.evil.bankclone", "dz.guardian.app"));
         check("hijack-browser-excluded", !GuardianCore.isLinkHijackClaimant("com.android.chrome", "dz.guardian.app"));
         check("hijack-bank-excluded", !GuardianCore.isLinkHijackClaimant(GuardianCore.PKG_BARIDIMOB, "dz.guardian.app"));
