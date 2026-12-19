@@ -1156,6 +1156,11 @@ public class MainActivity extends Activity {
         stopPulse();
         handler.removeCallbacks(ticker);
         handler.removeCallbacks(tick1s);
+        // The clipboard watch is owner-refcounted: this activity registers "main" in
+        // onCreate, so it must release it here. Without this the listener outlived the
+        // screen it was registered for and kept an owner slot that nothing could ever
+        // clear, so the watch could never be torn down even with every a11y service off.
+        GuardianCore.unregisterClipboardWatch(this, "main");
         super.onDestroy();
     }
 
