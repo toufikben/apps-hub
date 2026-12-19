@@ -154,8 +154,15 @@ public class GuardianA11yFull extends AccessibilityService {
             }
             long rat = GuardianCore.lastRat(this);
             if (rat > 0 && System.currentTimeMillis() - rat < 5 * 60 * 1000) {
+                // The sentence must name the event that raised the stamp. This used to be a
+                // fixed "sees and controls your screen" claim, but stampRat is also written
+                // for a plain recent install, so the alert asserted a screen-control
+                // capability that had never been observed. Delegate to the same wording the
+                // events service uses.
                 GuardianCore.alertCooldown(this, "rat2", "تنبيه حماية من الحارس",
-                        "تطبيق قادر على رؤية شاشتك والتحكم بها (تحكم عن بعد أو مشاركة شاشة) كان مفتوحاً قبل فتح التطبيق المالي مباشرة. أغلق المكالمة وافصل الجلسة ولا تشارك أي رمز.",
+                        GuardianCore.ratReasonWording(GuardianCore.lastRatReason(this),
+                                GuardianCore.displayName(this, GuardianCore.lastRatPkg(this)))
+                                + ". أغلق المكالمة وافصل الجلسة ولا تشارك أي رمز.",
                         10 * 60 * 1000);
             }
             if (GuardianCore.callActive) {
@@ -329,6 +336,10 @@ public class GuardianA11yFull extends AccessibilityService {
         super.onServiceConnected();
         appCtx = getApplicationContext();
         GuardianCore.registerClipboardWatch(this, "a11y_full");
+        // The service can be enabled without the app ever being opened, so the SMS baseline
+        // has to be pinnable from here too - otherwise the first bank open is still the
+        // earliest point and an app holding the seat before that is accepted silently.
+        GuardianCore.baselineSmsHolder(this);
         try {
             if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED
                     && android.os.Build.VERSION.SDK_INT >= 31) {

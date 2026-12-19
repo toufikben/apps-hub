@@ -352,6 +352,8 @@ public class MainActivity extends Activity {
         boolean fr = L.isFr(this);
         getWindow().getDecorView().setLayoutDirection(fr ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         GuardianCore.trialFirstSeen(this);
+        // Pin the default-SMS baseline before the accessibility service can ever need it.
+        GuardianCore.baselineSmsHolder(this);
         handler.postDelayed(() -> {
             GuardianCore.registerClipboardWatch(this, "main");
             HealthJobService.schedule(this);

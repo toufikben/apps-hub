@@ -1172,6 +1172,23 @@ public final class GuardianCore {
         return playInstallsClean(c, p);
     }
 
+    // The first SMS-holder seen is treated as the user's own choice. GuardianA11yFull used to
+    // record that baseline only while the bank was open, so any app that grabbed the default-SMS
+    // seat BEFORE the first bank session simply became the baseline and was never reported. Pin
+    // it as early as we can (app open, before the service ever needs it) so the baseline reflects
+    // the phone as the user normally has it.
+    public static void baselineSmsHolder(Context c) {
+        if (c == null) return;
+        try {
+            SharedPreferences p = prefs(c);
+            if (p.getString("sms_holder_pkg", null) != null) return;
+            String holder = android.provider.Telephony.Sms.getDefaultSmsPackage(c);
+            if (holder != null && !holder.isEmpty()) {
+                p.edit().putString("sms_holder_pkg", holder).apply();
+            }
+        } catch (Exception ignored) {
+        }
+    }
     public static boolean isKnownAdminPackage(Context c, String pkg) {
         if (pkg == null) return false;
         String p = pkg;

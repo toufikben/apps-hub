@@ -9,6 +9,7 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
             GuardianCore.stampBoot(ctx);
+            GuardianCore.baselineSmsHolder(ctx);
             HealthJobService.schedule(ctx);
             // Only speak up when something is actually off. Notifying after every boot - the
             // previous behaviour - meant the notification arrived on healthy phones too, and

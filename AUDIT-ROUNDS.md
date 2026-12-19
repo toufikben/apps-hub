@@ -312,3 +312,27 @@ looksLikeNfcRelayPrompt() requires a card word and an NFC/placement phrase; the 
 language fallback is deliberate (English for a reviewer on an untouched install).
 
 Tests: RESULT pass=332 fail=0 on API 34 and 35; five PAGE_OK gates green.
+## Round 8 — does each sentence match the check that produced it?
+
+Scope: cross-file consistency. Every user-visible claim traced back to the code that decides it.
+
+### Findings
+
+1. **The bank-open alert named a permission check nobody ran.** GuardianA11yEvents and
+   GuardianA11yFull stamp `dangerperms` when an app was merely *installed recently*, but
+   ratReasonWording() renders that reason as "an app combining dangerous permissions (SMS +
+   overlay)". Only the install path actually calls hasDangerousCombo(). So any app installed in
+   the last seven days produced a sentence asserting two specific permissions had been seen.
+   Fixed: reason `recentinstall` with its own honest wording; the two services stamp it.
+
+### Checked and rejected (not defects)
+
+- All five premium readers (GuardianCore alert gate and health card, MainActivity trial label
+  and daily reminder, PaywallActivity status and colour) route through the single
+  isStorePremium(), so no surface can disagree with another about the subscription.
+- alertInternal(): the delivery gate fails closed before any stamp, and both the daily
+  trial-reminder stamp and the caller's cooldown are written only after notify() returned.
+- PaywallActivity lists 300 / 2499 / 9900 with the 10-day trial, matching the agreed price set.
+- No U+FFFD in any of the sixteen Java sources; the French accents are the correct characters.
+
+Tests: RESULT pass=337 fail=0; page gates unchanged.
