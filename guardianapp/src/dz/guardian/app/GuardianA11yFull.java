@@ -126,9 +126,11 @@ public class GuardianA11yFull extends AccessibilityService {
                 String holder = android.provider.Telephony.Sms.getDefaultSmsPackage(this);
                 android.content.SharedPreferences sp2 = getSharedPreferences("guardian", MODE_PRIVATE);
                 String prevHolder = sp2.getString("sms_holder_pkg", null);
-                if (prevHolder == null && holder != null) {
-                    sp2.edit().putString("sms_holder_pkg", holder).apply();
-                } else if (prevHolder != null && holder != null && !prevHolder.equals(holder)
+                if (prevHolder == null) {
+                    // One baseline policy only: app open, boot and service connection all pin it
+                    // through the same helper, so this branch must not invent its own.
+                    GuardianCore.baselineSmsHolder(this);
+                } else if (holder != null && !prevHolder.equals(holder)
                         && !GuardianCore.isKnownSmsHolder(this, holder)) {
                     sp2.edit().putString("sms_holder_pkg", holder).apply();
                     GuardianCore.alertCooldown(this, "smsholder", "تنبيه: تغيّر تطبيق الرسائل الافتراضي",

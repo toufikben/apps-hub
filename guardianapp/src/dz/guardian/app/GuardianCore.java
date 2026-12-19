@@ -1172,11 +1172,6 @@ public final class GuardianCore {
         return playInstallsClean(c, p);
     }
 
-    // The first SMS-holder seen is treated as the user's own choice. GuardianA11yFull used to
-    // record that baseline only while the bank was open, so any app that grabbed the default-SMS
-    // seat BEFORE the first bank session simply became the baseline and was never reported. Pin
-    // it as early as we can (app open, before the service ever needs it) so the baseline reflects
-    // the phone as the user normally has it.
     // A subscription-id change is the only thing that can mean "the SIM moved". Both sides must be
     // known: an unknown previous id (-1, listener just registered) is a baseline, not an event, and
     // a first-ever reading is not a swap either. Pure so the rule is testable without Telephony.
@@ -1190,6 +1185,12 @@ public final class GuardianCore {
     public static boolean isSubscriptionLost(int prevSubId, int nowSubId) {
         return prevSubId >= 0 && nowSubId < 0;
     }
+
+    // The first SMS-holder seen is treated as the user's own choice. GuardianA11yFull used to
+    // record that baseline only while the bank was open, so any app that grabbed the default-SMS
+    // seat BEFORE the first bank session simply became the baseline and was never reported. Pin
+    // it as early as we can (app open, boot, service connection) so the baseline reflects the
+    // phone as the user normally has it.
     public static void baselineSmsHolder(Context c) {
         if (c == null) return;
         try {
