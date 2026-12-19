@@ -466,6 +466,22 @@ public class LogicTest {
         check("stamp-belongs-empty", !GuardianCore.stampBelongsTo("", "com.evil.app"));
         check("stamp-belongs-null-stamp", !GuardianCore.stampBelongsTo(null, "com.evil.app"));
         check("stamp-belongs-null-removed", !GuardianCore.stampBelongsTo("com.evil.app", null));
+        // Wizard step 0/1: our package AND that exact service class. A foreign package whose
+        // class name merely contains ours must not read as activated.
+        check("svc-entry-exact", GuardianCore.serviceEntryListed(
+                "dz.guardian.app/dz.guardian.app.GuardianA11yEvents", "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-other-service", !GuardianCore.serviceEntryListed(
+                "dz.guardian.app/dz.guardian.app.GuardianA11yFull", "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-foreign-pkg-same-class", !GuardianCore.serviceEntryListed(
+                "com.other.x/com.other.GuardianA11yEvents", "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-class-merely-contains", !GuardianCore.serviceEntryListed(
+                "dz.guardian.app/dz.guardian.app.GuardianA11yEventsX", "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-second-of-two", GuardianCore.serviceEntryListed(
+                "com.other.x/com.other.Svc:dz.guardian.app/dz.guardian.app.GuardianA11yFull",
+                "dz.guardian.app", "GuardianA11yFull"));
+        check("svc-entry-empty-null", !GuardianCore.serviceEntryListed(null, "dz.guardian.app", "GuardianA11yEvents"));
+        check("svc-entry-no-slash", !GuardianCore.serviceEntryListed(
+                "dz.guardian.app.GuardianA11yEvents", "dz.guardian.app", "GuardianA11yEvents"));
         // A disclosure screen that is already up must not be stacked on: the second
         // request only takes over the continuation.
         check("disclosure-single-first", GuardianCore.shouldStartDisclosureScreen(false));

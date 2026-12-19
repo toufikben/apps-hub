@@ -3013,6 +3013,27 @@ public final class GuardianCore {
         return false;
     }
 
+    // Pure: is one specific service class of ours in a settings list? The wizard marks its
+    // two accessibility steps separately, and it used to call String.contains("GuardianA11yEvents")
+    // on the whole setting value: a foreign package listing a class whose name merely contains
+    // ours (com.other.app/dz.other.GuardianA11yEventsX) made the step read as activated while
+    // our service was off. Both halves must match: our package, and that exact class name.
+    public static boolean serviceEntryListed(String settingValue, String pkg, String simpleClassName) {
+        if (settingValue == null || pkg == null || pkg.isEmpty()
+                || simpleClassName == null || simpleClassName.isEmpty()) return false;
+        for (String ent : settingValue.split(":")) {
+            String e = ent.trim();
+            if (e.isEmpty()) continue;
+            int slash = e.indexOf('/');
+            if (slash <= 0 || slash == e.length() - 1) continue;
+            String p = e.substring(0, slash).trim();
+            String cls = e.substring(slash + 1).trim();
+            if (!pkg.equals(p)) continue;
+            if (cls.equals(simpleClassName) || cls.endsWith("." + simpleClassName)) return true;
+        }
+        return false;
+    }
+
     public static List<String> healthLines(Context ctx) {
         List<String> lines = new ArrayList<>();
         String a11yList = null;

@@ -89,7 +89,10 @@ public class SeniorWizardActivity extends Activity {
     private boolean listedContains(String part) {
         try {
             String s = Settings.Secure.getString(getContentResolver(), "enabled_accessibility_services");
-            return s != null && s.contains(part);
+            // Chromium-style exact match: our package AND that exact service class. The old
+            // String.contains(part) also matched a foreign package whose class name merely
+            // mentioned ours, so the wizard showed "activated ✓" for a step that was off.
+            return GuardianCore.serviceEntryListed(s, getPackageName(), part);
         } catch (Exception e) {
             return false;
         }
@@ -235,6 +238,14 @@ public class SeniorWizardActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Rotating the phone destroyed the activity and rebuilt it at step 1, so a senior
+        // halfway through a 6-step guide was thrown back to the start of it. Nothing in the
+        // guide is destructive, but the step is real progress and it is kept.
+        if (savedInstanceState != null) {
+            step = savedInstanceState.getInt("wizard_step", 0);
+            if (step < 0) step = 0;
+            if (step > STEPS) step = STEPS;
+        }
         getWindow().getDecorView().setLayoutDirection(L.isFr(this) ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Color.rgb(246, 247, 249));
@@ -248,6 +259,12 @@ public class SeniorWizardActivity extends Activity {
         sv.addView(root);
         setContentView(sv);
         showStep();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("wizard_step", step);
     }
 
     @Override
